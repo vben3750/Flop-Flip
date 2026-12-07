@@ -6660,11 +6660,29 @@
             checkAchievements();
 
             document.getElementById('wheelWonName').textContent = wheelWonItem.name;
+            const equipBtn = document.getElementById('btnWheelEquip');
+            if (equipBtn) {
+              equipBtn.textContent = (save.foodBoxes + save.panBoxes > 0)
+                ? 'Equip & Next Box'
+                : (mode === 'won' ? 'Equip & Continue' : 'Equip Now');
+            }
             document.getElementById('wheelRevealBox').classList.remove('hidden');
             document.getElementById('btnSpinWheel').classList.add('hidden');
+            persistSave();
           }
         }
         requestAnimationFrame(animWheel);
+      }
+
+      function restoreWinModalIfWon() {
+        if (mode !== 'won') return;
+        const claimBtn = document.getElementById('btnWinClaimBox');
+        const totalBoxes = save.foodBoxes + save.panBoxes;
+        if (claimBtn) {
+          claimBtn.classList.toggle('hidden', totalBoxes <= 0);
+          if (totalBoxes > 0) claimBtn.textContent = `\uD83C\uDF81 Claim Drop Box! (${totalBoxes})`;
+        }
+        document.getElementById('winModal').classList.remove('hidden');
       }
 
       // =========================================================================
@@ -7350,10 +7368,12 @@
       bindBtn('btnWheelEquip', () => {
         if (wheelWonItem) {
           if (wheelType === 'food') save.equippedFood = wheelWonItem.id; else save.equippedPan = wheelWonItem.id;
+          persistSave();
           if (foodState === 'on_pan') resetFoodToPan();
         }
         closeAllModals();
         if (save.foodBoxes + save.panBoxes > 0) openDropBoxModal();
+        else restoreWinModalIfWon();
       });
 
       bindBtn('btnNextLevel', () => {
@@ -7414,11 +7434,16 @@
       });
       bindBtn('cToolExit', () => returnToMainMenu());
 
+      function handleCloseModalBtn() {
+        if (wheelSpinning) return;
+        closeAllModals();
+        if (mode === 'won') restoreWinModalIfWon();
+      }
       document.querySelectorAll('.closeModalBtn').forEach(btn => {
         btn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
         btn.addEventListener('touchstart', e => { e.stopPropagation(); e.preventDefault(); }, { passive: false });
-        btn.addEventListener('click', e => { e.stopPropagation(); closeAllModals(); });
-        btn.addEventListener('pointerup', e => { if (e.pointerType === 'touch') { e.stopPropagation(); closeAllModals(); } });
+        btn.addEventListener('click', e => { e.stopPropagation(); handleCloseModalBtn(); });
+        btn.addEventListener('pointerup', e => { if (e.pointerType === 'touch') { e.stopPropagation(); handleCloseModalBtn(); } });
       });
 
       // =========================================================================

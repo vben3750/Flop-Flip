@@ -469,7 +469,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeModals() {
-        _uiState.update { it.copy(activeModal = ActiveModal.NONE) }
+        _uiState.update { st ->
+            val nextModal = if (
+                st.mode == GameMode.WON &&
+                st.activeModal != ActiveModal.WIN &&
+                st.activeModal != ActiveModal.CREDITS
+            ) {
+                ActiveModal.WIN
+            } else {
+                ActiveModal.NONE
+            }
+            st.copy(activeModal = nextModal)
+        }
     }
 
     fun toggleUnlockAll() {
@@ -543,7 +554,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 st.save.copy(panBoxes = max(0, st.save.panBoxes - 1), wheelSpins = st.save.wheelSpins + 1)
             }
-            st.copy(save = ns, wheel = st.wheel.copy(spinning = true, wonId = null, wonName = null))
+            st.copy(
+                save = ns,
+                earnedBoxOnWin = ns.totalBoxes > 0,
+                wheel = st.wheel.copy(spinning = true, wonId = null, wonName = null)
+            )
         }
         persistAsync()
 

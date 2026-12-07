@@ -140,6 +140,7 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
     // Back button closes modals first, then returns to Main Menu
     BackHandler(enabled = uiState.activeModal != ActiveModal.NONE || uiState.mode != GameMode.MENU) {
         when {
+            uiState.activeModal == ActiveModal.WIN || uiState.activeModal == ActiveModal.CREDITS -> viewModel.returnToMainMenu()
             uiState.activeModal != ActiveModal.NONE && !uiState.wheel.spinning -> viewModel.closeModals()
             uiState.mode != GameMode.MENU -> viewModel.returnToMainMenu()
         }

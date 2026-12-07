@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AchievementsCatalog
+import com.example.data.GameMode
 import com.example.data.PlaySource
 import com.example.data.SkinsCatalog
 import com.example.game.LevelsCatalog
@@ -242,7 +243,7 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                 Spacer(Modifier.height(8.dp))
             }
 
-            if (uiState.earnedBoxOnWin || totalBoxes > 0) {
+            if (totalBoxes > 0) {
                 GradientActionButton(
                     text = "Claim Drop Box! ($totalBoxes)",
                     onClick = { viewModel.openDropBoxModal() },
@@ -595,6 +596,11 @@ private fun WheelModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                         Spacer(Modifier.height(2.dp))
                         Text(wheel.wonName, style = MaterialTheme.typography.titleLarge, color = InkPrimary)
                         Spacer(Modifier.height(10.dp))
+                        val equipLabel = when {
+                            uiState.save.totalBoxes > 0 -> "Equip & Next Box"
+                            uiState.mode == GameMode.WON -> "Equip & Continue"
+                            else -> stringResource(R.string.btn_equip_now)
+                        }
                         Button(
                             onClick = { viewModel.equipWheelRewardAndContinue() },
                             shape = RoundedCornerShape(12.dp),
@@ -604,7 +610,7 @@ private fun WheelModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                                 .height(46.dp)
                                 .testTag("wheel_equip_button")
                         ) {
-                            Text(stringResource(R.string.btn_equip_now), style = MaterialTheme.typography.labelLarge)
+                            Text(equipLabel, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
