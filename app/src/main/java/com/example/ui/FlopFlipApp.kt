@@ -1,0 +1,737 @@
+package com.example.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.R
+import com.example.data.AchievementsCatalog
+import com.example.data.CreatorTool
+import com.example.data.GameMode
+import com.example.data.PlaySource
+import com.example.data.ToastItem
+import com.example.game.LevelsCatalog
+import com.example.ui.theme.AccentAmber
+import com.example.ui.theme.AccentCyan
+import com.example.ui.theme.AccentCyanContainer
+import com.example.ui.theme.AccentEmerald
+import com.example.ui.theme.AccentOrange
+import com.example.ui.theme.AccentPurple
+import com.example.ui.theme.AccentPurpleContainer
+import com.example.ui.theme.AccentSky
+import com.example.ui.theme.AccentSkyContainer
+import com.example.ui.theme.BorderLight
+import com.example.ui.theme.InkMuted
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.SurfaceSubtle
+import com.example.viewmodel.ActiveModal
+import com.example.viewmodel.GameUiState
+import com.example.viewmodel.GameViewModel
+
+@Composable
+fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Smooth vsync frame loop (paused on opaque Start Menu to save CPU/GPU)
+    LaunchedEffect(uiState.mode) {
+        if (uiState.mode == GameMode.MENU) return@LaunchedEffect
+        var lastNanos = 0L
+        while (true) {
+            withFrameNanos { frameNanos ->
+                if (lastNanos != 0L) {
+                    val dt = (frameNanos - lastNanos) / 1_000_000_000f
+                    viewModel.stepAnimationFrame(dt)
+                }
+                lastNanos = frameNanos
+            }
+        }
+    }
+
+    // Zero-permission Android Photo Picker for Custom Level Creator background
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) viewModel.loadCreatorPhoto(uri)
+    }
+
+    // Back button closes modals first, then returns to Main Menu
+    BackHandler(enabled = uiState.activeModal != ActiveModal.NONE || uiState.mode != GameMode.MENU) {
+        when {
+            uiState.activeModal != ActiveModal.NONE && !uiState.wheel.spinning -> viewModel.closeModals()
+            uiState.mode != GameMode.MENU -> viewModel.returnToMainMenu()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // 1. Interactive Physics / Creator Canvas
+        GameCanvasView(
+            uiState = uiState,
+            physics = viewModel.physics,
+            drawTick = viewModel.drawTick,
+            onPlayDown = { viewModel.onPlayPointerDown() },
+            onPlayUp = { viewModel.onPlayPointerUp() },
+            onPlayCancel = { viewModel.onPlayPointerCancel() },
+            onCreatorDown = { wx, wy -> viewModel.onCreatorPointerDown(wx, wy) },
+            onCreatorMove = { wx, wy -> viewModel.onCreatorPointerMove(wx, wy) },
+            onCreatorUp = { viewModel.onCreatorPointerUp() }
+        )
+
+        // 2. Top Gameplay HUD
+        if (uiState.mode == GameMode.PLAYING || uiState.mode == GameMode.WON) {
+            TopGameHud(
+                uiState = uiState,
+                onOpenLevels = { viewModel.openModal(ActiveModal.LEVELS) },
+                onMenu = { viewModel.returnToMainMenu() },
+                onOptions = { viewModel.openModal(ActiveModal.OPTIONS) },
+                onDropBox = { viewModel.openDropBoxModal() },
+                onSkins = { viewModel.openModal(ActiveModal.SKINS) },
+                onAwards = { viewModel.openModal(ActiveModal.ACHIEVEMENTS) },
+                onReset = { viewModel.quickResetFood() },
+                onMute = { viewModel.toggleMute() }
+            )
+
+            // Bottom Hint Pill
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 14.dp)
+            ) {
+                val isDark = uiState.save.opts.theme == "night" || uiState.save.opts.theme == "blueprint"
+                Surface(
+                    shape = CircleShape,
+                    color = if (isDark) Color(0x28FFFFFF) else Color(0x1218181B)
+                ) {
+                    Text(
+                        text = stringResource(R.string.hint_hold_to_flip),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = if (uiState.save.opts.largeHud) 13.sp else 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = if (isDark) Color(0xFFE4E4E7) else InkMuted,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
+        // 3. Level Creator Toolbar
+        if (uiState.mode == GameMode.CREATOR) {
+            CreatorToolbar(
+                uiState = uiState,
+                onSelectTool = { viewModel.setCreatorTool(it) },
+                onCycleMat = { viewModel.cycleCreatorMat() },
+                onCycleEnv = { viewModel.cycleCreatorEnv() },
+                onPickPhoto = {
+                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onClear = { viewModel.clearCreatorLevel() },
+                onPlay = { viewModel.playCustomLevel() },
+                onExit = { viewModel.returnToMainMenu() },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
+            )
+        }
+
+        // 4. Start Menu Overlay
+        AnimatedVisibility(
+            visible = uiState.mode == GameMode.MENU,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            StartMenuOverlay(uiState = uiState, viewModel = viewModel)
+        }
+
+        // 5. Active Modal Overlay (Win, Wheel, Levels, Wardrobe, Achievements, Options)
+        ModalsOverlay(uiState = uiState, viewModel = viewModel)
+
+        // 6. Floating Achievement Toasts
+        ToastOverlay(
+            toasts = uiState.toasts,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun TopGameHud(
+    uiState: GameUiState,
+    onOpenLevels: () -> Unit,
+    onMenu: () -> Unit,
+    onOptions: () -> Unit,
+    onDropBox: () -> Unit,
+    onSkins: () -> Unit,
+    onAwards: () -> Unit,
+    onReset: () -> Unit,
+    onMute: () -> Unit
+) {
+    val lvl = uiState.activeLevel
+    val largeHud = uiState.save.opts.largeHud
+    val highContrast = uiState.save.opts.highContrast
+    val lvlTag = when (uiState.playSource) {
+        PlaySource.CAMPAIGN -> "LVL ${uiState.currentLevelIdx + 1} / ${LevelsCatalog.LEVELS.size}"
+        PlaySource.DAILY -> "DAILY"
+        PlaySource.CUSTOM -> "CUSTOM"
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        // Level card
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = if (highContrast) Color.White else Color(0xF0FFFFFF),
+            border = BorderStroke(if (highContrast) 2.dp else 1.dp, if (highContrast) InkPrimary else BorderLight),
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .widthIn(max = 182.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onOpenLevels)
+                .testTag("hud_level_card")
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(lvlTag, style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                    Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFD4D4D8)))
+                    Text("Flips: ${uiState.levelFlips}", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                }
+                Text(
+                    text = lvl.name,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = if (largeHud) 15.5.sp else 13.5.sp,
+                        fontWeight = FontWeight.Black
+                    ),
+                    color = InkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(3.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudBadge(lvl.cat, SurfaceSubtle, InkSecondary)
+                    if (lvl.wind != null) HudBadge("Wind", AccentSkyContainer, AccentSky)
+                    if (lvl.material == "glass" || lvl.material == "ice") HudBadge("Slick", AccentCyanContainer, AccentCyan)
+                    if (lvl.gravityMul < 0.8f) HudBadge("Low-G", AccentPurpleContainer, AccentPurple)
+                    else if (lvl.gravityMul > 1.15f) HudBadge("Heavy-G", AccentPurpleContainer, AccentPurple)
+                    lvl.blackHole?.let { bh ->
+                        HudBadge(if (bh.strength < 0f) "White Hole" else "Black Hole", InkPrimary, Color(0xFFFACC15))
+                    }
+                }
+            }
+        }
+
+        // Action buttons (2 compact rows on narrow screens if needed, single clean wrap)
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (uiState.save.totalBoxes > 0) {
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Brush.linearGradient(listOf(AccentAmber, AccentOrange)))
+                                .clickable(onClick = onDropBox)
+                                .testTag("hud_dropbox_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.CardGiftcard, contentDescription = stringResource(R.string.cd_drop_box), tint = Color.White, modifier = Modifier.size(19.dp))
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = InkPrimary,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 4.dp, y = (-4).dp)
+                        ) {
+                            Text(
+                                "${uiState.save.totalBoxes}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
+                HudIconBtn(Icons.Default.Home, stringResource(R.string.cd_main_menu), "hud_menu_button", onMenu)
+                HudIconBtn(Icons.Default.Refresh, stringResource(R.string.cd_quick_retry), "hud_retry_button", onReset)
+                HudIconBtn(
+                    if (uiState.save.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                    stringResource(R.string.cd_toggle_mute),
+                    "hud_mute_button",
+                    onMute
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                HudIconBtn(Icons.Default.Restaurant, stringResource(R.string.cd_wardrobe), "hud_wardrobe_button", onSkins)
+                HudIconBtn(Icons.Default.EmojiEvents, stringResource(R.string.cd_achievements), "hud_awards_button", onAwards)
+                HudIconBtn(Icons.Default.Settings, stringResource(R.string.cd_options), "hud_options_button", onOptions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HudBadge(text: String, bg: Color, fg: Color) {
+    Surface(shape = CircleShape, color = bg) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = fg,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun HudIconBtn(icon: ImageVector, cd: String, tag: String, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(11.dp),
+        color = Color(0xF2F4F4F5),
+        border = BorderStroke(1.dp, BorderLight),
+        modifier = Modifier
+            .size(42.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = cd, tint = InkPrimary, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun StartMenuOverlay(uiState: GameUiState, viewModel: GameViewModel) {
+    val completed = uiState.save.completedCount
+    val nextIdx = minOf(uiState.save.highestUnlocked, LevelsCatalog.LEVELS.lastIndex)
+    val playLabel = if (completed > 0) "Continue — Level ${nextIdx + 1}" else stringResource(R.string.btn_play_level_one)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xF7FAFAFA))
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 360.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Hero Pan + Bacon Vector Logo matching the HTML SVG
+            Canvas(modifier = Modifier.size(136.dp, 84.dp)) {
+                val sx = size.width / 136f
+                val sy = size.height / 84f
+                val bacon = Path().apply {
+                    moveTo(62f * sx, 24f * sy)
+                    cubicTo(74f * sx, 10f * sy, 96f * sx, 14f * sy, 104f * sx, 28f * sy)
+                    cubicTo(108f * sx, 35f * sy, 102f * sx, 42f * sy, 95f * sx, 36f * sy)
+                    cubicTo(88f * sx, 30f * sy, 74f * sx, 27f * sy, 66f * sx, 36f * sy)
+                    cubicTo(60f * sx, 42f * sy, 55f * sx, 32f * sy, 62f * sx, 24f * sy)
+                    close()
+                }
+                drawPath(bacon, Color(0xFFE6645C))
+                val stripe = Path().apply {
+                    moveTo(65f * sx, 27f * sy)
+                    cubicTo(75f * sx, 16f * sy, 93f * sx, 19f * sy, 100f * sx, 30f * sy)
+                }
+                drawPath(stripe, Color(0xFFFAD4C8), style = Stroke(width = 3.5f * sx, cap = StrokeCap.Round))
+
+                rotate(-10f, Offset(14f * sx, 54f * sy)) {
+                    drawRoundRect(
+                        color = Color(0xFFB5895A),
+                        topLeft = Offset(14f * sx, 54f * sy),
+                        size = Size(38f * sx, 9f * sy),
+                        cornerRadius = CornerRadius(3f * sx, 3f * sy)
+                    )
+                }
+                val skillet = Path().apply {
+                    moveTo(48f * sx, 48f * sy)
+                    lineTo(112f * sx, 37f * sy)
+                    lineTo(107f * sx, 52f * sy)
+                    cubicTo(106f * sx, 55f * sy, 103f * sx, 57f * sy, 99f * sx, 58f * sy)
+                    lineTo(55f * sx, 65f * sy)
+                    cubicTo(51f * sx, 66f * sy, 48f * sx, 63f * sy, 48f * sx, 59f * sy)
+                    close()
+                }
+                drawPath(skillet, Color(0xFF232325))
+            }
+
+            Text(
+                text = "FLOP & FLIP",
+                style = MaterialTheme.typography.displayLarge,
+                color = InkPrimary
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.subtitle_home),
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkMuted,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(14.dp))
+
+            // Stats Pill
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = SurfaceSubtle
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = AccentEmerald, modifier = Modifier.size(14.dp))
+                        Text("$completed / ${LevelsCatalog.LEVELS.size}", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                    }
+                    Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFD4D4D8)))
+                    Text("${uiState.save.unlockedAchievements.size} / ${AchievementsCatalog.ACHIEVEMENTS.size} Awards", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                    Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFD4D4D8)))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(14.dp))
+                        Text("${uiState.save.dailyStreak}", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Button(
+                onClick = { viewModel.startContinueCampaign() },
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = InkPrimary, contentColor = Color.White),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("play_continue_button")
+            ) {
+                Text(playLabel, style = MaterialTheme.typography.titleMedium, color = Color.White)
+            }
+
+            if (uiState.save.totalBoxes > 0) {
+                Spacer(Modifier.height(8.dp))
+                GradientActionButton(
+                    text = "Open Drop Box (${uiState.save.totalBoxes})",
+                    onClick = { viewModel.openDropBoxModal() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("menu_dropbox_button")
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MenuTileButton(Icons.Default.Map, stringResource(R.string.btn_levels_100), "menu_levels_button", Modifier.weight(1f)) {
+                    viewModel.openModal(ActiveModal.LEVELS)
+                }
+                MenuTileButton(Icons.Default.Restaurant, stringResource(R.string.btn_wardrobe), "menu_wardrobe_button", Modifier.weight(1f)) {
+                    viewModel.openModal(ActiveModal.SKINS)
+                }
+                MenuTileButton(Icons.Default.EmojiEvents, stringResource(R.string.btn_awards), "menu_awards_button", Modifier.weight(1f)) {
+                    viewModel.openModal(ActiveModal.ACHIEVEMENTS)
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MenuRowButton(Icons.Default.CalendarMonth, stringResource(R.string.btn_daily_level), "menu_daily_button", Modifier.weight(1f)) {
+                    viewModel.enterDailyLevel()
+                }
+                MenuRowButton(Icons.Default.Edit, stringResource(R.string.btn_level_creator), "menu_creator_button", Modifier.weight(1f)) {
+                    viewModel.enterCreatorMode()
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            MenuRowButton(
+                icon = Icons.Default.Settings,
+                label = stringResource(R.string.btn_options),
+                tag = "menu_options_button",
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                viewModel.openModal(ActiveModal.OPTIONS)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuTileButton(icon: ImageVector, label: String, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SurfaceSubtle,
+        modifier = modifier
+            .height(64.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(6.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(icon, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = InkPrimary, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun MenuRowButton(icon: ImageVector, label: String, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SurfaceSubtle,
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .testTag(tag)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp), color = InkPrimary, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun CreatorToolbar(
+    uiState: GameUiState,
+    onSelectTool: (CreatorTool) -> Unit,
+    onCycleMat: () -> Unit,
+    onCycleEnv: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onClear: () -> Unit,
+    onPlay: () -> Unit,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val matLabel = "Mat: ${uiState.creatorMat.replaceFirstChar { it.uppercase() }}"
+    val envLabel = "Env: " + when (uiState.creatorEnv) {
+        "wind" -> "Wind"
+        "lowg" -> "Low-G"
+        else -> "None"
+    }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xF5FFFFFF),
+        border = BorderStroke(1.dp, BorderLight),
+        shadowElevation = 10.dp,
+        modifier = modifier.fillMaxWidth().widthIn(max = 520.dp)
+    ) {
+        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                CreatorChip("Block", uiState.creatorTool == CreatorTool.BLOCK, false, Modifier.weight(1f).testTag("creator_block")) {
+                    onSelectTool(CreatorTool.BLOCK)
+                }
+                CreatorChip("Draw Line", uiState.creatorTool == CreatorTool.LINE, false, Modifier.weight(1f).testTag("creator_line")) {
+                    onSelectTool(CreatorTool.LINE)
+                }
+                CreatorChip("Eraser", uiState.creatorTool == CreatorTool.ERASE, false, Modifier.weight(1f).testTag("creator_erase")) {
+                    onSelectTool(CreatorTool.ERASE)
+                }
+                CreatorChip(matLabel, false, false, Modifier.weight(1.1f).testTag("creator_mat"), onCycleMat)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                CreatorChip(envLabel, false, false, Modifier.weight(1.1f).testTag("creator_env"), onCycleEnv)
+                CreatorChip("Photo BG", false, false, Modifier.weight(1f).testTag("creator_photo"), onPickPhoto)
+                CreatorChip("Clear", false, false, Modifier.weight(0.85f).testTag("creator_clear"), onClear)
+                CreatorChip("Play!", false, true, Modifier.weight(0.95f).testTag("creator_play"), onPlay)
+                CreatorChip("Menu", false, false, Modifier.weight(0.85f).testTag("creator_exit"), onExit)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreatorChip(text: String, active: Boolean, isPlay: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val bg = when {
+        isPlay -> AccentEmerald
+        active -> InkPrimary
+        else -> SurfaceSubtle
+    }
+    val fg = if (isPlay || active) Color.White else InkPrimary
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
+        modifier = modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+            Text(text, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun ToastOverlay(toasts: List<ToastItem>, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth().widthIn(max = 420.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        for (toast in toasts) {
+            AnimatedVisibility(
+                visible = true,
+                enter = slideInVertically { -it } + fadeIn(),
+                exit = slideOutVertically { -it } + fadeOut()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(15.dp),
+                    color = InkPrimary,
+                    border = BorderStroke(1.dp, Color(0x1FFFFFFF)),
+                    shadowElevation = 10.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x2EFBBF24)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (toast.isSecret) Icons.Default.AutoAwesome else Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = Color(0xFFFBBF24),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (toast.isSecret) "SECRET UNLOCKED!" else "ACHIEVEMENT UNLOCKED",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                color = Color(0xFFFBBF24),
+                                letterSpacing = 0.7.sp
+                            )
+                            Text(
+                                text = toast.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Reward: ${toast.rewardName}",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                                color = Color(0xFFD4D4D8)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

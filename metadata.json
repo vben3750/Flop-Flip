@@ -1,0 +1,6 @@
+{
+  "name": "Flop & Flip",
+  "description": "Physics-based skillet flipping game with 100 handcrafted levels, 50 foods, 50 pans, spin-wheel drop boxes, daily challenges, and a custom level creator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

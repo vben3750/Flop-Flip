@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Flop &amp; Flip</string>
+    <string name="subtitle_home">100 Handcrafted Levels • 50 Foods • 50 Pans</string>
+    <string name="hint_hold_to_flip">Hold anywhere to charge • Release to flip</string>
+    <string name="btn_play_level_one">Play Level 1</string>
+    <string name="btn_levels_100">100 Levels</string>
+    <string name="btn_wardrobe">Wardrobe</string>
+    <string name="btn_awards">Awards</string>
+    <string name="btn_daily_level">Daily Level</string>
+    <string name="btn_level_creator">Level Creator</string>
+    <string name="btn_options">Options &amp; Customization</string>
+    <string name="level_clear">LEVEL CLEAR!</string>
+    <string name="btn_replay">Replay</string>
+    <string name="btn_levels">Levels</string>
+    <string name="btn_main_menu">Main Menu</string>
+    <string name="btn_spin_wheel">SPIN WHEEL!</string>
+    <string name="btn_equip_now">Equip Now</string>
+    <string name="cd_select_level">Select level</string>
+    <string name="cd_main_menu">Main menu</string>
+    <string name="cd_options">Options</string>
+    <string name="cd_drop_box">Open drop box</string>
+    <string name="cd_wardrobe">Open wardrobe</string>
+    <string name="cd_achievements">Open achievements</string>
+    <string name="cd_quick_retry">Reset food to pan</string>
+    <string name="cd_toggle_mute">Toggle sound mute</string>
+    <string name="cd_close_modal">Close dialog</string>
+</resources>

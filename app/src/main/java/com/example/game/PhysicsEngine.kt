@@ -1,0 +1,672 @@
+package com.example.game
+
+import androidx.compose.ui.graphics.Color
+import com.example.data.FoodSkin
+import com.example.data.FoodState
+import com.example.data.GameMode
+import com.example.data.GameOptions
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+const val NUM_NODES = 6
+const val NODE_RADIUS = 5.2f
+const val SUBSTEPS = 6
+const val FRAME_DT = 1f / 60f
+const val SUB_DT = FRAME_DT / SUBSTEPS
+const val CHARGE_DURATION = 1.25f
+const val SETTLE_TOTAL_TIME = 1.55f
+const val PAN_PIVOT_X = 82f
+const val PAN_PIVOT_Y = 532f
+
+private val BASE_GRAVITY_SUB = 0.32f / (SUBSTEPS * SUBSTEPS)
+private val AIR_DRAG_SUB = 0.996f.pow(1f / SUBSTEPS)
+private val BOUNCE_THRESH_SUB = 1.65f / SUBSTEPS
+
+class VerletNode(
+    var x: Float,
+    var y: Float,
+    var ox: Float,
+    var oy: Float,
+    var onAnySolid: Boolean = false,
+    var relSpeed: Float = 0f
+)
+
+class ConfettiParticle(
+    var x: Float, var y: Float, var vx: Float, var vy: Float,
+    val size: Float, var rot: Float, val vrot: Float, val color: Color, var life: Float
+)
+
+class WindParticle(var x: Float, val y: Float, val len: Float, val speed: Float)
+
+class SplashParticle(
+    var x: Float, var y: Float, var vx: Float, var vy: Float,
+    val r: Float, val color: Color, val shape: String, var life: Float, val maxLife: Float
+)
+
+class SplatMark(val x: Float, val y: Float, val r: Float, val color: Color, var life: Float, val maxLife: Float)
+
+class TrailDot(val x: Float, val y: Float, var life: Float, val color: Color)
+
+interface PhysicsCallbacks {
+    fun onFlip(power: Float)
+    fun onImpact(intensity: Float, material: String)
+    fun onSkyHigh()
+    fun onLevelWin()
+    fun onAddAirTime(dt: Float)
+}
+
+/**
+ * Reusable flat-array polygon buffer to avoid per-substep object/list allocations.
+ */
+private class ActiveColliderCache {
+    var col: ColliderDef? = null
+    var hasTransform: Boolean = false
+    var prevX: Float = 0f
+    var prevY: Float = 0f
+    var prevAngle: Float = 0f
+    var curX: Float = 0f
+    var curY: Float = 0f
+    var curAngle: Float = 0f
+    var count: Int = 0
+    var xs: FloatArray = FloatArray(16)
+    var ys: FloatArray = FloatArray(16)
+
+    fun ensureCapacity(n: Int) {
+        if (xs.size < n) {
+            xs = FloatArray(n)
+            ys = FloatArray(n)
+        }
+    }
+}
+
+class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
+
+    val nodes: ArrayList<VerletNode> = ArrayList(NUM_NODES)
+    val confetti: ArrayList<ConfettiParticle> = ArrayList(64)
+    val windParticles: ArrayList<WindParticle> = ArrayList(32)
+    val splashParticles: ArrayList<SplashParticle> = ArrayList(64)
+    val splatMarks: ArrayList<SplatMark> = ArrayList(32)
+    val flightTrail: ArrayList<TrailDot> = ArrayList(28)
+
+    private val colliderCache: ArrayList<ActiveColliderCache> = ArrayList(12)
+    private var subAccumulator: Float = 0f
+    private var trailEmitTimer: Float = 0f
+    private var windEmitTimer: Float = 0f
+
+    var panAngle: Float = -0.07f
+    var panFlickTimer: Float = 0f
+    var isCharging: Boolean = false
+    var chargePower: Float = 0f
+    var foodState: FoodState = FoodState.ON_PAN
+    var respawnTimer: Float = 0f
+    var settleTimer: Float = 0f
+    var simTime: Float = 0f
+    var plopCooldown: Float = 0f
+    var shakeTimer: Float = 0f
+    var shakeMag: Float = 0f
+
+    fun clearEffects() {
+        confetti.clear()
+        windParticles.clear()
+        splashParticles.clear()
+        splatMarks.clear()
+        flightTrail.clear()
+        shakeTimer = 0f
+        simTime = 0f
+        subAccumulator = 0f
+    }
+
+    fun resetFoodToPan(fdef: FoodSkin) {
+        nodes.clear()
+        val baseX = PAN_PIVOT_X + 18f
+        val baseY = PAN_PIVOT_Y - 10f
+        for (i in 0 until NUM_NODES) {
+            val nx = baseX + i * fdef.segLen
+            val ny = baseY - sin((i.toFloat() / (NUM_NODES - 1)) * PI.toFloat()) * 2.5f
+            nodes.add(VerletNode(nx, ny, nx, ny))
+        }
+        foodState = FoodState.ON_PAN
+        settleTimer = 0f
+        isCharging = false
+        chargePower = 0f
+        panAngle = -0.07f
+        panFlickTimer = 0f
+        subAccumulator = 0f
+    }
+
+    fun startCharge() {
+        if (foodState != FoodState.ON_PAN) return
+        isCharging = true
+        chargePower = 0f
+    }
+
+    fun releaseCharge(opts: GameOptions): Boolean {
+        if (!isCharging || foodState != FoodState.ON_PAN) {
+            isCharging = false
+            chargePower = 0f
+            return false
+        }
+        val p = max(0.08f, chargePower)
+        isCharging = false
+        chargePower = 0f
+        launchFood(p, opts)
+        return true
+    }
+
+    fun cancelCharge() {
+        isCharging = false
+        chargePower = 0f
+    }
+
+    private fun launchFood(power: Float, opts: GameOptions) {
+        if (foodState != FoodState.ON_PAN) return
+        foodState = FoodState.FLYING
+        panFlickTimer = 0.22f
+        callbacks.onFlip(power)
+
+        val eased = power.coerceIn(0f, 1f).pow(1.2f) * opts.powerScale
+        val vxFrame = 1.95f + eased * 4.75f
+        val vyFrame = -(5.95f + eased * 9.35f)
+
+        for (i in 0 until nodes.size) {
+            val t = i - (NUM_NODES - 1) / 2f
+            val spinVx = -t * (0.15f + eased * 0.26f)
+            val spinVy = -t * (0.22f + eased * 0.38f)
+            nodes[i].ox = nodes[i].x - (vxFrame + spinVx) / SUBSTEPS
+            nodes[i].oy = nodes[i].y - (vyFrame + spinVy) / SUBSTEPS
+        }
+    }
+
+    fun spawnConfetti() {
+        val colors = arrayOf(
+            Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFF10B981),
+            Color(0xFF3B82F6), Color(0xFFA855F7), Color(0xFFEC4899)
+        )
+        val midX = if (nodes.size > 2) nodes[2].x else 300f
+        val midY = if (nodes.size > 2) nodes[2].y else 480f
+        for (i in 0 until 44) {
+            val a = Random.nextFloat() * PI.toFloat() * 2f
+            val spd = 2f + Random.nextFloat() * 5f
+            confetti.add(
+                ConfettiParticle(
+                    x = midX,
+                    y = midY - 16f,
+                    vx = cos(a) * spd,
+                    vy = sin(a) * spd - 3.2f,
+                    size = 4f + Random.nextFloat() * 4f,
+                    rot = Random.nextFloat() * PI.toFloat(),
+                    vrot = (Random.nextFloat() - 0.5f) * 0.25f,
+                    color = colors[i % colors.size],
+                    life = 1.4f + Random.nextFloat() * 0.8f
+                )
+            )
+        }
+    }
+
+    private fun spawnFoodSplash(x: Float, y: Float, nx: Float, ny: Float, intensity: Float, fdef: FoodSkin, opts: GameOptions) {
+        if (opts.particles == "off") return
+        val count = if (opts.particles == "high") (5 + intensity * 9).roundToInt() else (3 + intensity * 4).roundToInt()
+        val st = fdef.st
+        val c1 = fdef.sc1
+        val c2 = fdef.sc2
+        for (i in 0 until count) {
+            if (splashParticles.size >= 60) splashParticles.removeAt(0)
+            val spread = (Random.nextFloat() - 0.5f) * 2.4f
+            val baseAng = atan2(ny, nx) + spread
+            val spd = (1.2f + Random.nextFloat() * 3.4f) * (0.6f + intensity * 0.7f)
+            splashParticles.add(
+                SplashParticle(
+                    x = x,
+                    y = y,
+                    vx = cos(baseAng) * spd,
+                    vy = sin(baseAng) * spd - (if (st == "sparkle") 0.5f else 1.0f),
+                    r = if (st == "crumb") 1.8f + Random.nextFloat() * 2.2f else 2.2f + Random.nextFloat() * 3.2f,
+                    color = if (i % 3 == 0) c2 else c1,
+                    shape = when (st) {
+                        "crumb" -> "rect"
+                        "sparkle" -> "star"
+                        else -> "drop"
+                    },
+                    life = 0.35f + Random.nextFloat() * 0.45f,
+                    maxLife = 0.8f
+                )
+            )
+        }
+        if ((st == "sauce" || st == "syrup" || st == "yolk" || st == "frosting" || st == "juice") && intensity > 0.22f) {
+            splatMarks.add(SplatMark(x, y, 4f + intensity * 6f, c1, 2.2f, 2.2f))
+            if (splatMarks.size > 24) splatMarks.removeAt(0)
+        }
+    }
+
+    private fun resolveNodePolygon(
+        node: VerletNode,
+        cache: ActiveColliderCache,
+        col: ColliderDef,
+        fdef: FoodSkin,
+        lvl: LevelDef,
+        opts: GameOptions
+    ): Boolean {
+        val len = cache.count
+        val xs = cache.xs
+        val ys = cache.ys
+
+        var minPen = Float.POSITIVE_INFINITY
+        var bestNx = 0f
+        var bestNy = 0f
+        var inside = true
+
+        for (i in 0 until len) {
+            val next = if (i + 1 == len) 0 else i + 1
+            val ax = xs[i]
+            val ay = ys[i]
+            val ex = xs[next] - ax
+            val ey = ys[next] - ay
+            val elen = hypot(ex, ey).let { if (it == 0f) 1f else it }
+            val nx = ey / elen
+            val ny = -ex / elen
+            val dist = (node.x - ax) * nx + (node.y - ay) * ny
+            if (dist > NODE_RADIUS) return false
+            if (dist > 0f) inside = false
+            val pen = NODE_RADIUS - dist
+            if (pen < minPen) {
+                minPen = pen
+                bestNx = nx
+                bestNy = ny
+            }
+        }
+
+        var nx = bestNx
+        var ny = bestNy
+        var pen = minPen
+
+        if (!inside) {
+            var closestDistSq = Float.POSITIVE_INFINITY
+            var cx = 0f
+            var cy = 0f
+            for (i in 0 until len) {
+                val next = if (i + 1 == len) 0 else i + 1
+                val ax = xs[i]
+                val ay = ys[i]
+                val ex = xs[next] - ax
+                val ey = ys[next] - ay
+                val l2 = (ex * ex + ey * ey).let { if (it == 0f) 1f else it }
+                val t = (((node.x - ax) * ex + (node.y - ay) * ey) / l2).coerceIn(0f, 1f)
+                val px = ax + t * ex
+                val py = ay + t * ey
+                val dx = node.x - px
+                val dy = node.y - py
+                val d2 = dx * dx + dy * dy
+                if (d2 < closestDistSq) {
+                    closestDistSq = d2
+                    cx = px
+                    cy = py
+                }
+            }
+            if (closestDistSq >= NODE_RADIUS * NODE_RADIUS) return false
+            val dist = sqrt(closestDistSq).let { if (it < 0.0001f) 0.0001f else it }
+            nx = (node.x - cx) / dist
+            ny = (node.y - cy) / dist
+            pen = NODE_RADIUS - dist
+        }
+
+        node.x += nx * pen
+        node.y += ny * pen
+
+        var dsx = 0f
+        var dsy = 0f
+        if (cache.hasTransform) {
+            val contactX = node.x - nx * NODE_RADIUS
+            val contactY = node.y - ny * NODE_RADIUS
+            val dx = contactX - cache.curX
+            val dy = contactY - cache.curY
+            val cCur = cos(-cache.curAngle)
+            val sCur = sin(-cache.curAngle)
+            val lx = dx * cCur - dy * sCur
+            val ly = dx * sCur + dy * cCur
+            val cPrev = cos(cache.prevAngle)
+            val sPrev = sin(cache.prevAngle)
+            val prevCx = cache.prevX + lx * cPrev - ly * sPrev
+            val prevCy = cache.prevY + lx * sPrev + ly * cPrev
+            dsx = contactX - prevCx
+            dsy = contactY - prevCy
+        }
+
+        val rvx = (node.x - node.ox) - dsx
+        val rvy = (node.y - node.oy) - dsy
+
+        val vn = rvx * nx + rvy * ny
+        val tx = -ny
+        val ty = nx
+        val vt = rvx * tx + rvy * ty
+
+        if (vn < -BOUNCE_THRESH_SUB * 1.15f && plopCooldown <= 0f) {
+            val imp = min(1f, abs(vn * SUBSTEPS) / 8.5f)
+            callbacks.onImpact(imp, lvl.material)
+            spawnFoodSplash(node.x - nx * NODE_RADIUS, node.y - ny * NODE_RADIUS, nx, ny, imp, fdef, opts)
+            if (opts.shake && imp > 0.32f) {
+                shakeTimer = 0.12f
+                shakeMag = imp * 4.5f
+            }
+            plopCooldown = 0.11f
+        }
+
+        val bounceEff = fdef.bounce * col.bounceMul
+        val newVn = when {
+            vn < -BOUNCE_THRESH_SUB -> -vn * bounceEff
+            vn < 0f -> 0f
+            else -> vn
+        }
+
+        val mu = min(0.86f, fdef.grip * col.frictionMul)
+        val stickThresh = (0.20f / SUBSTEPS) * mu
+        val newVt = if (abs(vt) < stickThresh && ny < -0.52f) 0f else vt * (1f - mu * 0.48f)
+
+        val newRvx = newVn * nx + newVt * tx
+        val newRvy = newVn * ny + newVt * ty
+        node.ox = node.x - (dsx + newRvx)
+        node.oy = node.y - (dsy + newRvy)
+
+        node.onAnySolid = true
+        node.relSpeed = hypot(newRvx, newRvy) * SUBSTEPS
+        return true
+    }
+
+    private fun updateColliderCache(lvl: LevelDef, prevT: Float, curT: Float) {
+        val cols = lvl.colliders
+        while (colliderCache.size < cols.size) {
+            colliderCache.add(ActiveColliderCache())
+        }
+        for (i in cols.indices) {
+            val col = cols[i]
+            val c = colliderCache[i]
+            c.col = col
+            val local = col.localPoly
+            val n = local.size
+            c.count = n
+            c.ensureCapacity(n)
+            val tfFn = col.getTransform
+            if (tfFn == null) {
+                c.hasTransform = false
+                for (j in 0 until n) {
+                    val p = local[j]
+                    c.xs[j] = p.x
+                    c.ys[j] = p.y
+                }
+            } else {
+                val prevTf = tfFn(prevT)
+                val curTf = tfFn(curT)
+                c.hasTransform = true
+                c.prevX = prevTf.x
+                c.prevY = prevTf.y
+                c.prevAngle = prevTf.angle
+                c.curX = curTf.x
+                c.curY = curTf.y
+                c.curAngle = curTf.angle
+                val cosA = cos(curTf.angle)
+                val sinA = sin(curTf.angle)
+                val tx = curTf.x
+                val ty = curTf.y
+                for (j in 0 until n) {
+                    val p = local[j]
+                    c.xs[j] = tx + p.x * cosA - p.y * sinA
+                    c.ys[j] = ty + p.x * sinA + p.y * cosA
+                }
+            }
+        }
+    }
+
+    private fun stepSubstep(subDt: Float, lvl: LevelDef, fdef: FoodSkin, opts: GameOptions): Boolean {
+        val prevT = simTime
+        simTime += subDt
+        val curT = simTime
+
+        if (foodState == FoodState.ON_PAN) {
+            if (isCharging) {
+                chargePower = min(1f, chargePower + (subDt * opts.chargeSpeed) / CHARGE_DURATION)
+                panAngle = -0.07f + chargePower * 0.34f
+            } else {
+                panAngle += (-0.07f - panAngle) * (0.22f / SUBSTEPS)
+            }
+            val c = cos(panAngle)
+            val s = sin(panAngle)
+            for (i in 0 until nodes.size) {
+                val lx = 18f + i * fdef.segLen
+                val ly = -9f - sin((i.toFloat() / (NUM_NODES - 1)) * PI.toFloat()) * 2f
+                val wx = PAN_PIVOT_X + lx * c - ly * s
+                val wy = PAN_PIVOT_Y + lx * s + ly * c
+                val node = nodes[i]
+                node.x = wx
+                node.y = wy
+                node.ox = wx
+                node.oy = wy
+            }
+            return false
+        }
+
+        if (panFlickTimer > 0f) {
+            panFlickTimer -= subDt
+            panAngle += (-0.54f - panAngle) * (0.38f / SUBSTEPS)
+        } else {
+            panAngle += (-0.07f - panAngle) * (0.15f / SUBSTEPS)
+        }
+
+        if (foodState == FoodState.RESPAWNING) {
+            respawnTimer -= subDt
+            if (respawnTimer <= 0f) resetFoodToPan(fdef)
+            return false
+        }
+
+        val windAcc = (lvl.wind?.invoke(curT) ?: 0f) / (SUBSTEPS * SUBSTEPS)
+        val gravSub = BASE_GRAVITY_SUB * fdef.gravMul * lvl.gravityMul
+        val upd = lvl.updraft
+        val bh = lvl.blackHole
+
+        for (i in 0 until nodes.size) {
+            val n = nodes[i]
+            val wasOnSolid = n.onAnySolid
+            val vx = (n.x - n.ox) * AIR_DRAG_SUB
+            val vy = (n.y - n.oy) * AIR_DRAG_SUB
+            n.ox = n.x
+            n.oy = n.y
+            var ax = windAcc
+            var ay = gravSub
+
+            if (upd != null && n.x >= upd.x && n.x <= upd.x + upd.w && !wasOnSolid) {
+                ay += upd.strength / (SUBSTEPS * SUBSTEPS)
+            }
+
+            if (bh != null && !wasOnSolid) {
+                val bdx = bh.x - n.x
+                val bdy = bh.y - n.y
+                val bdist = hypot(bdx, bdy)
+                if (bdist > 26f && bdist < 220f) {
+                    val falloff = 1f - bdist / 220f
+                    val pull = (bh.strength / (SUBSTEPS * SUBSTEPS)) * (0.35f + falloff * 0.75f)
+                    ax += (bdx / bdist) * pull
+                    ay += (bdy / bdist) * pull
+                }
+            }
+
+            n.x += vx + ax
+            n.y += vy + ay
+            n.onAnySolid = false
+            n.relSpeed = hypot(vx, vy) * SUBSTEPS
+
+            if (n.y < -15f) callbacks.onSkyHigh()
+        }
+
+        updateColliderCache(lvl, prevT, curT)
+        val colCount = lvl.colliders.size
+        val minSpan = fdef.segLen * (if (fdef.rig == "shape") 1.88f else 1.62f)
+
+        for (iter in 0 until 4) {
+            for (i in 0 until nodes.size - 1) {
+                val a = nodes[i]
+                val b = nodes[i + 1]
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val dist = hypot(dx, dy).let { if (it < 0.0001f) 0.0001f else it }
+                val diff = ((dist - fdef.segLen) / dist) * 0.5f
+                a.x += dx * diff
+                a.y += dy * diff
+                b.x -= dx * diff
+                b.y -= dy * diff
+            }
+            for (i in 0 until nodes.size - 2) {
+                val a = nodes[i]
+                val b = nodes[i + 2]
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val dist = hypot(dx, dy).let { if (it < 0.0001f) 0.0001f else it }
+                if (dist < minSpan) {
+                    val diff = ((dist - minSpan) / dist) * fdef.bend
+                    a.x += dx * diff
+                    a.y += dy * diff
+                    b.x -= dx * diff
+                    b.y -= dy * diff
+                }
+            }
+            for (i in 0 until nodes.size) {
+                val node = nodes[i]
+                for (cIdx in 0 until colCount) {
+                    val cache = colliderCache[cIdx]
+                    val col = cache.col ?: continue
+                    resolveNodePolygon(node, cache, col, fdef, lvl, opts)
+                }
+            }
+        }
+
+        var fellOff = false
+        var touchingCount = 0
+        var totalRelSpeed = 0f
+        for (i in 0 until nodes.size) {
+            val n = nodes[i]
+            if (n.onAnySolid) touchingCount++
+            totalRelSpeed += n.relSpeed
+            if (n.y + NODE_RADIUS >= FLOOR_Y || n.x < -50f || n.x > WORLD_W + 50f || n.y > WORLD_H + 50f) {
+                fellOff = true
+            }
+        }
+
+        if (fellOff) {
+            for (i in 0 until nodes.size) {
+                val n = nodes[i]
+                if (n.y + NODE_RADIUS > FLOOR_Y) {
+                    n.y = FLOOR_Y - NODE_RADIUS
+                    n.oy = n.y
+                }
+            }
+            if (plopCooldown <= 0f) {
+                callbacks.onImpact(0.45f, "normal")
+                val mid = if (nodes.size > 2) nodes[2] else nodes[0]
+                spawnFoodSplash(mid.x, min(FLOOR_Y - 4f, mid.y), 0f, -1f, 0.55f, fdef, opts)
+                plopCooldown = 0.2f
+            }
+            foodState = FoodState.RESPAWNING
+            respawnTimer = 0.34f
+            settleTimer = 0f
+            return false
+        }
+
+        val avgRelSpeed = totalRelSpeed / NUM_NODES
+        if (touchingCount >= 2 && avgRelSpeed < 0.65f) {
+            settleTimer += subDt
+            if (settleTimer >= SETTLE_TOTAL_TIME) {
+                callbacks.onLevelWin()
+                return true
+            }
+        } else {
+            settleTimer = 0f
+        }
+        return false
+    }
+
+    /**
+     * Smooth refresh-rate-independent stepping:
+     * Uses constant SUB_DT (1/360s) so Verlet velocity stability is preserved at 30Hz, 60Hz, 90Hz, and 120Hz
+     * with zero alternating-frame judder!
+     */
+    fun stepRealTime(rawFrameDt: Float, mode: GameMode, lvl: LevelDef, fdef: FoodSkin, opts: GameOptions) {
+        val dt = rawFrameDt.coerceIn(0.001f, 0.045f)
+        val effDt = if (opts.slowMo) dt * 0.75f else dt
+        val frameScale = dt * 60f
+
+        if (plopCooldown > 0f) plopCooldown -= effDt
+        if (shakeTimer > 0f) shakeTimer = max(0f, shakeTimer - dt)
+
+        for (i in confetti.size - 1 downTo 0) {
+            val c = confetti[i]
+            c.x += c.vx * frameScale
+            c.y += c.vy * frameScale
+            c.vy += 0.13f * frameScale
+            c.rot += c.vrot * frameScale
+            c.life -= dt
+            if (c.life <= 0f) confetti.removeAt(i)
+        }
+        for (i in splashParticles.size - 1 downTo 0) {
+            val sp = splashParticles[i]
+            sp.x += sp.vx * frameScale
+            sp.y += sp.vy * frameScale
+            sp.vy += 0.14f * frameScale
+            sp.life -= dt
+            if (sp.life <= 0f) splashParticles.removeAt(i)
+        }
+        for (i in splatMarks.size - 1 downTo 0) {
+            splatMarks[i].life -= dt
+            if (splatMarks[i].life <= 0f) splatMarks.removeAt(i)
+        }
+        if (mode == GameMode.PLAYING && foodState == FoodState.FLYING && opts.trail && nodes.size > 2) {
+            trailEmitTimer += dt
+            if (trailEmitTimer >= FRAME_DT) {
+                trailEmitTimer = 0f
+                flightTrail.add(TrailDot(nodes[2].x, nodes[2].y, 0.28f, fdef.sc1))
+                if (flightTrail.size > 22) flightTrail.removeAt(0)
+            }
+        }
+        for (i in flightTrail.size - 1 downTo 0) {
+            flightTrail[i].life -= dt
+            if (flightTrail[i].life <= 0f) flightTrail.removeAt(i)
+        }
+        if (lvl.wind != null) {
+            windEmitTimer += dt
+            if (windEmitTimer >= 0.045f) {
+                windEmitTimer = 0f
+                if (windParticles.size < 24) {
+                    windParticles.add(WindParticle(WORLD_W + 10f, 120f + Random.nextFloat() * 480f, 18f + Random.nextFloat() * 24f, 4.5f + Random.nextFloat() * 3f))
+                }
+            }
+        }
+        for (i in windParticles.size - 1 downTo 0) {
+            val wp = windParticles[i]
+            wp.x -= wp.speed * frameScale
+            if (wp.x + wp.len < -10f) windParticles.removeAt(i)
+        }
+
+        if (mode == GameMode.PLAYING) {
+            if (foodState == FoodState.FLYING) callbacks.onAddAirTime(effDt)
+            subAccumulator = min(subAccumulator + effDt, SUB_DT * 16f)
+            var steps = 0
+            while (subAccumulator >= SUB_DT && steps < 14) {
+                subAccumulator -= SUB_DT
+                steps++
+                val won = stepSubstep(SUB_DT, lvl, fdef, opts)
+                if (won) {
+                    subAccumulator = 0f
+                    break
+                }
+            }
+        } else {
+            simTime += effDt
+        }
+    }
+}
