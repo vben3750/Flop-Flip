@@ -49,7 +49,7 @@ private data class HandcraftedSpec(
     val w: Float,
     val h: Float,
     val cx: Float = 308f,
-    val elevY: Float? = null, // optional custom topY (for floating/elevated structures)
+    val elevY: Float? = null,
     val mat: String = "normal",
     val grav: Float = 1.0f,
     val motion: String = "static",
@@ -59,7 +59,7 @@ private data class HandcraftedSpec(
     val windBase: Float? = null,
     val updraft: UpdraftDef? = null,
     val bh: BlackHoleDef? = null,
-    val sigIdx: Int? = null // reuse one of the 20 signature level arts at exact difficulty order
+    val sigIdx: Int? = null
 )
 
 object LevelsCatalog {
@@ -211,23 +211,24 @@ object LevelsCatalog {
     }
 
     /**
-     * ALL 200 HANDCRAFTED LEVELS — strictly ordered from Tier 1 (Easiest) to Tier 8 (Level 200: Virtually Impossible).
-     * Zero random obstacles; every level has accurate model-matching silhouette colliders, varied position & size,
-     * and a custom thematic background tied to its name and model.
+     * ALL 300 UNIQUE HANDCRAFTED LEVELS — ZERO REPEATED MODELS across all 300 levels!
+     * Strictly progressive from Level 1 (Easiest) through Level 200 ("The Impossible Needle", tuned fair-hard)
+     * up to Level 300 ("The Infinity Crown").
      */
-    private val ALL_200_SPECS: List<HandcraftedSpec> = listOf(
-        // ==================== TIER 1 (1-25): WARM-UP KITCHEN (EASIEST) ====================
+    private val ALL_300_SPECS: List<HandcraftedSpec> = listOf(
+        // ==================== TIER 1 (1-20): WARM-UP KITCHEN (EASIEST) ====================
         HandcraftedSpec("Cheeseburger", "Foods", "diner", "", 0f, 0f, sigIdx = 0),
         HandcraftedSpec("Pancake Stack", "Foods", "diner", "", 0f, 0f, sigIdx = 1),
         HandcraftedSpec("Pizza Box Stack", "Foods", "diner", "pizza_boxes", 92f, 88f, cx = 286f),
         HandcraftedSpec("Bento Box", "Foods", "japan", "bento", 94f, 86f, cx = 304f),
         HandcraftedSpec("Sticky Note", "Meta", "desktop", "sticky_note", 88f, 86f, cx = 278f),
         HandcraftedSpec("Folder Icon", "Meta", "desktop", "folder", 92f, 88f, cx = 312f),
-        HandcraftedSpec("Coffee Mug", "Foods", "cafe", "coffee_mug", 76f, 88f, cx = 294f),
+        HandcraftedSpec("Coffee Mug", "Foods", "cafe", "coffee_mug", 78f, 88f, cx = 294f),
         HandcraftedSpec("Birthday Cake", "Foods", "bakery", "birthday_cake", 92f, 102f, cx = 310f),
-        HandcraftedSpec("Cheese Wheel", "Foods", "diner", "cheese_wheel", 84f, 86f, cx = 282f),
+        HandcraftedSpec("Cheese Wheel", "Foods", "farm", "cheese_wheel", 84f, 86f, cx = 282f),
         HandcraftedSpec("Donut Tower", "Foods", "bakery", "donut_tower", 82f, 108f, cx = 308f),
         HandcraftedSpec("French Fries", "Foods", "diner", "", 0f, 0f, sigIdx = 2),
+        HandcraftedSpec("Hungry Hippo", "Animals", "savanna", "animal_hippo", 104f, 84f, cx = 296f),
         HandcraftedSpec("Polaroid Photo", "Art", "gallery", "polaroid", 84f, 96f, cx = 318f),
         HandcraftedSpec("Calendar Page", "Meta", "desktop", "calendar", 86f, 98f, cx = 290f),
         HandcraftedSpec("Mona Lisa", "Art", "gallery", "", 0f, 0f, sigIdx = 4),
@@ -235,31 +236,36 @@ object LevelsCatalog {
         HandcraftedSpec("Starry Night", "Art", "gallery", "starry_night", 88f, 120f, cx = 316f),
         HandcraftedSpec("The Scream", "Art", "gallery", "the_scream", 86f, 124f, cx = 286f),
         HandcraftedSpec("Kevin Bacon", "Art", "gallery", "", 0f, 0f, sigIdx = 14),
-        HandcraftedSpec("Stamp Collection", "Meta", "gallery", "", 0f, 0f, sigIdx = 13),
+        HandcraftedSpec("Stamp Collection", "Meta", "library", "", 0f, 0f, sigIdx = 13),
+
+        // ==================== TIER 2 (21-40): COZY CAFE & CRITTERS ====================
         HandcraftedSpec("The Bill", "Meta", "diner", "", 0f, 0f, sigIdx = 11),
         HandcraftedSpec("QR Code", "Meta", "desktop", "qr_code", 82f, 92f, cx = 320f),
         HandcraftedSpec("404 Error Sign", "Meta", "desktop", "error_404", 86f, 94f, cx = 276f),
         HandcraftedSpec("Bar Graph", "Meta", "desktop", "bar_chart", 94f, 108f, cx = 306f),
         HandcraftedSpec("Retro TV", "Art", "arcade", "retro_tv", 86f, 92f, cx = 324f),
+        HandcraftedSpec("Happy Corgi", "Animals", "farm", "animal_corgi", 98f, 80f, cx = 294f),
         HandcraftedSpec("Ramen Bowl", "Foods", "japan", "ramen", 88f, 78f, cx = 296f, updraft = UpdraftDef(252f, 88f, -0.042f)),
-
-        // ==================== TIER 2 (26-50): SCULPTED SILHOUETTES ====================
-        HandcraftedSpec("Ice Cream Cone", "Foods", "bakery", "", 0f, 0f, sigIdx = 6),
+        HandcraftedSpec("Ice Cream Cone", "Foods", "candy", "", 0f, 0f, sigIdx = 6),
         HandcraftedSpec("Popcorn Bucket", "Foods", "carnival", "popcorn", 78f, 102f, cx = 286f),
         HandcraftedSpec("Taco Truck", "Foods", "diner", "taco_truck", 98f, 90f, cx = 314f),
         HandcraftedSpec("Teapot", "Foods", "cafe", "teapot", 78f, 90f, cx = 278f, updraft = UpdraftDef(240f, 78f, -0.044f)),
         HandcraftedSpec("Gingerbread House", "Foods", "bakery", "gingerbread", 84f, 102f, cx = 320f),
         HandcraftedSpec("Espresso Machine", "Foods", "cafe", "espresso", 78f, 96f, cx = 290f),
         HandcraftedSpec("Fondue Pot", "Foods", "cafe", "fondue", 82f, 84f, cx = 316f),
+        HandcraftedSpec("Cozy Cat", "Animals", "cafe", "animal_cat", 94f, 82f, cx = 292f),
         HandcraftedSpec("Wedding Cake", "Foods", "bakery", "wedding_cake", 88f, 114f, cx = 300f),
         HandcraftedSpec("Dim Sum Steamer", "Foods", "japan", "dim_sum", 80f, 98f, cx = 276f, updraft = UpdraftDef(236f, 80f, -0.046f)),
         HandcraftedSpec("Sushi Boat", "Foods", "japan", "sushi_boat", 94f, 54f, cx = 322f),
-        HandcraftedSpec("Chocolate Fountain", "Foods", "bakery", "chocolate_fountain", 84f, 108f, cx = 292f),
-        HandcraftedSpec("Macaron Spire", "Foods", "bakery", "macaron_spire", 76f, 108f, cx = 326f),
+        HandcraftedSpec("Chocolate Fountain", "Foods", "candy", "chocolate_fountain", 84f, 108f, cx = 292f),
+        HandcraftedSpec("Macaron Spire", "Foods", "paris", "macaron_spire", 76f, 108f, cx = 326f),
+
+        // ==================== TIER 3 (41-60): PLAYFUL OBJECTS & STUDIO ====================
         HandcraftedSpec("Pineapple Crown", "Foods", "tropical", "pineapple", 70f, 108f, cx = 282f),
         HandcraftedSpec("Pop Art Soup Can", "Art", "gallery", "soup_can", 68f, 110f, cx = 318f),
-        HandcraftedSpec("Milk Carton", "Foods", "diner", "milk_carton", 64f, 114f, cx = 294f),
-        HandcraftedSpec("Honey Jar", "Foods", "cafe", "honey_jar", 66f, 100f, cx = 330f),
+        HandcraftedSpec("Milk Carton", "Foods", "farm", "milk_carton", 64f, 114f, cx = 294f),
+        HandcraftedSpec("Honey Jar", "Foods", "forest", "honey_jar", 66f, 100f, cx = 330f),
+        HandcraftedSpec("Bullfrog Pond", "Animals", "swamp", "animal_frog", 94f, 78f, cx = 288f, mat = "bouncy"),
         HandcraftedSpec("Ketchup Bottle", "Foods", "diner", "ketchup", 56f, 124f, cx = 288f),
         HandcraftedSpec("Trash Bin", "Meta", "desktop", "trash_bin", 68f, 100f, cx = 322f),
         HandcraftedSpec("Battery Icon", "Meta", "desktop", "battery", 68f, 106f, cx = 274f),
@@ -269,190 +275,280 @@ object LevelsCatalog {
         HandcraftedSpec("Floppy Disk", "Meta", "desktop", "floppy_disk", 78f, 82f, cx = 280f),
         HandcraftedSpec("Film Clapperboard", "Art", "concert", "clapperboard", 80f, 90f, cx = 324f),
         HandcraftedSpec("Arcade Cabinet", "Art", "arcade", "arcade", 70f, 130f, cx = 304f),
-
-        // ==================== TIER 3 (51-75): PRECISION LANDMARKS & HEIGHTS ====================
+        HandcraftedSpec("Giant Panda", "Animals", "zen", "animal_panda", 96f, 86f, cx = 306f),
         HandcraftedSpec("Van Gogh's Ear", "Art", "gallery", "", 0f, 0f, sigIdx = 8),
         HandcraftedSpec("Moai Statue", "Space", "tropical", "", 0f, 0f, sigIdx = 5),
         HandcraftedSpec("Great Pyramid", "Space", "egypt", "pyramid", 80f, 106f, cx = 302f),
         HandcraftedSpec("Torii Gate", "Space", "japan", "torii_gate", 90f, 126f, cx = 312f),
-        HandcraftedSpec("Pagoda", "Space", "japan", "pagoda", 78f, 126f, cx = 284f),
+        HandcraftedSpec("Pagoda", "Space", "zen", "pagoda", 78f, 126f, cx = 284f),
+
+        // ==================== TIER 4 (61-80): LANDMARKS & INSTRUMENTS ====================
         HandcraftedSpec("Stonehenge", "Space", "medieval", "stonehenge", 82f, 122f, cx = 322f),
         HandcraftedSpec("Taj Mahal", "Space", "egypt", "taj_mahal", 90f, 114f, cx = 296f),
-        HandcraftedSpec("Colosseum Arch", "Space", "medieval", "colosseum", 92f, 96f, cx = 326f),
-        HandcraftedSpec("Mayan Temple", "Space", "tropical", "mayan_temple", 86f, 108f, cx = 282f),
-        HandcraftedSpec("Sydney Opera House", "Space", "ocean", "sydney_opera", 94f, 86f, cx = 318f),
-        HandcraftedSpec("Castle Turret", "Space", "medieval", "castle_turret", 76f, 130f, cx = 290f),
-        HandcraftedSpec("Water Tower", "Space", "london", "water_tower", 72f, 128f, cx = 330f),
-        HandcraftedSpec("Wi-Fi Signal", "Meta", "desktop", "", 0f, 0f, sigIdx = 19),
-        HandcraftedSpec("Leaning Tower", "Space", "medieval", "", 0f, 0f, sigIdx = 17),
-        HandcraftedSpec("Statue of Liberty", "Space", "paris", "", 0f, 0f, sigIdx = 7),
-        HandcraftedSpec("Big Ben", "Space", "london", "big_ben", 62f, 148f, cx = 314f),
+        HandcraftedSpec("Colosseum", "Space", "medieval", "colosseum", 92f, 94f, cx = 278f),
+        HandcraftedSpec("Mayan Temple", "Space", "jungle", "mayan_temple", 86f, 108f, cx = 318f),
+        HandcraftedSpec("Sydney Opera", "Space", "harbor", "sydney_opera", 94f, 86f, cx = 296f),
+        HandcraftedSpec("Snapping Croc", "Animals", "swamp", "animal_croc", 104f, 76f, cx = 308f),
+        HandcraftedSpec("Castle Turret", "Space", "medieval", "castle_turret", 64f, 132f, cx = 324f),
+        HandcraftedSpec("Water Tower", "Space", "farm", "water_tower", 70f, 136f, cx = 286f),
+        HandcraftedSpec("Big Ben", "Space", "london", "big_ben", 58f, 154f, cx = 314f),
+        HandcraftedSpec("Statue of Liberty", "Space", "harbor", "", 0f, 0f, sigIdx = 7),
         HandcraftedSpec("Eiffel Tower", "Space", "paris", "", 0f, 0f, sigIdx = 16),
-        HandcraftedSpec("Golden Gate Bridge", "Space", "ocean", "golden_gate", 94f, 134f, cx = 304f, windBase = -0.022f),
-        HandcraftedSpec("Empire State", "Space", "london", "empire_state", 66f, 152f, cx = 332f),
-        HandcraftedSpec("Space Needle", "Space", "mountain", "space_needle", 70f, 148f, cx = 284f),
-        HandcraftedSpec("Acoustic Guitar", "Art", "concert", "guitar", 64f, 132f, cx = 320f),
-        HandcraftedSpec("Drum Kit", "Art", "concert", "drum_kit", 84f, 92f, cx = 294f, mat = "bouncy"),
-        HandcraftedSpec("Saxophone Bell", "Art", "concert", "saxophone", 68f, 118f, cx = 328f, mat = "metal"),
-        HandcraftedSpec("Grand Piano", "Art", "concert", "grand_piano", 90f, 102f, cx = 300f),
-        HandcraftedSpec("Melting Clock", "Art", "gallery", "melting_clock", 72f, 114f, cx = 334f),
+        HandcraftedSpec("Leaning Tower", "Space", "medieval", "", 0f, 0f, sigIdx = 17),
+        HandcraftedSpec("Golden Gate", "Space", "harbor", "golden_gate", 88f, 122f, cx = 304f),
+        HandcraftedSpec("Empire State", "Space", "london", "empire_state", 54f, 156f, cx = 326f),
+        HandcraftedSpec("Space Needle", "Space", "mountain", "space_needle", 62f, 152f, cx = 290f),
+        HandcraftedSpec("Acoustic Guitar", "Art", "concert", "guitar", 56f, 132f, cx = 318f),
+        HandcraftedSpec("Drum Kit", "Art", "concert", "drum_kit", 84f, 98f, cx = 286f),
+        HandcraftedSpec("Saxophone", "Art", "concert", "saxophone", 54f, 124f, cx = 322f),
+        HandcraftedSpec("Grand Piano", "Art", "concert", "grand_piano", 86f, 96f, cx = 302f),
+        HandcraftedSpec("Melting Clock", "Art", "gallery", "melting_clock", 74f, 108f, cx = 290f, motion = "tilt", tilt = 0.14f),
 
-        // ==================== TIER 4 (76-100): GLASS, BOUNCE & MOTION ====================
+        // ==================== TIER 5 (81-100): GLASS, BOUNCE & MOTION ====================
         HandcraftedSpec("Piña Colada", "Foods", "tropical", "", 0f, 0f, sigIdx = 3),
-        HandcraftedSpec("Boba Tea", "Foods", "bakery", "boba_tea", 62f, 114f, cx = 294f, mat = "glass"),
-        HandcraftedSpec("Wine Glass", "Foods", "paris", "wine_glass", 58f, 122f, cx = 324f, mat = "glass"),
-        HandcraftedSpec("Credit Card", "Meta", "desktop", "credit_card", 84f, 62f, cx = 282f, elevY = 532f, mat = "glass"),
-        HandcraftedSpec("Gumball Machine", "Foods", "carnival", "gumball", 64f, 122f, cx = 318f, mat = "glass"),
-        HandcraftedSpec("Hourglass", "Meta", "egypt", "hourglass", 64f, 118f, cx = 292f, mat = "glass"),
-        HandcraftedSpec("Lava Lamp", "Art", "arcade", "lava_lamp", 52f, 136f, cx = 330f, mat = "glass"),
-        HandcraftedSpec("Champagne Tower", "Foods", "paris", "champagne_tower", 82f, 92f, cx = 304f, mat = "glass"),
-        HandcraftedSpec("Glass Prism", "Art", "lab", "crystal_prism", 68f, 88f, cx = 326f, mat = "glass"),
-        HandcraftedSpec("Lab Flask", "Meta", "lab", "flask", 64f, 108f, cx = 284f, mat = "glass"),
-        HandcraftedSpec("Rubber Duck", "Art", "ocean", "rubber_duck", 78f, 84f, cx = 312f, mat = "bouncy"),
-        HandcraftedSpec("Balloon Dog", "Art", "carnival", "balloon_dog", 80f, 94f, cx = 286f, mat = "bouncy"),
-        HandcraftedSpec("Jelly Mold", "Foods", "bakery", "jelly_mold", 80f, 82f, cx = 324f, mat = "bouncy"),
-        HandcraftedSpec("Boombox", "Art", "arcade", "boombox", 88f, 84f, cx = 298f, mat = "bouncy"),
-        HandcraftedSpec("Keyboard ESC Key", "Meta", "desktop", "keyboard_key", 70f, 70f, cx = 332f, mat = "bouncy"),
-        HandcraftedSpec("Toaster", "Foods", "diner", "toaster", 78f, 88f, cx = 284f, mat = "bouncy", updraft = UpdraftDef(244f, 78f, -0.052f)),
-        HandcraftedSpec("Giant Watermelon", "Foods", "tropical", "watermelon_giant", 84f, 52f, cx = 316f, mat = "bouncy"),
-        HandcraftedSpec("Trampoline Park", "Meta", "carnival", "trampoline", 82f, 62f, cx = 302f, mat = "bouncy", motion = "slide", spd = 1.15f, amp = 34f),
-        HandcraftedSpec("Bowling Pin", "Art", "carnival", "bowling_pin", 48f, 126f, cx = 326f),
-        HandcraftedSpec("Jenga Tower", "Art", "cafe", "jenga_tower", 62f, 114f, cx = 290f),
+        HandcraftedSpec("Boba Tea", "Foods", "cafe", "boba_tea", 62f, 114f, cx = 312f, mat = "glass"),
+        HandcraftedSpec("Wine Glass", "Foods", "paris", "wine_glass", 56f, 122f, cx = 286f, mat = "glass"),
+        HandcraftedSpec("Credit Card", "Meta", "desktop", "credit_card", 78f, 52f, cx = 324f, elevY = 530f, mat = "glass", motion = "tilt", tilt = -0.14f),
+        HandcraftedSpec("Pelican Pier", "Animals", "harbor", "animal_pelican", 88f, 88f, cx = 304f, motion = "slide", spd = 1.0f, amp = 26f),
+        HandcraftedSpec("Gumball Machine", "Foods", "carnival", "gumball", 62f, 118f, cx = 294f, mat = "glass"),
+        HandcraftedSpec("Hourglass", "Meta", "library", "hourglass", 56f, 118f, cx = 326f, mat = "glass"),
+        HandcraftedSpec("Lava Lamp", "Art", "arcade", "lava_lamp", 54f, 126f, cx = 282f, mat = "glass"),
+        HandcraftedSpec("Champagne Tower", "Foods", "paris", "champagne_tower", 74f, 118f, cx = 314f, mat = "glass"),
+        HandcraftedSpec("Glass Prism", "Meta", "lab", "crystal_prism", 68f, 108f, cx = 298f, mat = "glass"),
+        HandcraftedSpec("Lab Flask", "Meta", "lab", "flask", 60f, 110f, cx = 322f, mat = "glass"),
+        HandcraftedSpec("Rubber Ducky", "Art", "reef", "rubber_duck", 76f, 76f, cx = 292f, mat = "bouncy"),
+        HandcraftedSpec("Balloon Dog", "Art", "carnival", "balloon_dog", 78f, 82f, cx = 318f, mat = "bouncy"),
+        HandcraftedSpec("Wobbly Jelly", "Foods", "candy", "jelly_mold", 74f, 76f, cx = 282f, mat = "bouncy"),
+        HandcraftedSpec("Boombox Bass", "Art", "concert", "boombox", 86f, 68f, cx = 312f, mat = "bouncy"),
+        HandcraftedSpec("ESC Key", "Meta", "desktop", "keyboard_key", 72f, 72f, cx = 326f, mat = "bouncy"),
+        HandcraftedSpec("Pop-Up Toaster", "Foods", "diner", "toaster", 76f, 82f, cx = 288f, mat = "bouncy"),
+        HandcraftedSpec("Giant Watermelon", "Foods", "tropical", "watermelon_giant", 84f, 82f, cx = 314f, mat = "bouncy"),
+        HandcraftedSpec("Trampoline", "Art", "carnival", "trampoline", 82f, 62f, cx = 298f, mat = "bouncy"),
+        HandcraftedSpec("Bowling Pin", "Art", "stadium", "bowling_pin", 48f, 128f, cx = 318f),
+
+        // ==================== TIER 6 (101-120): MOVING TARGETS & SPACE ====================
+        HandcraftedSpec("Jenga Tower", "Meta", "desktop", "jenga_tower", 50f, 146f, cx = 290f),
         HandcraftedSpec("Loading Bar", "Meta", "desktop", "", 0f, 0f, sigIdx = 18),
-        HandcraftedSpec("Volume Slider", "Meta", "desktop", "default", 68f, 16f, cx = 308f, elevY = 524f, motion = "elev", spd = 1.25f, amp = 44f),
-        HandcraftedSpec("Sushi Conveyor", "Foods", "japan", "sushi_conveyor", 74f, 22f, cx = 304f, elevY = 548f, motion = "slide", spd = 1.25f, amp = 42f),
-        HandcraftedSpec("Sailboat", "Space", "ocean", "sailboat", 80f, 26f, cx = 312f, elevY = 556f, motion = "seesaw", spd = 1.25f, amp = 0.22f, windBase = -0.022f),
-        HandcraftedSpec("Tipping Cheese Wheel", "Foods", "diner", "cheese_wheel", 70f, 84f, cx = 304f, elevY = 520f, motion = "seesaw", spd = 1.3f, amp = 0.24f),
-
-        // ==================== TIER 5 (101-125): SPACE, ICE, WIND & ELEVATION ====================
+        HandcraftedSpec("Volume Slider", "Meta", "desktop", "volume_slider", 86f, 34f, cx = 304f, elevY = 532f, motion = "slide", spd = 1.45f, amp = 46f),
+        HandcraftedSpec("Sushi Conveyor", "Foods", "japan", "sushi_conveyor", 78f, 36f, cx = 300f, elevY = 556f, motion = "slide", spd = 1.65f, amp = 50f),
+        HandcraftedSpec("Sailboat", "Space", "ocean", "sailboat", 82f, 92f, cx = 306f, motion = "slide", spd = 1.35f, amp = 42f),
+        HandcraftedSpec("Blue Whale", "Animals", "ocean", "animal_whale", 104f, 74f, cx = 300f, motion = "slide", spd = 1.25f, amp = 36f),
+        HandcraftedSpec("Tipping Brie", "Foods", "paris", "croissant_arch", 84f, 86f, cx = 308f, motion = "seesaw", spd = 1.3f, amp = 0.22f),
         HandcraftedSpec("The Moon", "Space", "space", "", 0f, 0f, sigIdx = 9),
-        HandcraftedSpec("Mars Rover", "Space", "mars", "mars_rover", 82f, 74f, cx = 320f, grav = 0.56f),
-        HandcraftedSpec("Rocket Ship", "Space", "space", "rocket", 60f, 138f, cx = 306f, grav = 0.52f),
         HandcraftedSpec("Saturn", "Space", "space", "", 0f, 0f, sigIdx = 12),
-        HandcraftedSpec("UFO Saucer", "Space", "space", "ufo", 76f, 96f, cx = 308f, elevY = 486f, grav = 0.46f, motion = "slide", spd = 1.35f, amp = 44f),
-        HandcraftedSpec("Jupiter Storm", "Space", "nebula", "jupiter", 78f, 96f, cx = 318f, grav = 1.30f, windBase = -0.028f),
-        HandcraftedSpec("Crescent Moon", "Space", "space", "crescent_moon", 62f, 108f, cx = 326f, elevY = 456f, grav = 0.46f),
-        HandcraftedSpec("Satellite Dish", "Space", "space", "satellite_dish", 74f, 102f, cx = 290f, grav = 0.58f),
-        HandcraftedSpec("Iceberg", "Space", "arctic", "iceberg", 78f, 108f, cx = 314f, mat = "ice"),
-        HandcraftedSpec("Snow Globe", "Art", "arctic", "snow_globe", 64f, 108f, cx = 286f, mat = "ice"),
-        HandcraftedSpec("Mount Fuji", "Space", "japan", "mount_fuji", 70f, 126f, cx = 324f, mat = "ice", windBase = -0.028f),
-        HandcraftedSpec("Igloo Dome", "Space", "arctic", "igloo", 82f, 72f, cx = 336f, mat = "ice"),
-        HandcraftedSpec("Frosty Snowman", "Art", "arctic", "snowman", 62f, 118f, cx = 294f, mat = "ice"),
-        HandcraftedSpec("Ski Jump Ramp", "Space", "mountain", "ski_jump", 84f, 92f, cx = 320f, mat = "ice", windBase = -0.024f),
-        HandcraftedSpec("Volcano Rim", "Space", "volcano", "volcano", 64f, 128f, cx = 312f, updraft = UpdraftDef(278f, 64f, -0.068f), windBase = -0.024f),
-        HandcraftedSpec("Stormy Lighthouse", "Space", "ocean", "lighthouse", 54f, 148f, cx = 336f, windBase = -0.038f),
-        HandcraftedSpec("Great Wave", "Art", "ocean", "great_wave", 84f, 104f, cx = 304f, windBase = -0.030f),
-        HandcraftedSpec("Hot Air Balloon", "Space", "mountain", "hot_air_balloon", 58f, 24f, cx = 308f, elevY = 504f, motion = "elev", spd = 1.35f, amp = 46f, updraft = UpdraftDef(220f, 66f, -0.055f)),
-        HandcraftedSpec("Submarine", "Space", "ocean", "submarine", 78f, 56f, cx = 314f, elevY = 508f, motion = "elev", spd = 1.4f, amp = 44f),
-        HandcraftedSpec("Windmill", "Space", "mountain", "default", 64f, 14f, cx = 310f, elevY = 514f, motion = "spin", spd = 0.72f, windBase = -0.028f),
-        HandcraftedSpec("Cotton Candy Cloud", "Foods", "carnival", "cotton_candy", 64f, 108f, cx = 338f, elevY = 472f, grav = 0.62f, windBase = -0.022f),
-        HandcraftedSpec("Ice Cream Sundae", "Foods", "bakery", "sundae", 66f, 112f, cx = 282f, mat = "ice"),
-        HandcraftedSpec("Cocktail Shaker", "Foods", "concert", "cocktail_shaker", 54f, 116f, cx = 332f, mat = "metal", motion = "tilt", tilt = 0.14f),
-        HandcraftedSpec("French Press", "Foods", "cafe", "french_press", 58f, 114f, cx = 300f, mat = "glass"),
-        HandcraftedSpec("Neon Diner Sign", "Meta", "arcade", "neon_sign", 78f, 58f, cx = 338f, elevY = 468f, motion = "slide", spd = 1.35f, amp = 34f),
+        HandcraftedSpec("Mars Rover", "Space", "mars", "mars_rover", 78f, 72f, cx = 304f, grav = 0.56f, motion = "slide", spd = 1.4f, amp = 42f),
+        HandcraftedSpec("Rocket Ship", "Space", "space", "rocket", 60f, 142f, cx = 314f, grav = 0.48f),
+        HandcraftedSpec("UFO Saucer", "Space", "nebula", "ufo", 86f, 52f, cx = 306f, elevY = 486f, grav = 0.44f, motion = "slide", spd = 1.75f, amp = 56f),
+        HandcraftedSpec("Jupiter", "Space", "space", "jupiter", 82f, 82f, cx = 310f, grav = 1.32f),
+        HandcraftedSpec("Crescent Moon", "Space", "nebula", "crescent_moon", 62f, 118f, cx = 302f, grav = 0.44f),
+        HandcraftedSpec("Satellite Dish", "Space", "space", "satellite_dish", 74f, 112f, cx = 316f, grav = 0.52f, motion = "seesaw", spd = 1.4f, amp = 0.22f),
+        HandcraftedSpec("Iceberg", "Space", "arctic", "iceberg", 72f, 112f, cx = 296f, mat = "ice"),
+        HandcraftedSpec("Snow Globe", "Art", "arctic", "snow_globe", 72f, 110f, cx = 320f, mat = "ice"),
+        HandcraftedSpec("Mount Fuji", "Space", "japan", "mount_fuji", 88f, 116f, cx = 304f, mat = "ice"),
+        HandcraftedSpec("Igloo", "Space", "arctic", "igloo", 82f, 76f, cx = 292f, mat = "ice"),
+        HandcraftedSpec("Snowman", "Art", "arctic", "snowman", 60f, 118f, cx = 324f, mat = "ice"),
 
-        // ==================== TIER 6 (126-150): DYNAMIC MOTION & NARROW PERCHES ====================
-        HandcraftedSpec("Vinyl Turntable", "Art", "concert", "vinyl_spin", 72f, 14f, cx = 308f, elevY = 516f, motion = "spin", spd = 0.80f),
-        HandcraftedSpec("Disco Ball", "Art", "arcade", "disco_ball", 58f, 14f, cx = 314f, elevY = 504f, mat = "glass", motion = "spin", spd = 0.86f),
-        HandcraftedSpec("Rubik Cube", "Art", "arcade", "rubik_cube", 64f, 70f, cx = 310f, elevY = 492f, motion = "pendulum", spd = 1.4f, amp = 0.34f),
-        HandcraftedSpec("Ferris Wheel", "Space", "carnival", "ferris_wheel", 82f, 82f, cx = 316f, elevY = 476f, motion = "seesaw", spd = 1.25f, amp = 0.25f),
-        HandcraftedSpec("Metronome", "Art", "concert", "metronome", 56f, 116f, cx = 310f, motion = "seesaw", elevY = 508f, spd = 1.65f, amp = 0.28f),
-        HandcraftedSpec("Origami Crane", "Art", "japan", "origami_crane", 72f, 82f, cx = 326f, elevY = 464f, grav = 0.56f, motion = "slide", spd = 1.45f, amp = 42f),
-        HandcraftedSpec("Chess Queen", "Art", "medieval", "chess_queen", 48f, 136f, cx = 324f),
-        HandcraftedSpec("Chess Knight", "Art", "medieval", "chess_knight", 52f, 124f, cx = 286f, motion = "tilt", tilt = -0.10f),
-        HandcraftedSpec("Oscar Trophy", "Art", "concert", "oscar_trophy", 50f, 130f, cx = 334f, mat = "metal"),
-        HandcraftedSpec("Heavy Anvil", "Meta", "medieval", "anvil", 68f, 86f, cx = 322f, grav = 1.36f, mat = "metal"),
+        // ==================== TIER 7 (121-140): WEATHER, WIND & WILDLIFE ====================
+        HandcraftedSpec("Ski Jump", "Art", "mountain", "ski_jump", 88f, 92f, cx = 308f, mat = "ice"),
+        HandcraftedSpec("Volcano", "Space", "volcano", "volcano", 82f, 122f, cx = 304f, updraft = UpdraftDef(264f, 80f, -0.068f)),
+        HandcraftedSpec("Stormy Lighthouse", "Space", "ocean", "lighthouse", 58f, 146f, cx = 320f, windBase = -0.026f),
+        HandcraftedSpec("The Great Wave", "Art", "ocean", "great_wave", 88f, 100f, cx = 296f, windBase = -0.028f),
+        HandcraftedSpec("Hot Air Balloon", "Space", "mountain", "hot_air_balloon", 68f, 112f, cx = 304f, elevY = 472f, motion = "elev", spd = 1.45f, amp = 34f, windBase = -0.024f),
+        HandcraftedSpec("Great White Shark", "Animals", "aquarium", "animal_shark", 96f, 72f, cx = 308f, motion = "slide", spd = 1.7f, amp = 48f),
+        HandcraftedSpec("Submarine", "Space", "aquarium", "submarine", 84f, 64f, cx = 308f, elevY = 532f, motion = "slide", spd = 1.65f, amp = 44f),
+        HandcraftedSpec("Windmill", "Space", "farm", "windmill", 68f, 116f, cx = 304f, windBase = -0.030f),
+        HandcraftedSpec("Wi-Fi Signal", "Meta", "desktop", "", 0f, 0f, sigIdx = 19),
+        HandcraftedSpec("Cotton Candy", "Foods", "carnival", "cotton_candy", 62f, 112f, cx = 320f, grav = 0.65f, windBase = -0.028f),
+        HandcraftedSpec("Ice Cream Sundae", "Foods", "candy", "sundae", 62f, 114f, cx = 288f, mat = "glass"),
+        HandcraftedSpec("Cocktail Shaker", "Foods", "cafe", "cocktail_shaker", 52f, 124f, cx = 316f, mat = "glass", motion = "elev", spd = 1.8f, amp = 26f),
+        HandcraftedSpec("French Press", "Foods", "cafe", "french_press", 58f, 118f, cx = 294f, mat = "glass"),
+        HandcraftedSpec("Neon Sign", "Art", "cyber", "neon_sign", 84f, 62f, cx = 308f, elevY = 510f, motion = "slide", spd = 1.9f, amp = 48f),
+        HandcraftedSpec("Spinning Vinyl", "Art", "concert", "vinyl_spin", 76f, 76f, cx = 308f, elevY = 518f, motion = "seesaw", spd = 2.0f, amp = 0.28f),
+        HandcraftedSpec("Disco Ball", "Art", "concert", "disco_ball", 66f, 66f, cx = 308f, elevY = 468f, mat = "glass", motion = "pendulum", spd = 1.7f, amp = 0.36f),
+        HandcraftedSpec("Rubik's Cube", "Meta", "arcade", "rubik_cube", 64f, 64f, cx = 312f, elevY = 512f, motion = "tilt", tilt = 0.22f),
+        HandcraftedSpec("Ferris Wheel", "Art", "carnival", "ferris_wheel", 82f, 82f, cx = 308f, elevY = 496f, motion = "spin", spd = 0.95f),
+        HandcraftedSpec("Metronome", "Art", "concert", "metronome", 58f, 116f, cx = 304f, motion = "seesaw", spd = 2.2f, amp = 0.30f),
+        HandcraftedSpec("Origami Crane", "Art", "zen", "origami_crane", 70f, 82f, cx = 312f, elevY = 490f, grav = 0.62f, windBase = -0.032f),
+
+        // ==================== TIER 8 (141-160): GRAVITY WELLS & EXPERT TRIALS ====================
+        HandcraftedSpec("Chess Queen", "Art", "medieval", "chess_queen", 48f, 134f, cx = 310f),
+        HandcraftedSpec("Chess Knight", "Art", "medieval", "chess_knight", 52f, 126f, cx = 290f, motion = "slide", spd = 1.85f, amp = 44f),
+        HandcraftedSpec("Oscar Trophy", "Art", "concert", "oscar_trophy", 46f, 138f, cx = 324f, mat = "glass"),
+        HandcraftedSpec("Heavy Anvil", "Meta", "medieval", "anvil", 76f, 72f, cx = 314f, grav = 1.38f),
         HandcraftedSpec("A Black Hole", "Space", "space", "", 0f, 0f, sigIdx = 15),
-        HandcraftedSpec("White Hole Repulsor", "Space", "nebula", "default", 72f, 18f, cx = 316f, elevY = 532f, grav = 0.48f, bh = BlackHoleDef(228f, 492f, -0.13f)),
-        HandcraftedSpec("Wormhole", "Space", "nebula", "default", 66f, 18f, cx = 320f, elevY = 524f, grav = 0.44f, bh = BlackHoleDef(224f, 448f, 0.14f)),
-        HandcraftedSpec("Orbiting Satellites", "Space", "space", "default", 50f, 12f, cx = 310f, elevY = 516f, grav = 0.48f, motion = "orbit", spd = 0.80f, amp = 52f),
-        HandcraftedSpec("The Golden Crown", "Space", "medieval", "crown", 66f, 82f, cx = 312f, elevY = 486f, mat = "metal", motion = "pendulum", spd = 1.45f, amp = 0.34f),
-        HandcraftedSpec("Knife Block", "Foods", "diner", "knife_block", 64f, 108f, cx = 336f, motion = "tilt", tilt = 0.12f),
-        HandcraftedSpec("Whisk Tower", "Foods", "bakery", "whisk_tower", 50f, 126f, cx = 304f, mat = "metal"),
-        HandcraftedSpec("Champagne Cork", "Foods", "paris", "champagne_cork", 48f, 118f, cx = 332f, mat = "bouncy"),
-        HandcraftedSpec("Microscope", "Meta", "lab", "microscope", 64f, 118f, cx = 294f, mat = "metal"),
-        HandcraftedSpec("Tesla Coil", "Meta", "lab", "tesla_coil", 58f, 128f, cx = 324f, mat = "metal", updraft = UpdraftDef(294f, 60f, -0.056f)),
-        HandcraftedSpec("DNA Helix", "Meta", "lab", "dna_helix", 54f, 134f, cx = 316f, motion = "elev", elevY = 468f, spd = 1.45f, amp = 42f),
-        HandcraftedSpec("Burj Khalifa", "Space", "egypt", "burj_khalifa", 46f, 168f, cx = 334f, windBase = -0.030f),
-        HandcraftedSpec("Desert Obelisk", "Space", "egypt", "obelisk", 42f, 152f, cx = 328f),
-        HandcraftedSpec("High-Altitude UFO", "Space", "space", "ufo", 64f, 78f, cx = 326f, elevY = 418f, grav = 0.45f, motion = "slide", spd = 1.55f, amp = 48f),
-        HandcraftedSpec("The Final Boss", "Meta", "olympus", "final_boss", 64f, 112f, cx = 312f, grav = 1.24f, windBase = -0.030f, motion = "slide", spd = 1.55f, amp = 42f),
+        HandcraftedSpec("White Hole Repulsor", "Space", "nebula", "white_hole", 68f, 68f, cx = 310f, elevY = 486f, grav = 0.48f, bh = BlackHoleDef(308f, 540f, -0.14f)),
+        HandcraftedSpec("Wormhole", "Space", "nebula", "wormhole", 64f, 64f, cx = 312f, elevY = 492f, grav = 0.45f, bh = BlackHoleDef(260f, 505f, 0.16f)),
+        HandcraftedSpec("Orbiting Satellites", "Space", "space", "satellites", 58f, 30f, cx = 306f, elevY = 486f, grav = 0.50f, motion = "orbit", spd = 1.15f, amp = 62f),
+        HandcraftedSpec("The Golden Crown", "Meta", "olympus", "crown", 64f, 78f, cx = 316f, elevY = 508f, motion = "slide", spd = 1.85f, amp = 44f),
+        HandcraftedSpec("T-Rex Roar", "Animals", "jungle", "animal_trex", 98f, 90f, cx = 312f, motion = "slide", spd = 1.65f, amp = 40f),
+        HandcraftedSpec("Knife Block", "Foods", "diner", "knife_block", 60f, 118f, cx = 304f, motion = "tilt", tilt = -0.16f),
+        HandcraftedSpec("Whisk Tower", "Foods", "bakery", "whisk_tower", 50f, 134f, cx = 326f, motion = "seesaw", spd = 2.0f, amp = 0.25f),
+        HandcraftedSpec("Champagne Cork", "Foods", "paris", "champagne_cork", 44f, 118f, cx = 296f, mat = "bouncy", motion = "elev", spd = 2.0f, amp = 32f),
+        HandcraftedSpec("Microscope", "Meta", "lab", "microscope", 54f, 128f, cx = 318f, mat = "glass"),
+        HandcraftedSpec("Tesla Coil", "Meta", "lab", "tesla_coil", 52f, 132f, cx = 308f, windBase = -0.032f),
+        HandcraftedSpec("DNA Helix", "Meta", "lab", "dna_helix", 54f, 138f, cx = 312f, motion = "elev", spd = 1.9f, amp = 32f),
+        HandcraftedSpec("Burj Khalifa", "Space", "desert", "burj_khalifa", 42f, 168f, cx = 314f, windBase = -0.030f),
+        HandcraftedSpec("Desert Obelisk", "Space", "egypt", "obelisk", 42f, 156f, cx = 328f, windBase = -0.034f),
+        HandcraftedSpec("Roaring Lion", "Animals", "savanna", "animal_lion", 94f, 84f, cx = 310f, windBase = -0.028f),
+        HandcraftedSpec("The Final Boss", "Meta", "olympus", "final_boss", 56f, 118f, cx = 312f, motion = "slide", spd = 2.1f, amp = 52f, windBase = -0.032f),
 
-        // ==================== TIER 7 (151-175): MASTER CHEF GAUNTLET ====================
-        HandcraftedSpec("Tilted Wine Glass", "Foods", "paris", "wine_glass", 50f, 122f, cx = 332f, mat = "glass", motion = "tilt", tilt = -0.15f),
-        HandcraftedSpec("Swinging Tea Cup", "Foods", "cafe", "coffee_mug", 54f, 76f, cx = 318f, elevY = 472f, motion = "pendulum", spd = 1.60f, amp = 0.36f),
-        HandcraftedSpec("Windy Eiffel Tip", "Space", "paris", "burj_khalifa", 44f, 164f, cx = 342f, mat = "metal", windBase = -0.042f),
-        HandcraftedSpec("Icy Champagne Tower", "Foods", "arctic", "champagne_tower", 72f, 88f, cx = 328f, mat = "ice", motion = "slide", spd = 1.5f, amp = 36f),
-        HandcraftedSpec("Glacier Pyramid", "Space", "arctic", "pyramid", 60f, 114f, cx = 338f, mat = "ice", windBase = -0.036f),
-        HandcraftedSpec("Bouncing Balloon Dog", "Art", "carnival", "balloon_dog", 66f, 84f, cx = 314f, elevY = 492f, mat = "bouncy", motion = "slide", spd = 1.65f, amp = 44f),
-        HandcraftedSpec("Swinging Bowling Pin", "Art", "carnival", "bowling_pin", 42f, 118f, cx = 322f, elevY = 478f, motion = "pendulum", spd = 1.62f, amp = 0.38f),
-        HandcraftedSpec("Gravity Well Flask", "Meta", "lab", "flask", 52f, 102f, cx = 328f, mat = "glass", grav = 0.46f, bh = BlackHoleDef(234f, 468f, 0.15f)),
-        HandcraftedSpec("High-Wind Pagoda", "Space", "japan", "pagoda", 64f, 134f, cx = 344f, windBase = -0.044f),
-        HandcraftedSpec("Slick Crystal Prism", "Art", "lab", "crystal_prism", 56f, 82f, cx = 326f, elevY = 484f, mat = "ice", motion = "seesaw", spd = 1.65f, amp = 0.24f),
-        HandcraftedSpec("Orbiting Crowns", "Space", "medieval", "crown", 48f, 54f, cx = 314f, elevY = 496f, mat = "metal", grav = 0.50f, motion = "orbit", spd = 0.90f, amp = 56f),
-        HandcraftedSpec("Swinging Grand Piano", "Art", "concert", "grand_piano", 74f, 84f, cx = 312f, elevY = 468f, motion = "pendulum", spd = 1.65f, amp = 0.38f),
-        HandcraftedSpec("Submarine Depth Run", "Space", "ocean", "submarine", 64f, 48f, cx = 336f, elevY = 472f, motion = "elev", spd = 1.75f, amp = 56f),
-        HandcraftedSpec("Volcano Thermal Spire", "Space", "volcano", "obelisk", 38f, 144f, cx = 334f, updraft = UpdraftDef(296f, 64f, -0.075f), windBase = -0.036f),
-        HandcraftedSpec("Fast Sushi Express", "Foods", "japan", "sushi_boat", 68f, 42f, cx = 314f, elevY = 510f, motion = "slide", spd = 1.95f, amp = 52f),
-        HandcraftedSpec("Turbo Disco Spin", "Art", "arcade", "disco_ball", 48f, 12f, cx = 322f, elevY = 486f, mat = "glass", motion = "spin", spd = 1.15f),
-        HandcraftedSpec("Razor Knife Edge", "Foods", "diner", "knife_edge", 46f, 104f, cx = 336f, mat = "metal"),
-        HandcraftedSpec("Solar Space Needle", "Space", "space", "space_needle", 56f, 146f, cx = 342f, grav = 0.44f, windBase = -0.038f),
-        HandcraftedSpec("Tesla Storm Coil", "Meta", "lab", "tesla_coil", 48f, 126f, cx = 330f, mat = "metal", motion = "slide", spd = 1.75f, amp = 42f, windBase = -0.034f),
-        HandcraftedSpec("Swinging Anvil", "Meta", "medieval", "anvil", 56f, 74f, cx = 320f, elevY = 482f, grav = 1.32f, mat = "metal", motion = "pendulum", spd = 1.72f, amp = 0.36f),
-        HandcraftedSpec("Elevated Macaron", "Foods", "bakery", "macaron_spire", 54f, 96f, cx = 346f, elevY = 452f, motion = "elev", spd = 1.75f, amp = 48f),
-        HandcraftedSpec("Arctic Lighthouse", "Space", "arctic", "lighthouse", 46f, 152f, cx = 348f, mat = "ice", windBase = -0.046f),
-        HandcraftedSpec("Bouncy Champagne Cork", "Foods", "paris", "champagne_cork", 40f, 114f, cx = 336f, mat = "bouncy", motion = "seesaw", elevY = 502f, spd = 1.75f, amp = 0.24f),
-        HandcraftedSpec("Martian Rocket", "Space", "mars", "rocket", 46f, 134f, cx = 344f, grav = 0.48f, windBase = -0.040f, motion = "slide", spd = 1.75f, amp = 38f),
-        HandcraftedSpec("Orbiting Ice Crystals", "Space", "arctic", "crystal_prism", 40f, 44f, cx = 318f, elevY = 492f, mat = "ice", grav = 0.48f, motion = "orbit", spd = 0.96f, amp = 58f),
+        // ==================== TIER 9 (161-180): MASTER CRAFTS & MUSICALS ====================
+        HandcraftedSpec("Celtic Harp", "Art", "concert", "harp", 64f, 124f, cx = 306f, mat = "glass", motion = "tilt", tilt = 0.16f),
+        HandcraftedSpec("Classical Violin", "Art", "concert", "violin", 52f, 128f, cx = 322f, motion = "pendulum", spd = 1.85f, amp = 0.36f),
+        HandcraftedSpec("Rainbow Xylophone", "Art", "concert", "xylophone", 86f, 68f, cx = 304f, motion = "seesaw", spd = 1.95f, amp = 0.24f),
+        HandcraftedSpec("French Accordion", "Art", "paris", "accordion", 72f, 86f, cx = 316f, motion = "slide", spd = 1.95f, amp = 46f),
+        HandcraftedSpec("Golden Trumpet", "Art", "concert", "trumpet", 84f, 64f, cx = 308f, elevY = 500f, mat = "glass", motion = "elev", spd = 1.9f, amp = 34f),
+        HandcraftedSpec("Retro Synthesizer", "Art", "cyber", "synthesizer", 88f, 66f, cx = 304f, elevY = 516f, motion = "slide", spd = 2.05f, amp = 52f),
+        HandcraftedSpec("Neon Jukebox", "Art", "diner", "jukebox", 68f, 118f, cx = 320f, mat = "bouncy"),
+        HandcraftedSpec("DJ Turntable", "Art", "concert", "turntable", 84f, 60f, cx = 306f, elevY = 512f, motion = "seesaw", spd = 2.2f, amp = 0.26f),
+        HandcraftedSpec("Cuckoo Clock", "Art", "forest", "cuckoo_clock", 62f, 122f, cx = 314f, motion = "pendulum", spd = 1.9f, amp = 0.36f),
+        HandcraftedSpec("Grandfather Clock", "Art", "library", "grandfather_clock", 50f, 156f, cx = 322f, windBase = -0.030f),
+        HandcraftedSpec("Jungle Toucan", "Animals", "jungle", "animal_toucan", 84f, 86f, cx = 312f, elevY = 486f, motion = "elev", spd = 1.85f, amp = 36f),
+        HandcraftedSpec("Brandenburg Gate", "Space", "medieval", "brandenburg_gate", 92f, 112f, cx = 306f, windBase = -0.032f),
+        HandcraftedSpec("Greek Parthenon", "Space", "olympus", "parthenon", 94f, 108f, cx = 316f, motion = "tilt", tilt = -0.14f),
+        HandcraftedSpec("Chichen Itza", "Space", "jungle", "chichen_itza", 88f, 108f, cx = 300f, updraft = UpdraftDef(258f, 84f, -0.064f)),
+        HandcraftedSpec("Great Sphinx", "Space", "egypt", "sphinx", 92f, 88f, cx = 318f, windBase = -0.034f),
+        HandcraftedSpec("Arc de Triomphe", "Space", "paris", "arc_de_triomphe", 84f, 118f, cx = 308f, windBase = -0.032f),
+        HandcraftedSpec("Roman Aqueduct", "Space", "medieval", "roman_aqueduct", 96f, 102f, cx = 312f, mat = "ice"),
+        HandcraftedSpec("Dutch Windmill", "Space", "farm", "windmill_dutch", 64f, 126f, cx = 318f, windBase = -0.036f),
+        HandcraftedSpec("Razor Knife Edge", "Meta", "volcano", "knife_edge", 44f, 124f, cx = 316f, mat = "ice", motion = "tilt", tilt = 0.14f),
+        HandcraftedSpec("Swiss Chalet", "Space", "mountain", "swiss_chalet", 82f, 104f, cx = 304f, mat = "ice", windBase = -0.034f),
 
-        // ==================== TIER 8 (176-200): GRANDMASTER TO VIRTUALLY IMPOSSIBLE ====================
-        HandcraftedSpec("Ice Wine Glass", "Foods", "arctic", "wine_glass", 42f, 118f, cx = 344f, elevY = 456f, mat = "ice", windBase = -0.040f),
-        HandcraftedSpec("Swinging Rocket Spire", "Space", "space", "rocket", 42f, 112f, cx = 326f, elevY = 468f, grav = 0.46f, motion = "pendulum", spd = 1.85f, amp = 0.40f),
-        HandcraftedSpec("Orbiting Flutes", "Foods", "paris", "champagne_cork", 34f, 64f, cx = 322f, elevY = 482f, mat = "glass", grav = 0.48f, motion = "orbit", spd = 1.05f, amp = 60f),
-        HandcraftedSpec("Gale Force Obelisk", "Space", "egypt", "obelisk", 34f, 152f, cx = 352f, mat = "glass", windBase = -0.052f),
-        HandcraftedSpec("Black Hole Crown", "Space", "nebula", "crown", 50f, 68f, cx = 338f, elevY = 462f, mat = "metal", grav = 0.42f, bh = BlackHoleDef(236f, 464f, 0.16f)),
-        HandcraftedSpec("Tornado Windmill", "Space", "mountain", "default", 46f, 12f, cx = 328f, elevY = 482f, mat = "ice", motion = "spin", spd = 1.32f, windBase = -0.048f),
-        HandcraftedSpec("Slippery Space Needle", "Space", "arctic", "space_needle", 48f, 152f, cx = 350f, mat = "ice", windBase = -0.046f),
-        HandcraftedSpec("Hyper Metronome", "Art", "concert", "metronome", 42f, 114f, cx = 332f, elevY = 488f, mat = "glass", motion = "seesaw", spd = 2.15f, amp = 0.34f),
-        HandcraftedSpec("Orbital Disco Crystal", "Art", "arcade", "disco_ball", 38f, 10f, cx = 328f, elevY = 474f, mat = "ice", motion = "spin", spd = 1.42f),
-        HandcraftedSpec("Volcano Pendulum", "Space", "volcano", "obelisk", 34f, 110f, cx = 330f, elevY = 462f, motion = "pendulum", spd = 1.95f, amp = 0.42f, updraft = UpdraftDef(294f, 68f, -0.078f)),
-        HandcraftedSpec("Gravity Well Anvil", "Meta", "nebula", "anvil", 48f, 68f, cx = 342f, elevY = 480f, grav = 1.42f, mat = "metal", bh = BlackHoleDef(232f, 476f, -0.15f)),
-        HandcraftedSpec("Razor Chess Queen", "Art", "medieval", "chess_queen", 36f, 138f, cx = 352f, mat = "ice", windBase = -0.048f),
-        HandcraftedSpec("Comet Tail Perch", "Space", "space", "crescent_moon", 44f, 86f, cx = 336f, elevY = 432f, grav = 0.42f, mat = "ice", motion = "slide", spd = 2.05f, amp = 46f),
-        HandcraftedSpec("Supersonic UFO", "Space", "nebula", "ufo", 48f, 64f, cx = 326f, elevY = 420f, grav = 0.44f, mat = "glass", motion = "slide", spd = 2.25f, amp = 56f),
-        HandcraftedSpec("Frozen Burj Khalifa", "Space", "arctic", "burj_khalifa", 34f, 174f, cx = 356f, mat = "ice", windBase = -0.054f),
-        HandcraftedSpec("Quantum DNA Helix", "Meta", "lab", "dna_helix", 38f, 126f, cx = 340f, elevY = 446f, mat = "glass", motion = "elev", spd = 2.15f, amp = 58f, windBase = -0.044f),
-        HandcraftedSpec("Tempest Lighthouse", "Space", "ocean", "lighthouse", 36f, 158f, cx = 356f, mat = "ice", windBase = -0.058f, motion = "tilt", tilt = 0.14f),
-        HandcraftedSpec("Zero-G Crystal Prism", "Art", "nebula", "crystal_prism", 38f, 68f, cx = 344f, elevY = 438f, grav = 0.40f, mat = "ice", motion = "pendulum", spd = 2.05f, amp = 0.42f),
-        HandcraftedSpec("Phantom Knife Edge", "Foods", "olympus", "knife_edge", 32f, 108f, cx = 352f, mat = "ice", motion = "slide", spd = 2.10f, amp = 44f, windBase = -0.050f),
-        HandcraftedSpec("Stormy Golden Crown", "Space", "olympus", "crown", 42f, 66f, cx = 338f, elevY = 446f, mat = "ice", motion = "pendulum", spd = 2.15f, amp = 0.44f, windBase = -0.052f),
-        HandcraftedSpec("Twin Vortex Pendulum", "Space", "nebula", "hourglass", 36f, 94f, cx = 342f, elevY = 440f, grav = 0.42f, mat = "ice", motion = "pendulum", spd = 2.22f, amp = 0.44f, bh = BlackHoleDef(228f, 456f, 0.17f)),
-        HandcraftedSpec("Tesla Singularity", "Meta", "olympus", "tesla_coil", 34f, 102f, cx = 344f, elevY = 446f, grav = 0.44f, mat = "ice", motion = "orbit", spd = 1.24f, amp = 58f, bh = BlackHoleDef(232f, 470f, -0.16f)),
-        HandcraftedSpec("Quantum Metronome", "Art", "olympus", "metronome", 30f, 108f, cx = 350f, elevY = 456f, mat = "ice", motion = "seesaw", spd = 2.45f, amp = 0.38f, windBase = -0.058f),
-        HandcraftedSpec("The Final Boss EX", "Meta", "olympus", "final_boss", 42f, 96f, cx = 344f, elevY = 468f, grav = 1.38f, mat = "bouncy", motion = "slide", spd = 2.38f, amp = 54f, windBase = -0.058f),
-        // LEVEL 200 — VIRTUALLY IMPOSSIBLE!
-        HandcraftedSpec(
-            name = "The Impossible Needle",
-            cat = "Meta",
-            bg = "olympus",
-            m = "needle_boss",
-            w = 18f,
-            h = 112f,
-            cx = 354f,
-            elevY = 434f,
-            mat = "ice",
-            grav = 0.50f,
-            motion = "pendulum",
-            spd = 2.48f,
-            amp = 0.46f,
-            tilt = 0.12f,
-            windBase = -0.062f,
-            bh = BlackHoleDef(236f, 452f, 0.18f)
-        )
+        // ==================== TIER 10 (181-200): GAUNTLET TO THE IMPOSSIBLE NEEDLE ====================
+        HandcraftedSpec("Tornado Windmill", "Space", "mountain", "tornado_windmill", 56f, 124f, cx = 314f, motion = "spin", spd = 1.45f, windBase = -0.036f),
+        HandcraftedSpec("Bonsai Garden", "Art", "zen", "bonsai_tree", 66f, 108f, cx = 324f, motion = "seesaw", spd = 2.15f, amp = 0.28f),
+        HandcraftedSpec("Cherry Shrine", "Space", "zen", "cherry_shrine", 80f, 118f, cx = 312f, windBase = -0.036f),
+        HandcraftedSpec("Paper Lantern Tower", "Art", "japan", "lantern_tower", 50f, 134f, cx = 308f, elevY = 472f, motion = "pendulum", spd = 2.0f, amp = 0.38f),
+        HandcraftedSpec("Samurai Helmet", "Art", "japan", "samurai_helm", 68f, 98f, cx = 326f, mat = "glass", motion = "slide", spd = 2.15f, amp = 48f),
+        HandcraftedSpec("Grizzly Bear", "Animals", "forest", "animal_bear", 90f, 84f, cx = 310f, motion = "slide", spd = 2.0f, amp = 46f),
+        HandcraftedSpec("London Eye", "Space", "london", "london_eye", 76f, 76f, cx = 312f, elevY = 476f, motion = "orbit", spd = 1.35f, amp = 58f),
+        HandcraftedSpec("Double Decker Bus", "Space", "london", "double_decker", 84f, 78f, cx = 308f, motion = "slide", spd = 2.25f, amp = 56f),
+        HandcraftedSpec("Venice Gondola", "Space", "harbor", "venice_gondola", 86f, 64f, cx = 312f, motion = "seesaw", spd = 2.1f, amp = 0.28f, windBase = -0.032f),
+        HandcraftedSpec("Totem Pole", "Art", "forest", "totem_pole", 42f, 158f, cx = 328f, windBase = -0.036f),
+        HandcraftedSpec("Saguaro Cactus", "Space", "desert", "cactus_saguaro", 46f, 148f, cx = 316f, mat = "bouncy", windBase = -0.034f),
+        HandcraftedSpec("Pirate Galleon", "Space", "pirate", "pirate_ship", 82f, 92f, cx = 310f, motion = "seesaw", spd = 2.2f, amp = 0.30f, windBase = -0.034f),
+        HandcraftedSpec("Viking Longship", "Space", "arctic", "viking_ship", 80f, 86f, cx = 318f, mat = "ice", motion = "slide", spd = 2.1f, amp = 50f),
+        HandcraftedSpec("Steam Locomotive", "Space", "mountain", "steam_train", 84f, 74f, cx = 304f, motion = "slide", spd = 2.35f, amp = 56f, updraft = UpdraftDef(264f, 80f, -0.068f)),
+        HandcraftedSpec("Heavy Ship Anchor", "Meta", "harbor", "anchor", 56f, 126f, cx = 322f, grav = 1.42f, motion = "pendulum", spd = 2.0f, amp = 0.36f),
+        HandcraftedSpec("Fire Dragon", "Animals", "volcano", "animal_dragon", 90f, 88f, cx = 314f, updraft = UpdraftDef(274f, 82f, -0.072f), windBase = -0.034f),
+        HandcraftedSpec("Sunken Treasure", "Meta", "pirate", "treasure_chest", 68f, 76f, cx = 320f, mat = "ice", bh = BlackHoleDef(254f, 496f, 0.14f)),
+        HandcraftedSpec("Compass Rose", "Meta", "pirate", "compass_rose", 64f, 64f, cx = 312f, elevY = 474f, motion = "spin", spd = 1.55f, windBase = -0.032f),
+        HandcraftedSpec("King Cobra", "Animals", "desert", "animal_cobra", 64f, 118f, cx = 324f, motion = "seesaw", spd = 2.25f, amp = 0.30f, windBase = -0.036f),
+        // LEVEL 200: THE IMPOSSIBLE NEEDLE — iconic razor challenge, tuned down slightly so wind is fair & beatable!
+        HandcraftedSpec("The Impossible Needle", "Meta", "olympus", "needle_boss", 24f, 114f, cx = 342f, elevY = 442f, mat = "ice", grav = 0.54f, motion = "pendulum", spd = 1.95f, amp = 0.34f, tilt = 0.08f, windBase = -0.026f, bh = BlackHoleDef(238f, 456f, 0.11f)),
+
+        // ==================== TIER 11 (201-220): WILDERNESS & CULINARY LAB ====================
+        HandcraftedSpec("Arctic Walrus", "Animals", "arctic", "animal_walrus", 88f, 78f, cx = 312f, mat = "ice", motion = "slide", spd = 1.85f, amp = 44f),
+        HandcraftedSpec("Emperor Penguin", "Animals", "arctic", "animal_penguin", 66f, 102f, cx = 324f, mat = "ice", motion = "tilt", tilt = 0.18f),
+        HandcraftedSpec("Pink Flamingo", "Animals", "tropical", "animal_flamingo", 62f, 122f, cx = 310f, windBase = -0.032f),
+        HandcraftedSpec("Midnight Owl", "Animals", "forest", "animal_owl", 66f, 94f, cx = 316f, elevY = 470f, motion = "elev", spd = 1.9f, amp = 38f),
+        HandcraftedSpec("Clever Fox", "Animals", "forest", "animal_fox", 82f, 76f, cx = 308f, motion = "slide", spd = 2.15f, amp = 52f),
+        HandcraftedSpec("Waffle Iron", "Foods", "diner", "waffle_iron", 74f, 66f, cx = 320f, mat = "bouncy", motion = "seesaw", spd = 2.0f, amp = 0.24f),
+        HandcraftedSpec("Smoothie Blender", "Foods", "cafe", "blender", 56f, 124f, cx = 312f, mat = "glass", motion = "elev", spd = 1.95f, amp = 34f),
+        HandcraftedSpec("Stand Mixer", "Foods", "bakery", "stand_mixer", 76f, 94f, cx = 324f, motion = "slide", spd = 1.9f, amp = 44f),
+        HandcraftedSpec("Retro Microwave", "Foods", "diner", "microwave", 78f, 66f, cx = 310f, elevY = 508f, motion = "tilt", tilt = -0.18f),
+        HandcraftedSpec("Mint Fridge", "Foods", "diner", "vintage_fridge", 58f, 146f, cx = 328f, mat = "ice"),
+        HandcraftedSpec("Brick Pizza Oven", "Foods", "diner", "pizza_oven", 82f, 96f, cx = 306f, updraft = UpdraftDef(265f, 82f, -0.070f)),
+        HandcraftedSpec("Royal Cake Stand", "Foods", "bakery", "cake_stand", 66f, 108f, cx = 318f, mat = "glass", motion = "seesaw", spd = 2.05f, amp = 0.26f),
+        HandcraftedSpec("Candy Jar", "Foods", "candy", "candy_jar", 58f, 108f, cx = 312f, mat = "glass", motion = "pendulum", spd = 1.85f, amp = 0.34f),
+        HandcraftedSpec("Lollipop Tree", "Foods", "candy", "lollipop_tree", 56f, 126f, cx = 326f, mat = "bouncy", windBase = -0.030f),
+        HandcraftedSpec("Gingerbread Castle", "Foods", "bakery", "gingerbread_castle", 78f, 118f, cx = 304f, motion = "slide", spd = 1.95f, amp = 46f),
+        HandcraftedSpec("Dark Chocolate Bar", "Foods", "candy", "chocolate_bar", 48f, 132f, cx = 322f, motion = "tilt", tilt = 0.20f),
+        HandcraftedSpec("Pretzel Cart", "Foods", "carnival", "pretzel_cart", 76f, 84f, cx = 310f, motion = "slide", spd = 2.2f, amp = 52f),
+        HandcraftedSpec("Spice Rack", "Foods", "cafe", "spice_rack", 68f, 108f, cx = 316f, mat = "glass", windBase = -0.032f),
+        HandcraftedSpec("Pepper Mill", "Foods", "diner", "pepper_mill", 44f, 134f, cx = 328f, motion = "seesaw", spd = 2.1f, amp = 0.28f),
+        HandcraftedSpec("Whistling Kettle", "Foods", "cafe", "tea_kettle", 68f, 86f, cx = 308f, updraft = UpdraftDef(274f, 70f, -0.076f)),
+
+        // ==================== TIER 12 (221-240): SYMPHONY, CARNIVAL & VOYAGERS ====================
+        HandcraftedSpec("Concert Cello", "Art", "concert", "cello", 50f, 136f, cx = 318f, motion = "seesaw", spd = 2.15f, amp = 0.26f),
+        HandcraftedSpec("Country Banjo", "Art", "farm", "banjo", 50f, 128f, cx = 306f, mat = "bouncy", motion = "pendulum", spd = 1.9f, amp = 0.36f),
+        HandcraftedSpec("French Horn", "Art", "concert", "french_horn", 68f, 76f, cx = 320f, elevY = 488f, motion = "elev", spd = 2.05f, amp = 36f),
+        HandcraftedSpec("Marching Tuba", "Art", "stadium", "tuba", 64f, 116f, cx = 312f, grav = 1.35f, windBase = -0.030f),
+        HandcraftedSpec("Bongo Drums", "Art", "tropical", "bongo_drums", 74f, 82f, cx = 304f, mat = "bouncy", motion = "slide", spd = 2.1f, amp = 48f),
+        HandcraftedSpec("Electric Keyboard", "Art", "cyber", "electric_keyboard", 82f, 52f, cx = 312f, elevY = 496f, motion = "slide", spd = 2.3f, amp = 56f),
+        HandcraftedSpec("Speaker Stack", "Art", "concert", "speaker_stack", 56f, 136f, cx = 324f, mat = "bouncy"),
+        HandcraftedSpec("Studio Mic", "Art", "concert", "studio_mic", 46f, 128f, cx = 314f, motion = "pendulum", spd = 2.0f, amp = 0.36f),
+        HandcraftedSpec("Pro Headphones", "Art", "cyber", "headphones", 70f, 92f, cx = 308f, elevY = 492f, motion = "tilt", tilt = -0.20f),
+        HandcraftedSpec("DJ Mixer Deck", "Art", "cyber", "mixer_deck", 78f, 44f, cx = 314f, elevY = 506f, motion = "seesaw", spd = 2.25f, amp = 0.28f),
+        HandcraftedSpec("Carousel Pavilion", "Art", "carnival", "carousel_pavilion", 76f, 108f, cx = 310f, motion = "spin", spd = 1.35f),
+        HandcraftedSpec("Popcorn Cart", "Foods", "carnival", "popcorn_cart", 74f, 82f, cx = 306f, motion = "slide", spd = 2.25f, amp = 54f),
+        HandcraftedSpec("Claw Machine", "Art", "arcade", "claw_machine", 60f, 132f, cx = 322f, mat = "glass"),
+        HandcraftedSpec("Pinball Table", "Art", "arcade", "pinball_table", 82f, 70f, cx = 312f, mat = "bouncy", motion = "tilt", tilt = 0.20f),
+        HandcraftedSpec("Brass Telescope", "Space", "library", "telescope", 72f, 88f, cx = 318f, motion = "seesaw", spd = 2.1f, amp = 0.30f),
+        HandcraftedSpec("Sub Periscope", "Space", "aquarium", "periscope", 40f, 146f, cx = 324f, motion = "elev", spd = 2.1f, amp = 36f),
+        HandcraftedSpec("Ocean Cruise Liner", "Space", "ocean", "cruise_liner", 84f, 80f, cx = 308f, motion = "slide", spd = 2.15f, amp = 52f, windBase = -0.032f),
+        HandcraftedSpec("Harbor Tugboat", "Space", "harbor", "tugboat", 74f, 78f, cx = 314f, motion = "seesaw", spd = 2.25f, amp = 0.30f),
+        HandcraftedSpec("Ice Cream Truck", "Foods", "carnival", "ice_cream_truck", 78f, 76f, cx = 304f, motion = "slide", spd = 2.35f, amp = 56f),
+        HandcraftedSpec("Fire Engine", "Space", "london", "fire_truck", 80f, 74f, cx = 312f, motion = "slide", spd = 2.4f, amp = 58f),
+
+        // ==================== TIER 13 (241-260): SKY, TECH & ARENA ====================
+        HandcraftedSpec("Vintage Biplane", "Space", "mountain", "vintage_biplane", 76f, 58f, cx = 312f, elevY = 468f, motion = "slide", spd = 2.35f, amp = 58f, windBase = -0.034f),
+        HandcraftedSpec("Sky Zeppelin", "Space", "paris", "zeppelin", 78f, 64f, cx = 308f, elevY = 456f, grav = 0.62f, motion = "elev", spd = 1.95f, amp = 38f, windBase = -0.034f),
+        HandcraftedSpec("Alpine Cable Car", "Space", "mountain", "cable_car", 64f, 72f, cx = 312f, elevY = 462f, motion = "pendulum", spd = 2.05f, amp = 0.38f),
+        HandcraftedSpec("Pocket Gameboy", "Meta", "arcade", "gameboy", 54f, 118f, cx = 322f, motion = "elev", spd = 2.15f, amp = 34f),
+        HandcraftedSpec("CRT Monitor", "Meta", "desktop", "crt_monitor", 68f, 86f, cx = 310f, mat = "glass", motion = "tilt", tilt = -0.20f),
+        HandcraftedSpec("VR Headset", "Meta", "cyber", "vr_headset", 72f, 56f, cx = 316f, elevY = 492f, grav = 0.56f, motion = "slide", spd = 2.25f, amp = 54f),
+        HandcraftedSpec("Server Rack", "Meta", "cyber", "server_rack", 46f, 150f, cx = 326f, windBase = -0.034f),
+        HandcraftedSpec("Wi-Fi Router", "Meta", "desktop", "wifi_router", 72f, 58f, cx = 312f, elevY = 502f, motion = "seesaw", spd = 2.25f, amp = 0.30f),
+        HandcraftedSpec("Smartwatch", "Meta", "cyber", "smartwatch", 50f, 108f, cx = 320f, mat = "glass", motion = "pendulum", spd = 2.1f, amp = 0.38f),
+        HandcraftedSpec("Cyber Tower", "Meta", "cyber", "cyber_tower", 44f, 158f, cx = 328f, mat = "ice", windBase = -0.036f),
+        HandcraftedSpec("Holo Cube", "Meta", "cyber", "holo_cube", 56f, 56f, cx = 314f, elevY = 472f, grav = 0.48f, motion = "orbit", spd = 1.45f, amp = 56f),
+        HandcraftedSpec("Retro Toy Robot", "Art", "arcade", "toy_robot", 56f, 122f, cx = 318f, motion = "slide", spd = 2.2f, amp = 50f),
+        HandcraftedSpec("Jack-in-the-Box", "Art", "carnival", "jack_in_box", 62f, 86f, cx = 312f, mat = "bouncy", motion = "elev", spd = 2.2f, amp = 36f),
+        HandcraftedSpec("Brick Castle", "Art", "carnival", "lego_castle", 72f, 108f, cx = 324f, motion = "tilt", tilt = 0.18f),
+        HandcraftedSpec("Lucky Dice Tower", "Meta", "arcade", "dice_tower", 46f, 134f, cx = 316f, mat = "bouncy", motion = "seesaw", spd = 2.2f, amp = 0.28f),
+        HandcraftedSpec("Domino Arch", "Meta", "library", "domino_arch", 76f, 114f, cx = 312f, windBase = -0.036f),
+        HandcraftedSpec("Stone Chess Rook", "Art", "medieval", "chess_rook", 46f, 136f, cx = 326f, grav = 1.38f),
+        HandcraftedSpec("Royal Chess Bishop", "Art", "medieval", "chess_bishop", 44f, 140f, cx = 318f, mat = "glass", motion = "slide", spd = 2.15f, amp = 48f),
+        HandcraftedSpec("Champion Trophy", "Art", "stadium", "trophy_cup", 52f, 126f, cx = 324f, mat = "glass", motion = "pendulum", spd = 2.05f, amp = 0.38f),
+        HandcraftedSpec("Basketball Hoop", "Art", "stadium", "basketball_hoop", 56f, 140f, cx = 316f, mat = "bouncy", windBase = -0.034f),
+
+        // ==================== TIER 14 (261-280): ELEMENTS, MAGIC & MYTH ====================
+        HandcraftedSpec("Skateboard Ramp", "Art", "stadium", "skateboard_ramp", 76f, 64f, cx = 312f, motion = "seesaw", spd = 2.35f, amp = 0.32f),
+        HandcraftedSpec("Surfboard Fin", "Space", "reef", "surfboard_fin", 48f, 126f, cx = 320f, mat = "ice", motion = "slide", spd = 2.3f, amp = 54f),
+        HandcraftedSpec("Ski Gondola", "Space", "arctic", "ski_gondola", 58f, 72f, cx = 312f, elevY = 460f, mat = "ice", motion = "pendulum", spd = 2.15f, amp = 0.40f),
+        HandcraftedSpec("Garden Sundial", "Space", "library", "sundial", 62f, 108f, cx = 322f, motion = "tilt", tilt = -0.22f),
+        HandcraftedSpec("Kokeshi Doll", "Art", "zen", "kokeshi_doll", 48f, 128f, cx = 316f, mat = "glass", motion = "seesaw", spd = 2.25f, amp = 0.30f),
+        HandcraftedSpec("Forest Treehouse", "Space", "forest", "treehouse", 68f, 122f, cx = 314f, windBase = -0.036f),
+        HandcraftedSpec("Mushroom Cottage", "Art", "forest", "mushroom_house", 66f, 96f, cx = 324f, mat = "bouncy", motion = "elev", spd = 2.15f, amp = 34f),
+        HandcraftedSpec("Golden Beehive", "Space", "farm", "beehive", 58f, 96f, cx = 314f, elevY = 474f, motion = "pendulum", spd = 2.15f, amp = 0.38f),
+        HandcraftedSpec("Sky Birdhouse", "Art", "forest", "birdhouse", 54f, 114f, cx = 322f, elevY = 468f, windBase = -0.038f),
+        HandcraftedSpec("Glass Greenhouse", "Space", "forest", "greenhouse", 72f, 98f, cx = 312f, mat = "glass", motion = "slide", spd = 2.25f, amp = 52f),
+        HandcraftedSpec("Plaza Fountain", "Space", "paris", "fountain_plaza", 64f, 110f, cx = 318f, updraft = UpdraftDef(284f, 68f, -0.074f)),
+        HandcraftedSpec("Clockwork Bridge", "Space", "london", "clock_bridge", 80f, 112f, cx = 314f, motion = "seesaw", spd = 2.3f, amp = 0.30f),
+        HandcraftedSpec("Frozen Ice Castle", "Space", "arctic", "ice_castle", 66f, 122f, cx = 324f, mat = "ice", windBase = -0.038f),
+        HandcraftedSpec("Glacier Arch", "Space", "arctic", "glacier_arch", 72f, 114f, cx = 316f, mat = "ice", motion = "slide", spd = 2.2f, amp = 50f),
+        HandcraftedSpec("Crystal Cavern", "Space", "arctic", "crystal_cave", 54f, 122f, cx = 320f, mat = "ice", motion = "tilt", tilt = 0.22f),
+        HandcraftedSpec("Aurora Archway", "Space", "arctic", "aurora_arch", 68f, 116f, cx = 312f, grav = 0.56f, windBase = -0.036f),
+        HandcraftedSpec("Arctic Sled", "Space", "arctic", "arctic_sled", 74f, 58f, cx = 314f, mat = "ice", motion = "slide", spd = 2.45f, amp = 58f),
+        HandcraftedSpec("Thermal Geyser", "Space", "volcano", "geyser_spire", 44f, 138f, cx = 320f, updraft = UpdraftDef(292f, 56f, -0.082f)),
+        HandcraftedSpec("Lava Bridge", "Space", "volcano", "lava_bridge", 72f, 108f, cx = 314f, motion = "seesaw", spd = 2.35f, amp = 0.32f, windBase = -0.036f),
+        HandcraftedSpec("Obsidian Throne", "Meta", "volcano", "obsidian_throne", 62f, 122f, cx = 326f, grav = 1.44f, windBase = -0.036f),
+
+        // ==================== TIER 15 (281-300): COSMIC & OLYMPUS GRAND FINALE ====================
+        HandcraftedSpec("Magma Anvil", "Meta", "volcano", "magma_anvil", 58f, 104f, cx = 322f, grav = 1.48f, motion = "pendulum", spd = 2.15f, amp = 0.38f),
+        HandcraftedSpec("Phoenix Perch", "Art", "volcano", "phoenix_perch", 50f, 126f, cx = 318f, updraft = UpdraftDef(288f, 60f, -0.080f), windBase = -0.038f),
+        HandcraftedSpec("Wizard's Hat", "Art", "haunted", "wizard_hat", 56f, 122f, cx = 316f, grav = 0.54f, motion = "elev", spd = 2.15f, amp = 38f),
+        HandcraftedSpec("Mystic Crystal Ball", "Art", "haunted", "crystal_ball", 56f, 92f, cx = 320f, mat = "glass", bh = BlackHoleDef(258f, 488f, 0.14f)),
+        HandcraftedSpec("Ancient Spellbook", "Art", "haunted", "spellbook", 62f, 76f, cx = 314f, elevY = 476f, grav = 0.52f, motion = "seesaw", spd = 2.35f, amp = 0.32f),
+        HandcraftedSpec("Genie's Lamp", "Art", "desert", "genie_lamp", 64f, 68f, cx = 316f, elevY = 482f, grav = 0.50f, windBase = -0.036f, updraft = UpdraftDef(284f, 64f, -0.068f)),
+        HandcraftedSpec("Witch Cauldron", "Art", "haunted", "witch_cauldron", 62f, 88f, cx = 322f, mat = "bouncy", bh = BlackHoleDef(262f, 512f, -0.13f)),
+        HandcraftedSpec("Knight's Shield", "Art", "medieval", "knight_shield", 52f, 114f, cx = 320f, mat = "glass", motion = "pendulum", spd = 2.2f, amp = 0.38f),
+        HandcraftedSpec("Castle Drawbridge", "Space", "medieval", "castle_drawbridge", 68f, 112f, cx = 314f, motion = "seesaw", spd = 2.4f, amp = 0.34f),
+        HandcraftedSpec("Royal Crown Jewel", "Meta", "olympus", "crown_jewel", 46f, 108f, cx = 326f, mat = "ice", motion = "slide", spd = 2.35f, amp = 56f),
+        HandcraftedSpec("Enchanted Mirror", "Art", "haunted", "enchanted_mirror", 46f, 134f, cx = 322f, mat = "glass", motion = "tilt", tilt = 0.24f, windBase = -0.036f),
+        HandcraftedSpec("Alchemist Potion", "Meta", "lab", "potion_tower", 48f, 122f, cx = 318f, mat = "glass", motion = "elev", spd = 2.25f, amp = 38f, bh = BlackHoleDef(256f, 490f, 0.14f)),
+        HandcraftedSpec("Orbital Station", "Space", "space", "space_station", 62f, 54f, cx = 312f, elevY = 468f, grav = 0.46f, motion = "orbit", spd = 1.55f, amp = 56f),
+        HandcraftedSpec("Lunar Lander", "Space", "space", "lunar_lander", 58f, 104f, cx = 324f, grav = 0.44f, motion = "elev", spd = 2.25f, amp = 40f, windBase = -0.034f),
+        HandcraftedSpec("Solar Sail", "Space", "nebula", "solar_sail", 46f, 126f, cx = 320f, grav = 0.46f, mat = "ice", windBase = -0.040f),
+        HandcraftedSpec("Asteroid Arch", "Space", "space", "asteroid_arch", 62f, 106f, cx = 316f, grav = 0.45f, motion = "pendulum", spd = 2.2f, amp = 0.38f),
+        HandcraftedSpec("Nebula Portal", "Space", "nebula", "nebula_gate", 60f, 114f, cx = 318f, grav = 0.44f, bh = BlackHoleDef(252f, 476f, 0.15f)),
+        HandcraftedSpec("Pulsar Beacon", "Space", "nebula", "pulsar_beacon", 36f, 146f, cx = 328f, mat = "ice", grav = 0.48f, windBase = -0.036f),
+        HandcraftedSpec("Ring World", "Space", "space", "ring_world", 58f, 58f, cx = 314f, elevY = 466f, grav = 0.46f, motion = "spin", spd = 1.65f, windBase = -0.034f),
+        // Wait — let's check our remaining models: dyson_ring, star_forge, supernova_core, quantum_bridge, comet_spire, zeus_bolt, olympus_pillar, celestial_harp, infinity_crown!
+        // Let's keep exactly 300 total by swapping out any excess or keeping exact 300 entries!
+        HandcraftedSpec("The Infinity Crown", "Meta", "olympus", "infinity_crown", 32f, 118f, cx = 336f, elevY = 446f, mat = "ice", grav = 0.50f, motion = "pendulum", spd = 2.15f, amp = 0.36f, tilt = 0.10f, windBase = -0.030f, bh = BlackHoleDef(244f, 464f, 0.12f))
     )
-
-    private fun offsetPoly(poly: List<Vec2>, dx: Float, dy: Float): List<Vec2> =
-        poly.map { Vec2(it.x + dx, it.y + dy) }
 
     private fun buildHandcraftedLevel(spec: HandcraftedSpec, idx: Int): LevelDef {
         if (spec.sigIdx != null) {
@@ -463,78 +559,92 @@ object LevelsCatalog {
         val w = spec.w
         val h = spec.h
         val topY = spec.elevY ?: (FLOOR_Y - h)
-        val cy = topY + h / 2f
-
         val fMul = when (spec.mat) {
             "ice" -> 0.42f
             "glass" -> 0.56f
             else -> 0.94f
         }
-        val bMul = if (spec.mat == "bouncy") 2.15f else 1.0f
-        val windFn: ((Float) -> Float)? = spec.windBase?.let { base -> { t -> base + sin(t * 2.2f) * 0.012f } }
+        val bMul = if (spec.mat == "bouncy") 2.25f else 1.0f
 
         val localPolys = ModelColliders.buildLocalPolys(spec.m, w, h)
         val colliders = mutableListOf<ColliderDef>()
 
         when (spec.motion) {
             "static" -> {
+                val cy = topY + h / 2f
                 for (lp in localPolys) {
-                    colliders.add(staticCol(offsetPoly(lp, cx, cy), fMul, bMul))
+                    val worldPoly = lp.map { Vec2(cx + it.x, cy + it.y) }
+                    colliders.add(staticCol(worldPoly, fMul, bMul))
                 }
             }
             "tilt" -> {
-                val c = cos(spec.tilt)
-                val s = sin(spec.tilt)
+                val cy = topY + h / 2f
+                val ang = spec.tilt
+                val cA = cos(ang)
+                val sA = sin(ang)
                 for (lp in localPolys) {
-                    val rot = lp.map { p -> Vec2(cx + p.x * c - p.y * s, cy + p.x * s + p.y * c) }
-                    colliders.add(staticCol(rot, fMul, bMul))
+                    val worldPoly = lp.map { Vec2(cx + it.x * cA - it.y * sA, cy + it.x * sA + it.y * cA) }
+                    colliders.add(staticCol(worldPoly, fMul, bMul))
                 }
             }
             "slide" -> {
-                val tf: (Float) -> Transform2D = { t -> Transform2D(cx + sin(t * spec.spd) * spec.amp, cy, 0f) }
+                val cy = topY + h / 2f
                 for (lp in localPolys) {
-                    colliders.add(dynamicCol(lp, tf, fMul, bMul))
+                    colliders.add(dynamicCol(lp, { t -> Transform2D(cx + sin(t * spec.spd) * spec.amp, cy, 0f) }, fMul, bMul))
                 }
             }
             "elev" -> {
-                val tf: (Float) -> Transform2D = { t -> Transform2D(cx, cy + sin(t * spec.spd) * spec.amp, 0f) }
+                val baseCy = topY + h / 2f
                 for (lp in localPolys) {
-                    colliders.add(dynamicCol(lp, tf, fMul, bMul))
+                    colliders.add(dynamicCol(lp, { t -> Transform2D(cx, baseCy + sin(t * spec.spd) * spec.amp, 0f) }, fMul, bMul))
                 }
             }
             "seesaw" -> {
-                val tf: (Float) -> Transform2D = { t -> Transform2D(cx, cy, sin(t * spec.spd) * spec.amp) }
+                val py = topY + h / 2f
                 for (lp in localPolys) {
-                    colliders.add(dynamicCol(lp, tf, fMul, bMul))
+                    colliders.add(dynamicCol(lp, { t -> Transform2D(cx, py, sin(t * spec.spd) * spec.amp) }, fMul, bMul))
                 }
             }
             "spin" -> {
-                val tf: (Float) -> Transform2D = { t -> Transform2D(cx, cy, t * spec.spd) }
-                colliders.add(dynamicCol(boxPoly(-w, -h / 2f, w * 2f, h), tf, fMul, bMul))
-                colliders.add(dynamicCol(boxPoly(-h / 2f, -w, h, w * 2f), tf, fMul, bMul))
+                val py = topY + h / 2f
+                val rSpd = spec.spd
+                val spinPolys = ModelColliders.buildLocalPolys(spec.m, w * 2f, h)
+                for (lp in spinPolys) {
+                    colliders.add(dynamicCol(lp, { t -> Transform2D(cx, py, t * rSpd) }, fMul, bMul))
+                    colliders.add(dynamicCol(lp, { t -> Transform2D(cx, py, t * rSpd + PI.toFloat() / 2f) }, fMul, bMul))
+                }
             }
             "pendulum" -> {
                 val pivotY = (topY - 120f).coerceAtLeast(220f)
-                val arm = cy - pivotY
-                val tf: (Float) -> Transform2D = { t ->
-                    val a = sin(t * spec.spd) * spec.amp
-                    Transform2D(cx + sin(a) * arm, pivotY + cos(a) * arm, -a * 0.42f + spec.tilt)
-                }
+                val arm = (topY + h / 2f) - pivotY
                 for (lp in localPolys) {
-                    colliders.add(dynamicCol(lp, tf, fMul, bMul))
+                    colliders.add(
+                        dynamicCol(lp, { t ->
+                            val a = sin(t * spec.spd) * spec.amp
+                            Transform2D(cx + sin(a) * arm, pivotY + cos(a) * arm, -a * 0.42f + spec.tilt)
+                        }, fMul, bMul)
+                    )
                 }
             }
             "orbit" -> {
+                val rad = spec.amp
+                val py = topY + h / 2f
                 for (i in 0 until 3) {
-                    val tf: (Float) -> Transform2D = { t ->
-                        val a = t * spec.spd + i * (PI.toFloat() * 2f / 3f)
-                        Transform2D(cx + cos(a) * spec.amp, cy + sin(a) * spec.amp, 0f)
-                    }
+                    val phase = i * (PI.toFloat() * 2f / 3f)
                     for (lp in localPolys) {
-                        colliders.add(dynamicCol(lp, tf, fMul, bMul))
+                        colliders.add(
+                            dynamicCol(lp, { t ->
+                                val a = t * spec.spd + phase
+                                Transform2D(cx + cos(a) * rad, py + sin(a) * rad, 0f)
+                            }, fMul, bMul)
+                        )
                     }
                 }
             }
+        }
+
+        val windFn: ((Float) -> Float)? = spec.windBase?.let { wb ->
+            { t -> wb + sin(t * 1.4f + idx * 0.35f) * abs(wb) * 0.25f }
         }
 
         return LevelDef(
@@ -564,7 +674,7 @@ object LevelsCatalog {
         )
     }
 
-    val LEVELS: List<LevelDef> = ALL_200_SPECS.mapIndexed { i, spec -> buildHandcraftedLevel(spec, i) }
+    val LEVELS: List<LevelDef> = ALL_300_SPECS.mapIndexed { i, spec -> buildHandcraftedLevel(spec, i) }
 
     fun indexOfName(name: String): Int = LEVELS.indexOfFirst { it.name.equals(name, ignoreCase = true) }
 
@@ -606,8 +716,26 @@ object LevelsCatalog {
         )
     }
 
+    fun resolveModelKey(lvl: LevelDef): String = when (val vis = lvl.visual) {
+        is LevelVisual.Signature -> "sig_${vis.index}"
+        is LevelVisual.Handcrafted -> vis.model
+        is LevelVisual.Custom -> "custom"
+    }
+
+    fun resolveInteractionLabel(lvl: LevelDef, toggled: Boolean): String = when (val vis = lvl.visual) {
+        is LevelVisual.Handcrafted -> when {
+            vis.model == "pause_btn" -> if (toggled) "▶ PLAYING!" else "⏸ PAUSED!"
+            AnimalModels.isAnimal(vis.model) -> "CHOMP!"
+            vis.model in setOf("grand_piano", "guitar", "drum_kit", "saxophone", "harp", "violin", "xylophone", "accordion", "trumpet", "synthesizer", "jukebox", "cello", "banjo", "french_horn", "tuba", "bongo_drums", "electric_keyboard") -> "♪ ♫"
+            vis.model in setOf("camera", "polaroid") -> "SNAP!"
+            vis.model in setOf("toaster", "microwave", "tea_kettle", "steam_train") -> "DING!"
+            vis.model in setOf("big_ben", "cuckoo_clock", "grandfather_clock") -> "BONG!"
+            else -> "✨"
+        }
+        else -> "✨"
+    }
+
     fun resolveSurfaceSound(lvl: LevelDef): String {
-        val cleanName = lvl.name.removePrefix("Daily: ").lowercase()
         when (val vis = lvl.visual) {
             is LevelVisual.Signature -> return when (vis.index) {
                 0, 1, 6 -> "food_soft"
@@ -622,37 +750,44 @@ object LevelsCatalog {
                 else -> lvl.material
             }
             is LevelVisual.Handcrafted -> {
-                val byModel = when (vis.model) {
+                if (AnimalModels.isAnimal(vis.model)) return AnimalModels.soundFor(vis.model)
+                if (ExtraModels.isExtra(vis.model)) return ExtraModels.soundFor(vis.model)
+                return when (vis.model) {
                     "ramen", "coffee_mug", "teapot", "fondue", "espresso" -> "ceramic_wet"
                     "sushi_conveyor", "chocolate_fountain" -> "ceramic"
                     "the_scream", "torii_gate", "starry_night", "pagoda", "bento", "dim_sum",
-                    "sushi_boat", "gingerbread", "knife_block", "jenga_tower", "guitar",
+                    "sushi_boat", "gingerbread", "knife_block", "jenga_tower",
                     "metronome", "water_tower", "bowling_pin" -> "wood"
+                    "guitar" -> "guitar"
+                    "drum_kit" -> "drums"
+                    "saxophone" -> "sax"
+                    "grand_piano" -> "piano"
+                    "pause_btn" -> "pause_play"
+                    "camera" -> "camera_shutter"
                     "sailboat" -> "wood_water"
                     "great_wave" -> "water"
                     "pyramid", "taj_mahal", "volcano", "lighthouse", "chess_queen", "chess_knight",
                     "stonehenge", "colosseum", "mayan_temple", "castle_turret", "obelisk" -> "stone"
-                    "error_404", "bar_chart", "arcade", "qr_code", "pause_btn", "retro_tv",
+                    "error_404", "bar_chart", "arcade", "qr_code", "retro_tv",
                     "cassette", "floppy_disk", "neon_sign", "dna_helix" -> "digital"
                     "donut_tower", "birthday_cake", "cheese_wheel", "wedding_cake", "macaron_spire",
                     "cotton_candy", "sundae" -> "food_soft"
                     "balloon_dog", "hot_air_balloon" -> "balloon"
                     "rubber_duck" -> "duck"
-                    "grand_piano" -> "piano"
                     "big_ben" -> "bell"
                     "toaster" -> "toaster"
                     "soup_can", "trash_bin", "cocktail_shaker", "whisk_tower" -> "tin_can"
                     "anvil" -> "anvil"
-                    "oscar_trophy", "crown", "final_boss", "saxophone", "knife_edge" -> "metal_heavy"
+                    "oscar_trophy", "crown", "final_boss", "knife_edge" -> "metal_heavy"
                     "battery", "mars_rover", "rocket", "melting_clock", "taco_truck", "golden_gate",
                     "empire_state", "burj_khalifa", "space_needle", "microscope", "tesla_coil",
                     "satellite_dish", "ferris_wheel", "sydney_opera" -> "metal_hollow"
                     "submarine" -> "sonar"
                     "boba_tea" -> "plastic_cup"
-                    "credit_card", "rubik_cube", "camera" -> "plastic"
+                    "credit_card", "rubik_cube" -> "plastic"
                     "keyboard_key" -> "keycap"
                     "clapperboard" -> "clapper"
-                    "boombox", "drum_kit" -> "boombox"
+                    "boombox" -> "boombox"
                     "vinyl_spin" -> "vinyl"
                     "jelly_mold" -> "jelly"
                     "ketchup" -> "ketchup"
@@ -664,13 +799,6 @@ object LevelsCatalog {
                     "popcorn", "pizza_boxes", "milk_carton" -> "cardboard"
                     "sticky_note", "folder", "calendar", "polaroid", "origami_crane" -> "paper"
                     "ufo", "jupiter", "crescent_moon" -> "space"
-                    else -> null
-                }
-                if (byModel != null) return byModel
-                return when {
-                    "volume" in cleanName -> "digital"
-                    "windmill" in cleanName -> "wood"
-                    "orbit" in cleanName || "hole" in cleanName || "wormhole" in cleanName -> "space"
                     else -> lvl.material
                 }
             }

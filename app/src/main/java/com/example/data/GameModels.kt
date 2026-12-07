@@ -73,7 +73,13 @@ data class GameOptions(
     val largeHud: Boolean = false,
     val homeTimeMode: String = "auto", // auto, day, sunset, night
     val homeScene: String = "kitchen", // kitchen, rooftop, cafe, arcade, starlight
-    val homeFloating: Boolean = true
+    val homeFloating: Boolean = true,
+    val volMaster: Float = 0.85f,
+    val volMusic: Float = 0.42f,
+    val volFoodSfx: Float = 0.85f,
+    val volModelSfx: Float = 0.90f,
+    val volChargeSfx: Float = 0.28f,
+    val volUiSfx: Float = 0.72f
 )
 
 data class GameSaveState(

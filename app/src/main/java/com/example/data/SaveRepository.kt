@@ -119,6 +119,12 @@ class SaveRepository(private val context: Context) {
             put("homeTimeMode", s.opts.homeTimeMode)
             put("homeScene", s.opts.homeScene)
             put("homeFloating", s.opts.homeFloating)
+            put("volMaster", s.opts.volMaster.toDouble())
+            put("volMusic", s.opts.volMusic.toDouble())
+            put("volFoodSfx", s.opts.volFoodSfx.toDouble())
+            put("volModelSfx", s.opts.volModelSfx.toDouble())
+            put("volChargeSfx", s.opts.volChargeSfx.toDouble())
+            put("volUiSfx", s.opts.volUiSfx.toDouble())
         }
         root.put("opts", opts)
         return root.toString()
@@ -173,7 +179,13 @@ class SaveRepository(private val context: Context) {
             largeHud = o?.optBoolean("largeHud", false) ?: false,
             homeTimeMode = o?.optString("homeTimeMode", "auto") ?: "auto",
             homeScene = o?.optString("homeScene", "kitchen") ?: "kitchen",
-            homeFloating = o?.optBoolean("homeFloating", true) ?: true
+            homeFloating = o?.optBoolean("homeFloating", true) ?: true,
+            volMaster = (o?.optDouble("volMaster", 0.85) ?: 0.85).toFloat().coerceIn(0f, 1f),
+            volMusic = (o?.optDouble("volMusic", 0.42) ?: 0.42).toFloat().coerceIn(0f, 1f),
+            volFoodSfx = (o?.optDouble("volFoodSfx", 0.85) ?: 0.85).toFloat().coerceIn(0f, 1f),
+            volModelSfx = (o?.optDouble("volModelSfx", 0.90) ?: 0.90).toFloat().coerceIn(0f, 1f),
+            volChargeSfx = (o?.optDouble("volChargeSfx", 0.28) ?: 0.28).toFloat().coerceIn(0f, 1f),
+            volUiSfx = (o?.optDouble("volUiSfx", 0.72) ?: 0.72).toFloat().coerceIn(0f, 1f)
         )
 
         return GameSaveState(

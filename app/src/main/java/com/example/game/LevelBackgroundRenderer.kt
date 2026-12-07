@@ -43,6 +43,22 @@ fun levelBgGradientColors(level: LevelDef, userTheme: String): Triple<Color, Col
         "carnival" -> Triple(Color(0xFFFFFBEB), Color(0xFFFECACA), false)
         "mountain" -> Triple(Color(0xFFF0F9FF), Color(0xFFBAE6FD), false)
         "olympus" -> Triple(Color(0xFF09091A), Color(0xFF451A03), true)
+        "savanna" -> Triple(Color(0xFFFEF3C7), Color(0xFFFDBA74), false)
+        "jungle" -> Triple(Color(0xFFDCFCE7), Color(0xFF86EFAC), false)
+        "farm" -> Triple(Color(0xFFFEF9C3), Color(0xFFBBF7D0), false)
+        "aquarium" -> Triple(Color(0xFF0C4A6E), Color(0xFF0284C7), true)
+        "swamp" -> Triple(Color(0xFFECFCCB), Color(0xFFA3E635), false)
+        "reef" -> Triple(Color(0xFFCFFAFE), Color(0xFF67E8F9), false)
+        "candy" -> Triple(Color(0xFFFCE7F3), Color(0xFFF5D0FE), false)
+        "desert" -> Triple(Color(0xFFFFEDD5), Color(0xFFFED7AA), false)
+        "forest" -> Triple(Color(0xFFD1FAE5), Color(0xFFA7F3D0), false)
+        "library" -> Triple(Color(0xFFFEF3C7), Color(0xFFE7E5E4), false)
+        "stadium" -> Triple(Color(0xFFE0F2FE), Color(0xFFBBF7D0), false)
+        "harbor" -> Triple(Color(0xFFE0F2FE), Color(0xFF93C5FD), false)
+        "cyber" -> Triple(Color(0xFF09091A), Color(0xFF312E81), true)
+        "zen" -> Triple(Color(0xFFECFDF5), Color(0xFFFECDD3), false)
+        "haunted" -> Triple(Color(0xFF1E1B4B), Color(0xFF3B0764), true)
+        "pirate" -> Triple(Color(0xFFFEF3C7), Color(0xFF7DD3FC), false)
         else -> Triple(Color(0xFFFAFAFA), Color(0xFFF4F4F5), false)
     }
 
@@ -280,6 +296,115 @@ fun DrawScope.drawLevelBackground(level: LevelDef, t: Float, userTheme: String) 
             drawPath(m1, Color(0x1E0284C7)); drawPath(m2, Color(0x160369A1))
             drawOval(Color(0x55FFFFFF), Offset(60f + sin(t * 0.3f) * 14f, 150f), Size(110f, 28f))
         }
+        "savanna", "desert" -> {
+            drawCircle(Color(0x44F97316), 54f, Offset(320f - (seed % 70), 175f))
+            val dune = Path().apply {
+                moveTo(0f, FLOOR_Y); quadraticTo(120f, 540f, 240f, 580f)
+                quadraticTo(340f, 540f, WORLD_W, 590f); lineTo(WORLD_W, FLOOR_Y); close()
+            }
+            drawPath(dune, Color(0x28B45309))
+            // Acacia / cactus silhouette
+            drawRect(Color(0x2278350F), Offset(56f, 520f), Size(8f, 65f))
+            drawOval(Color(0x2615803D), Offset(28f, 508f), Size(64f, 20f))
+        }
+        "jungle", "forest", "swamp" -> {
+            // Layered lush canopy & drifting sunbeams
+            for (k in 0..4) {
+                val tx = 20f + k * 95f
+                drawCircle(Color(0x1E15803D), 54f + (k % 2) * 16f, Offset(tx, 128f))
+            }
+            val hills = Path().apply {
+                moveTo(0f, FLOOR_Y); quadraticTo(140f, 520f, 270f, 575f)
+                quadraticTo(360f, 525f, WORLD_W, 565f); lineTo(WORLD_W, FLOOR_Y); close()
+            }
+            drawPath(hills, Color(0x20166534))
+        }
+        "farm" -> {
+            drawCircle(Color(0x40FACC15), 44f, Offset(78f, 150f))
+            val hill = Path().apply { moveTo(0f, FLOOR_Y); quadraticTo(210f, 530f, WORLD_W, 580f); lineTo(WORLD_W, FLOOR_Y); close() }
+            drawPath(hill, Color(0x2216A34A))
+            // Distant red barn silhouette
+            drawRect(Color(0x24DC2626), Offset(46f, 540f), Size(44f, 34f))
+            val roof = Path().apply { moveTo(42f, 540f); lineTo(68f, 522f); lineTo(94f, 540f); close() }
+            drawPath(roof, Color(0x2A991B1B))
+        }
+        "aquarium", "reef" -> {
+            // Underwater light rays + gently rising bubbles
+            for (k in 0..3) {
+                val bx = 65f + k * 95f + sin(t * 1.6f + k) * 10f
+                val by = FLOOR_Y - ((t * 42f + k * 110f) % 440f)
+                drawCircle(Color(0x40E0F2FE), 4f + (k % 3) * 2.5f, Offset(bx, by), style = Stroke(1.8f))
+            }
+            val coral = Path().apply {
+                moveTo(0f, FLOOR_Y); quadraticTo(90f, 560f, 180f, 610f)
+                quadraticTo(310f, 545f, WORLD_W, 600f); lineTo(WORLD_W, FLOOR_Y); close()
+            }
+            drawPath(coral, Color(0x240F766E))
+        }
+        "candy" -> {
+            for (k in 0..5) {
+                val col = if (k % 2 == 0) Color(0x22EC4899) else Color(0x2238BDF8)
+                drawCircle(col, 34f + (k % 3) * 14f, Offset(45f + k * 72f, 180f + (k % 2) * 80f))
+            }
+        }
+        "library" -> {
+            // Warm wooden bookshelf lines
+            for (row in 0..4) {
+                val ry = 160f + row * 95f
+                drawLine(Color(0x2078350F), Offset(24f, ry), Offset(WORLD_W - 24f, ry), 4f)
+            }
+            drawCircle(Color(0x24F59E0B), 76f, Offset(210f, 150f))
+        }
+        "stadium" -> {
+            // Stadium floodlights & turf stripes
+            drawCircle(Color(0x40FEF08A), 28f, Offset(66f, 130f))
+            drawCircle(Color(0x40FEF08A), 28f, Offset(WORLD_W - 66f, 130f))
+            for (i in 0..7) {
+                if (i % 2 == 0) drawRect(Color(0x1816A34A), Offset(i * 54f, FLOOR_Y - 30f), Size(54f, 30f))
+            }
+        }
+        "harbor", "pirate" -> {
+            drawCircle(Color(0x40F59E0B), 46f, Offset(320f, 170f))
+            val sea = Path().apply {
+                moveTo(0f, FLOOR_Y); lineTo(0f, 590f)
+                var wx = 0f
+                while (wx <= WORLD_W) {
+                    lineTo(wx, 590f + sin(wx * 0.05f + t * 2f) * 6f)
+                    wx += 24f
+                }
+                lineTo(WORLD_W, FLOOR_Y); close()
+            }
+            drawPath(sea, Color(0x260284C7))
+        }
+        "cyber" -> {
+            // Neon perspective grid + skyline glow
+            var gx = 32f
+            while (gx < WORLD_W) {
+                drawLine(Color(0x2222D3EE), Offset(gx, 120f), Offset(gx, FLOOR_Y), 1f)
+                gx += 32f
+            }
+            var gy = 140f
+            while (gy < FLOOR_Y) {
+                drawLine(Color(0x1CEC4899), Offset(16f, gy), Offset(WORLD_W - 16f, gy), 1f)
+                gy += 40f
+            }
+            drawCircle(Color(0x28EC4899), 64f, Offset(210f, 200f))
+        }
+        "zen" -> {
+            drawCircle(Color(0x32F472B6), 54f, Offset(110f, 190f))
+            // Floating sakura petals
+            for (k in 0..5) {
+                val px = ((seed * 31 + k * 74 + t * 22f) % (WORLD_W + 40f)) - 20f
+                val py = 120f + ((k * 85 + t * 18f) % 420f)
+                drawOval(Color(0x55F472B6), Offset(px, py), Size(8f, 4.5f))
+            }
+        }
+        "haunted" -> {
+            // Full moon + mist bands
+            drawCircle(Color(0x55FEF08A), 42f, Offset(310f, 175f))
+            drawOval(Color(0x1C94A3B8), Offset(20f + sin(t * 0.5f) * 18f, 540f), Size(220f, 44f))
+            drawOval(Color(0x1894A3B8), Offset(180f - sin(t * 0.4f) * 16f, 575f), Size(220f, 40f))
+        }
     }
 
     // Subtle per-level unique atmospheric light orb tied to the level seed
@@ -291,5 +416,6 @@ fun DrawScope.drawLevelBackground(level: LevelDef, t: Float, userTheme: String) 
 
 fun isLevelBgDark(level: LevelDef, userTheme: String): Boolean {
     if (userTheme == "night" || userTheme == "blueprint") return true
-    return level.bgTheme in setOf("volcano", "space", "nebula", "mars", "concert", "arcade", "olympus")
+    return level.bgTheme in setOf("volcano", "space", "nebula", "mars", "concert", "arcade", "olympus", "aquarium", "cyber", "haunted")
 }
+

@@ -36,12 +36,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,6 +52,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -117,7 +122,7 @@ fun ModalsOverlay(
             .background(Color(0x5218181B))
             .statusBarsPadding()
             .navigationBarsPadding()
-            .clickable(enabled = uiState.activeModal != ActiveModal.WIN && !uiState.wheel.spinning) {
+            .clickable(enabled = uiState.activeModal != ActiveModal.WIN && uiState.activeModal != ActiveModal.CREDITS && !uiState.wheel.spinning) {
                 viewModel.closeModals()
             }
             .padding(horizontal = 14.dp, vertical = 18.dp),
@@ -125,6 +130,7 @@ fun ModalsOverlay(
     ) {
         when (uiState.activeModal) {
             ActiveModal.WIN -> WinModalCard(uiState, viewModel)
+            ActiveModal.CREDITS -> CreditsCelebrationCard(uiState, viewModel)
             ActiveModal.WHEEL -> WheelModalCard(uiState, viewModel)
             ActiveModal.LEVELS -> LevelsModalCard(uiState, viewModel)
             ActiveModal.SKINS -> SkinsModalCard(uiState, viewModel)
@@ -196,11 +202,19 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
             modifier = Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val isMilestone200 = uiState.playSource == PlaySource.CAMPAIGN && uiState.currentLevelIdx == 199
+            val isMilestone300 = uiState.playSource == PlaySource.CAMPAIGN && uiState.currentLevelIdx == LevelsCatalog.LEVELS.lastIndex
+
             Text(
-                text = stringResource(R.string.level_clear),
+                text = when {
+                    isMilestone300 -> "ALL 300 LEVELS CONQUERED!"
+                    isMilestone200 -> "THE IMPOSSIBLE NEEDLE CLEARED!"
+                    else -> stringResource(R.string.level_clear)
+                },
                 style = MaterialTheme.typography.labelSmall,
-                color = AccentEmerald,
-                letterSpacing = 1.6.sp
+                color = if (isMilestone200 || isMilestone300) AccentAmber else AccentEmerald,
+                letterSpacing = 1.6.sp,
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -216,6 +230,17 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                 color = InkMuted
             )
             Spacer(Modifier.height(16.dp))
+
+            if (isMilestone200 || isMilestone300) {
+                SecondaryActionButton(
+                    text = "View Credits & AI Disclosure",
+                    onClick = { viewModel.openModal(ActiveModal.CREDITS) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("win_credits_button")
+                )
+                Spacer(Modifier.height(8.dp))
+            }
 
             if (uiState.earnedBoxOnWin || totalBoxes > 0) {
                 GradientActionButton(
@@ -267,6 +292,166 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                     .fillMaxWidth()
                     .testTag("win_menu_button")
             )
+        }
+    }
+}
+
+@Composable
+private fun CreditsCelebrationCard(uiState: GameUiState, viewModel: GameViewModel) {
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = Color.White,
+        border = BorderStroke(1.5.dp, AccentAmber),
+        shadowElevation = 16.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = 420.dp)
+            .clickable(enabled = false) {}
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(AccentAmber, AccentOrange))),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "CAMPAIGN VICTORY • 300 LEVELS",
+                style = MaterialTheme.typography.labelSmall,
+                color = AccentOrange,
+                letterSpacing = 1.4.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "You Beat Flop & Flip!",
+                style = MaterialTheme.typography.headlineMedium,
+                color = InkPrimary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Cleared ${uiState.activeLevel.name} in ${uiState.levelFlips} ${if (uiState.levelFlips == 1) "flip" else "flips"}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = InkMuted,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            CreditsAndAiDisclosureContent()
+
+            Spacer(Modifier.height(16.dp))
+
+            Button(
+                onClick = { viewModel.openModal(ActiveModal.LEVELS) },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = InkPrimary, contentColor = Color.White),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("credits_levels_button")
+            ) {
+                Text("Explore All 300 Levels", style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SecondaryActionButton(
+                    text = "Replay Finale",
+                    onClick = { viewModel.replayFromWin() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("credits_replay_button")
+                )
+                SecondaryActionButton(
+                    text = stringResource(R.string.btn_main_menu),
+                    onClick = { viewModel.returnToMainMenu() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("credits_menu_button")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreditsAndAiDisclosureContent() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFFFFFBEB),
+            border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "CREATOR & DESIGNER",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AccentOrange,
+                    letterSpacing = 1.2.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Designed by Benjamin Vega Diaz",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                    color = InkPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "300 Unique Levels • 20 Animated Animals • 50 Foods & 50 Pans • Custom Interactive Physics & Correlated Music",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
+                    color = InkSecondary,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFFF8FAFC),
+            border = BorderStroke(1.dp, BorderLight),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "AI DISCLOSURE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = InkPrimary,
+                        letterSpacing = 1.sp
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Flop & Flip was conceived, directed, and designed by Benjamin Vega Diaz. Artificial intelligence tools were used during development to assist with code implementation, procedural vector graphics, hitbox geometry, and synthesized sound effects/music under the creator's direction and curation.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp, lineHeight = 17.sp),
+                    color = InkSecondary
+                )
+            }
         }
     }
 }
@@ -440,10 +625,17 @@ private fun WheelModalCard(uiState: GameUiState, viewModel: GameViewModel) {
 @Composable
 private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
     var page by remember { mutableIntStateOf(uiState.currentLevelIdx / 20) }
+    var animalsOnly by remember { mutableStateOf(false) }
     val totalPages = (LevelsCatalog.LEVELS.size + 19) / 20
-    val startIdx = page * 20
-    val endIdx = minOf(LevelsCatalog.LEVELS.size, startIdx + 20)
-    val pageIndices = (startIdx until endIdx).toList()
+    val pageIndices = remember(page, animalsOnly) {
+        if (animalsOnly) {
+            LevelsCatalog.LEVELS.indices.filter { LevelsCatalog.LEVELS[it].cat == "Animals" }
+        } else {
+            val startIdx = page * 20
+            val endIdx = minOf(LevelsCatalog.LEVELS.size, startIdx + 20)
+            (startIdx until endIdx).toList()
+        }
+    }
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -457,7 +649,9 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
             .clickable(enabled = false) {}
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            val tierLabel = when (page) {
+            val tierLabel = if (animalsOnly) {
+                "20 Animated Mouth-Opening Animals"
+            } else when (page) {
                 0 -> "Tier 1 • Warmup"
                 1 -> "Tier 2 • Precision"
                 2 -> "Tier 3 • Narrow & Elevated"
@@ -467,10 +661,15 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                 6 -> "Tier 7 • Expert Landmarks"
                 7 -> "Tier 8 • Master Trials"
                 8 -> "Tier 9 • Cosmic Gauntlet"
-                else -> "Tier 10 • Virtually Impossible"
+                9 -> "Tier 10 • Impossible Needle (200)"
+                10 -> "Tier 11 • Wild Safari & Toys"
+                11 -> "Tier 12 • Symphony & Craft"
+                12 -> "Tier 13 • World Wonders"
+                13 -> "Tier 14 • Grandmaster Trials"
+                else -> "Tier 15 • Infinity Finale (300)"
             }
             ModalHeader(
-                title = "200 Levels",
+                title = "${LevelsCatalog.LEVELS.size} Unique Levels",
                 subtitle = "${uiState.save.completedCount} / ${LevelsCatalog.LEVELS.size} Cleared • $tierLabel",
                 onClose = { viewModel.closeModals() },
                 extraAction = {
@@ -499,14 +698,44 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Surface(
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (animalsOnly) Color(0xFFEC4899) else SurfaceSubtle,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(9.dp))
+                        .clickable { animalsOnly = !animalsOnly }
+                        .testTag("level_filter_animals")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Pets,
+                            contentDescription = null,
+                            tint = if (animalsOnly) Color.White else InkSecondary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "Animals",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (animalsOnly) Color.White else InkSecondary
+                        )
+                    }
+                }
+
                 for (p in 0 until totalPages) {
-                    val active = page == p
+                    val active = !animalsOnly && page == p
                     Surface(
                         shape = RoundedCornerShape(9.dp),
                         color = if (active) InkPrimary else SurfaceSubtle,
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
-                            .clickable { page = p }
+                            .clickable {
+                                animalsOnly = false
+                                page = p
+                            }
                             .testTag("level_page_tab_$p")
                     ) {
                         Text(
@@ -883,7 +1112,7 @@ private fun AchievementsModalCard(uiState: GameUiState, viewModel: GameViewModel
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
-    var tab by remember { mutableIntStateOf(0) } // 0 Visuals, 1 Gameplay, 2 Access & Data
+    var tab by remember { mutableIntStateOf(0) } // 0 Visuals, 1 Sound Mixer, 2 Gameplay, 3 Credits, 4 Access & Data
     var confirmDeleteDialog by remember { mutableStateOf(false) }
     val opts = uiState.save.opts
 
@@ -926,25 +1155,28 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
         shadowElevation = 12.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .widthIn(max = 460.dp)
-            .fillMaxHeight(0.80f)
+            .widthIn(max = 480.dp)
+            .fillMaxHeight(0.84f)
             .clickable(enabled = false) {}
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             ModalHeader(
-                title = "Options & Privacy",
-                subtitle = "Home sky, gameplay feel, accessibility & data",
+                title = "Options & Sound",
+                subtitle = "Sky, sound mixer, gameplay, credits & privacy",
                 onClose = { viewModel.closeModals() }
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TabChip("Visuals", tab == 0, { tab = 0 }, Modifier.weight(1f).testTag("opt_tab_visuals"))
-                TabChip("Gameplay", tab == 1, { tab = 1 }, Modifier.weight(1f).testTag("opt_tab_gameplay"))
-                TabChip("Access & Data", tab == 2, { tab = 2 }, Modifier.weight(1f).testTag("opt_tab_access"))
+                TabChip("Visuals", tab == 0, { tab = 0 }, Modifier.widthIn(min = 74.dp).testTag("opt_tab_visuals"))
+                TabChip("Sound", tab == 1, { tab = 1 }, Modifier.widthIn(min = 74.dp).testTag("opt_tab_sound"))
+                TabChip("Gameplay", tab == 2, { tab = 2 }, Modifier.widthIn(min = 84.dp).testTag("opt_tab_gameplay"))
+                TabChip("Credits", tab == 3, { tab = 3 }, Modifier.widthIn(min = 74.dp).testTag("opt_tab_credits"))
+                TabChip("Data", tab == 4, { tab = 4 }, Modifier.widthIn(min = 68.dp).testTag("opt_tab_access"))
             }
 
             Column(
@@ -1024,6 +1256,77 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                         }
                     }
                     1 -> {
+                        OptionSection("Sound Mixer Controls") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val sndOn = !uiState.save.muted
+                                OptionChip(if (sndOn) "All Audio: ON" else "All Audio: MUTED", sndOn) {
+                                    viewModel.toggleMute()
+                                }
+                                OptionChip("Reset Defaults", false) {
+                                    viewModel.updateOptions {
+                                        it.copy(
+                                            volMaster = 0.85f,
+                                            volMusic = 0.42f,
+                                            volFoodSfx = 0.85f,
+                                            volModelSfx = 0.90f,
+                                            volChargeSfx = 0.28f,
+                                            volUiSfx = 0.72f
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            VolumeSliderRow(
+                                label = "Master Volume",
+                                value = opts.volMaster,
+                                testTag = "slider_master",
+                                onChange = { v -> viewModel.updateOptions { it.copy(volMaster = v) } }
+                            )
+                            VolumeSliderRow(
+                                label = "Level Music (Correlated Soundtrack)",
+                                value = opts.volMusic,
+                                testTag = "slider_music",
+                                onChange = { v -> viewModel.updateOptions { it.copy(volMusic = v) } }
+                            )
+                            VolumeSliderRow(
+                                label = "Food Landing & Flip Sounds",
+                                value = opts.volFoodSfx,
+                                testTag = "slider_food_sfx",
+                                testLabel = "Test",
+                                onTest = { viewModel.previewFoodSound() },
+                                onChange = { v -> viewModel.updateOptions { it.copy(volFoodSfx = v) } }
+                            )
+                            VolumeSliderRow(
+                                label = "Model & Surface Sounds (Piano, Animals…)",
+                                value = opts.volModelSfx,
+                                testTag = "slider_model_sfx",
+                                testLabel = "Test",
+                                onTest = { viewModel.previewModelSound() },
+                                onChange = { v -> viewModel.updateOptions { it.copy(volModelSfx = v) } }
+                            )
+                            VolumeSliderRow(
+                                label = "Pan Charge Ticks (Soft Incremental)",
+                                value = opts.volChargeSfx,
+                                testTag = "slider_charge_sfx",
+                                testLabel = "Test",
+                                onTest = { viewModel.previewChargeTick() },
+                                onChange = { v -> viewModel.updateOptions { it.copy(volChargeSfx = v) } }
+                            )
+                            VolumeSliderRow(
+                                label = "UI & Celebrations",
+                                value = opts.volUiSfx,
+                                testTag = "slider_ui_sfx",
+                                testLabel = "Test",
+                                onTest = { viewModel.previewUiSound() },
+                                onChange = { v -> viewModel.updateOptions { it.copy(volUiSfx = v) } }
+                            )
+                        }
+                    }
+                    2 -> {
                         OptionSection("Throw Power Scale") {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(0.88f to "Soft (88%)", 1.0f to "Normal (100%)", 1.14f to "Strong (114%)").forEach { (v, label) ->
@@ -1052,6 +1355,9 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                             }
                         }
                     }
+                    3 -> {
+                        CreditsAndAiDisclosureContent()
+                    }
                     else -> {
                         OptionSection("Accessibility") {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1066,12 +1372,8 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                                 }
                             }
                         }
-                        OptionSection("Audio & Navigation") {
+                        OptionSection("Navigation") {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                val sndOn = !uiState.save.muted
-                                OptionChip("Sound: ${if (sndOn) "ON" else "OFF"}", sndOn) {
-                                    viewModel.toggleMute()
-                                }
                                 OptionChip("Main Menu", false) {
                                     viewModel.returnToMainMenu()
                                 }
@@ -1105,6 +1407,71 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VolumeSliderRow(
+    label: String,
+    value: Float,
+    testTag: String,
+    testLabel: String? = null,
+    onTest: (() -> Unit)? = null,
+    onChange: (Float) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold),
+                color = InkPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "${(value * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkMuted
+                )
+                if (testLabel != null && onTest != null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = SurfaceSubtle,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onTest)
+                            .testTag("${testTag}_test")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(Icons.Default.MusicNote, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(12.dp))
+                            Text(testLabel, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = InkPrimary)
+                        }
+                    }
+                }
+            }
+        }
+        Slider(
+            value = value.coerceIn(0f, 1f),
+            onValueChange = onChange,
+            valueRange = 0f..1f,
+            colors = SliderDefaults.colors(
+                thumbColor = InkPrimary,
+                activeTrackColor = AccentAmber,
+                inactiveTrackColor = BorderLight
+            ),
+            modifier = Modifier.fillMaxWidth().testTag(testTag)
+        )
     }
 }
 

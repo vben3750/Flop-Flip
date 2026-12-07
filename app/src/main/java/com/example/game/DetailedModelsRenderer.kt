@@ -10,7 +10,16 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.sin
 
-fun DrawScope.drawDetailedModel(m: String, cx: Float, topY: Float, w: Float, h: Float, t: Float) {
+fun DrawScope.drawDetailedModel(
+    m: String,
+    cx: Float,
+    topY: Float,
+    w: Float,
+    h: Float,
+    t: Float,
+    interactBoost: Float = 0f,
+    modelToggled: Boolean = false
+) {
     val left = cx - w / 2f
     val bot = topY + h
 
@@ -584,9 +593,19 @@ fun DrawScope.drawDetailedModel(m: String, cx: Float, topY: Float, w: Float, h: 
             drawCanvasLabel("24", cx - 13f, topY + 58f, Color(0xFF18181B), 22f)
         }
         "pause_btn" -> {
-            drawRoundRect(Color(0xFF18181B), Offset(left, topY), Size(w, h), CornerRadius(14f, 14f))
-            drawRoundRect(Color.White, Offset(cx - 18f, topY + 20f), Size(12f, h - 40f), CornerRadius(4f, 4f))
-            drawRoundRect(Color.White, Offset(cx + 6f, topY + 20f), Size(12f, h - 40f), CornerRadius(4f, 4f))
+            drawRoundRect(if (modelToggled) Color(0xFF10B981) else Color(0xFF18181B), Offset(left, topY), Size(w, h), CornerRadius(14f, 14f))
+            if (modelToggled) {
+                val playTri = Path().apply {
+                    moveTo(cx - 14f, topY + 22f)
+                    lineTo(cx + 18f, topY + h * 0.5f)
+                    lineTo(cx - 14f, bot - 22f)
+                    close()
+                }
+                drawPath(playTri, Color.White)
+            } else {
+                drawRoundRect(Color.White, Offset(cx - 18f, topY + 20f), Size(12f, h - 40f), CornerRadius(4f, 4f))
+                drawRoundRect(Color.White, Offset(cx + 6f, topY + 20f), Size(12f, h - 40f), CornerRadius(4f, 4f))
+            }
         }
         "credit_card" -> {
             drawRoundRect(Color(0xFF1E293B), Offset(left, topY), Size(w, h), CornerRadius(8f, 8f))
@@ -619,10 +638,22 @@ fun DrawScope.drawDetailedModel(m: String, cx: Float, topY: Float, w: Float, h: 
             drawRect(Color.White, Offset(cx - 16f, topY + 58f), Size(32f, 6f))
         }
         else -> {
-            if (!drawNewHandcraftedModel(m, cx, topY, w, h, t)) {
+            if (!drawAnimalModel(m, cx, topY, w, h, t, interactBoost) &&
+                !drawExtraModel(m, cx, topY, w, h, t, interactBoost) &&
+                !drawNewHandcraftedModel(m, cx, topY, w, h, t)
+            ) {
                 drawRoundRect(Color(0xFF334155), Offset(left, topY), Size(w, h), CornerRadius(7f, 7f))
                 drawRect(Color(0xFF38BDF8), Offset(left + 4f, topY), Size(w - 8f, 5f))
             }
         }
+    }
+    if (interactBoost > 0.05f && !AnimalModels.isAnimal(m) && !ExtraModels.isExtra(m)) {
+        drawRoundRect(
+            color = Color(0xFFFACC15).copy(alpha = (interactBoost * 0.65f).coerceIn(0f, 0.7f)),
+            topLeft = Offset(left - 4f, topY - 4f),
+            size = Size(w + 8f, h + 8f),
+            cornerRadius = CornerRadius(12f, 12f),
+            style = Stroke(width = 3f)
+        )
     }
 }

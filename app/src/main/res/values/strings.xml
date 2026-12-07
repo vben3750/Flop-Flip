@@ -1,9 +1,9 @@
 <resources>
     <string name="app_name">Flop &amp; Flip</string>
-    <string name="subtitle_home">200 Handcrafted Levels • 50 Foods • 50 Pans</string>
-    <string name="hint_hold_to_flip">Hold anywhere to charge • Release to flip</string>
+    <string name="subtitle_home">300 Unique Levels • 50 Foods • 50 Pans</string>
+    <string name="hint_hold_to_flip">Hold to flip • Tap model to interact!</string>
     <string name="btn_play_level_one">Play Level 1</string>
-    <string name="btn_levels_100">200 Levels</string>
+    <string name="btn_levels_100">300 Levels</string>
     <string name="btn_wardrobe">Wardrobe</string>
     <string name="btn_awards">Awards</string>
     <string name="btn_daily_level">Daily Level</string>

@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.audio.LevelMusicPlayer
 import com.example.audio.SoundEffects
 import com.example.data.AchievementDef
 import com.example.data.AchievementsCatalog
@@ -49,7 +50,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.random.Random
 
-enum class ActiveModal { NONE, WIN, WHEEL, LEVELS, SKINS, ACHIEVEMENTS, OPTIONS }
+enum class ActiveModal { NONE, WIN, WHEEL, LEVELS, SKINS, ACHIEVEMENTS, OPTIONS, CREDITS }
 
 data class CreatorDragState(val x1: Float, val y1: Float, val x2: Float, val y2: Float)
 
@@ -85,6 +86,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = SaveRepository(application.applicationContext)
     private val sound = SoundEffects()
+    private val musicPlayer = LevelMusicPlayer()
 
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
@@ -111,8 +113,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             persistAsync()
         }
 
-        override fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String) {
-            sound.playImpact(intensity, material, food.id, food.st, surface)
+        override fun onChargeTick(stepIndex: Int) {
+            sound.playChargeTick(stepIndex)
+        }
+
+        override fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String, modelKey: String) {
+            sound.playImpact(intensity, material, food.id, food.st, surface, modelKey)
         }
 
         override fun onSkyHigh() {
@@ -143,11 +149,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     })
 
+    private fun syncAudioSettings(save: GameSaveState) {
+        sound.muted = save.muted
+        sound.volMaster = save.opts.volMaster
+        sound.volFoodSfx = save.opts.volFoodSfx
+        sound.volModelSfx = save.opts.volModelSfx
+        sound.volChargeSfx = save.opts.volChargeSfx
+        sound.volUiSfx = save.opts.volUiSfx
+
+        musicPlayer.muted = save.muted
+        musicPlayer.volMaster = save.opts.volMaster
+        musicPlayer.volMusic = save.opts.volMusic
+    }
+
+    private fun syncLevelMusic(mode: GameMode, lvl: LevelDef) {
+        val shouldPlay = mode == GameMode.PLAYING || mode == GameMode.WON
+        musicPlayer.setTrack(lvl.bgTheme, lvl.name.hashCode(), shouldPlay)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        musicPlayer.stop()
+    }
+
     init {
         physics.resetFoodToPan(SkinsCatalog.foodById("bacon"))
         viewModelScope.launch {
             val loaded = repo.load()
-            sound.muted = loaded.muted
+            syncAudioSettings(loaded)
             _uiState.update { st ->
                 st.copy(
                     save = loaded,
@@ -180,6 +209,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val lvl = LevelsCatalog.LEVELS[safeIdx]
         physics.clearEffects()
         physics.resetFoodToPan(SkinsCatalog.foodById(_uiState.value.save.equippedFood))
+        syncLevelMusic(GameMode.PLAYING, lvl)
         drawTick.longValue++
         _uiState.update {
             it.copy(
@@ -198,6 +228,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val lvl = LevelsCatalog.getDailyLevel()
         physics.clearEffects()
         physics.resetFoodToPan(SkinsCatalog.foodById(_uiState.value.save.equippedFood))
+        syncLevelMusic(GameMode.PLAYING, lvl)
         drawTick.longValue++
         _uiState.update {
             it.copy(
@@ -213,6 +244,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun enterCreatorMode() {
         physics.cancelCharge()
+        musicPlayer.setTrack("diner", 0, false)
         _uiState.update { st ->
             st.copy(
                 mode = GameMode.CREATOR,
@@ -228,6 +260,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val customLvl = LevelsCatalog.buildCustomLevel(st.creatorShapes, st.creatorEnv, st.creatorMat)
         physics.clearEffects()
         physics.resetFoodToPan(SkinsCatalog.foodById(st.save.equippedFood))
+        syncLevelMusic(GameMode.PLAYING, customLvl)
         _uiState.update {
             it.copy(
                 mode = GameMode.PLAYING,
@@ -242,6 +275,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun returnToMainMenu() {
         physics.cancelCharge()
+        musicPlayer.setTrack("diner", 0, false)
         _uiState.update {
             it.copy(
                 mode = GameMode.MENU,
@@ -257,10 +291,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun onPlayPointerDown() {
-        if (_uiState.value.mode == GameMode.PLAYING && _uiState.value.activeModal == ActiveModal.NONE) {
-            physics.startCharge()
+    fun onPlayPointerDown(wx: Float, wy: Float) {
+        val st = _uiState.value
+        if (st.mode != GameMode.PLAYING || st.activeModal != ActiveModal.NONE) return
+
+        // 1. Check interactive tap on the level's model (only while food rests on pan so aiming isn't disrupted mid-air)
+        if (physics.foodState == FoodState.ON_PAN && physics.hitTestModel(st.activeLevel, wx, wy)) {
+            val surf = LevelsCatalog.resolveSurfaceSound(st.activeLevel)
+            val mKey = LevelsCatalog.resolveModelKey(st.activeLevel)
+            sound.playModelInteraction(surf, mKey, physics.modelToggled)
+            if (mKey == "pause_btn") {
+                musicPlayer.setTrack(st.activeLevel.bgTheme, st.activeLevel.name.hashCode(), physics.modelToggled)
+            }
+            return
         }
+
+        // 2. Default: start charging the frying pan throw
+        physics.startCharge()
     }
 
     fun onPlayPointerUp() {
@@ -368,10 +415,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         checkAchievements()
         persistAsync()
 
+        val beatFinalLevel = st.playSource == PlaySource.CAMPAIGN && st.currentLevelIdx == LevelsCatalog.LEVELS.lastIndex
         viewModelScope.launch {
-            delay(320)
+            delay(360)
             if (_uiState.value.mode == GameMode.WON) {
-                _uiState.update { it.copy(activeModal = ActiveModal.WIN) }
+                _uiState.update {
+                    it.copy(activeModal = if (beatFinalLevel) ActiveModal.CREDITS else ActiveModal.WIN)
+                }
             }
         }
     }
@@ -562,14 +612,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleMute() {
         val next = !_uiState.value.save.muted
-        sound.muted = next
-        _uiState.update { it.copy(save = it.save.copy(muted = next)) }
+        val updatedSave = _uiState.value.save.copy(muted = next)
+        syncAudioSettings(updatedSave)
+        _uiState.update { it.copy(save = updatedSave) }
         persistAsync()
     }
 
     fun updateOptions(transform: (GameOptions) -> GameOptions) {
-        _uiState.update { it.copy(save = it.save.copy(opts = transform(it.save.opts))) }
+        val updatedSave = _uiState.value.save.copy(opts = transform(_uiState.value.save.opts))
+        syncAudioSettings(updatedSave)
+        _uiState.update { it.copy(save = updatedSave) }
         persistAsync()
+    }
+
+    fun previewFoodSound() {
+        val f = SkinsCatalog.foodById(_uiState.value.save.equippedFood)
+        sound.playImpact(0.75f, "normal", f.id, f.st, "food_soft", f.id)
+    }
+
+    fun previewModelSound() {
+        val lvl = _uiState.value.activeLevel
+        sound.playModelInteraction(LevelsCatalog.resolveSurfaceSound(lvl), LevelsCatalog.resolveModelKey(lvl), true)
+    }
+
+    fun previewChargeTick() {
+        sound.playChargeTick(4)
+    }
+
+    fun previewUiSound() {
+        sound.playTick()
     }
 
     fun deleteAllUserData() {
@@ -577,9 +648,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.IO) {
                 repo.clearAll()
             }
-            sound.muted = false
-            physics.clearEffects()
             val fresh = GameSaveState()
+            syncAudioSettings(fresh)
+            musicPlayer.setTrack("diner", 0, false)
+            physics.clearEffects()
             physics.resetFoodToPan(SkinsCatalog.foodById(fresh.equippedFood))
             val tid = toastIdCounter++
             val confirmToast = ToastItem(tid, false, "All App Data Deleted", "Fresh start ready")

@@ -529,9 +529,11 @@ object ModelColliders {
             "ferris_wheel" -> listOf(
                 ovalPoly(0f, 0f, w * 0.48f, w * 0.48f, 10)
             )
-            else -> listOf(
-                boxPoly(l, t, w, h)
-            )
+            else -> when {
+                AnimalModels.isAnimal(model) -> AnimalModels.buildLocalPolys(model, w, h)
+                ExtraModels.isExtra(model) -> ExtraModels.buildLocalPolys(model, w, h)
+                else -> listOf(boxPoly(l, t, w, h))
+            }
         }
     }
 }

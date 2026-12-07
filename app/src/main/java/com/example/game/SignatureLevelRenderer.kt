@@ -20,11 +20,13 @@ import kotlin.math.sin
 fun DrawScope.drawLevelVisual(
     level: LevelDef,
     t: Float,
-    creatorPhoto: ImageBitmap? = null
+    creatorPhoto: ImageBitmap? = null,
+    interactBoost: Float = 0f,
+    modelToggled: Boolean = false
 ) {
     when (val v = level.visual) {
         is LevelVisual.Signature -> drawSignatureLevel(v.index, t)
-        is LevelVisual.Handcrafted -> drawHandcraftedLevel(v, t)
+        is LevelVisual.Handcrafted -> drawHandcraftedLevel(v, t, interactBoost, modelToggled)
         is LevelVisual.Custom -> {
             if (creatorPhoto != null) {
                 drawImage(
@@ -46,7 +48,12 @@ fun DrawScope.drawLevelVisual(
     }
 }
 
-private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float) {
+private fun DrawScope.drawHandcraftedLevel(
+    v: LevelVisual.Handcrafted,
+    t: Float,
+    interactBoost: Float = 0f,
+    modelToggled: Boolean = false
+) {
     // 1. Thermal updraft column (tied to steam/heat/volcano models)
     v.updraft?.let { upd ->
         drawRect(Color(0x1438BDF8), Offset(upd.x, 180f), Size(upd.w, FLOOR_Y - 180f))
@@ -71,13 +78,7 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
     // 3. Main Target Model + Motion (100% aligned with ModelColliders transforms — zero random objects!)
     when (v.motion) {
         "static" -> {
-            if (v.model == "default" && v.bh != null) {
-                val isRepulsor = v.bh.strength < 0f
-                drawRoundRect(if (isRepulsor) Color(0xFF0369A1) else Color(0xFF4C1D95), Offset(v.cx - v.w / 2f, v.topY), Size(v.w, v.h), CornerRadius(6f, 6f))
-                drawRect(Color(0xFFFACC15), Offset(v.cx - v.w / 2f + 4f, v.topY), Size(v.w - 8f, 4f))
-            } else {
-                drawDetailedModel(v.model, v.cx, v.topY, v.w, v.h, t)
-            }
+            drawDetailedModel(v.model, v.cx, v.topY, v.w, v.h, t, interactBoost, modelToggled)
         }
         "tilt" -> {
             val cy = v.topY + v.h / 2f
@@ -85,7 +86,7 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
                 translate(v.cx, cy)
                 rotate(v.tiltAngle * 180f / PI.toFloat(), Offset.Zero)
             }) {
-                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t)
+                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t, interactBoost, modelToggled)
             }
         }
         "slide" -> {
@@ -93,12 +94,12 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
             if (v.topY + v.h < FLOOR_Y - 10f) {
                 drawLine(Color(0x6694A3B8), Offset(v.cx - v.amp - 16f, v.topY + v.h / 2f), Offset(v.cx + v.amp + 16f, v.topY + v.h / 2f), 3f)
             }
-            drawDetailedModel(v.model, sx, v.topY, v.w, v.h, t)
+            drawDetailedModel(v.model, sx, v.topY, v.w, v.h, t, interactBoost, modelToggled)
         }
         "elev" -> {
             val cy = v.topY + v.h / 2f + sin(t * v.spd) * v.amp
             drawLine(Color(0x6694A3B8), Offset(v.cx, (v.topY - v.amp).coerceAtLeast(180f)), Offset(v.cx, FLOOR_Y), 2.5f)
-            drawDetailedModel(v.model, v.cx, cy - v.h / 2f, v.w, v.h, t)
+            drawDetailedModel(v.model, v.cx, cy - v.h / 2f, v.w, v.h, t, interactBoost, modelToggled)
         }
         "seesaw" -> {
             val py = v.topY + v.h / 2f
@@ -108,7 +109,7 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
                 translate(v.cx, py)
                 rotate(sin(t * v.spd) * v.amp * 180f / PI.toFloat(), Offset.Zero)
             }) {
-                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t)
+                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t, interactBoost, modelToggled)
             }
         }
         "spin" -> {
@@ -119,9 +120,9 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
                 translate(v.cx, py)
                 rotate(t * rSpd * 180f / PI.toFloat(), Offset.Zero)
             }) {
-                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w * 2f, v.h, t)
+                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w * 2f, v.h, t, interactBoost, modelToggled)
                 rotate(90f, Offset.Zero) {
-                    drawDetailedModel(v.model, 0f, -v.h / 2f, v.w * 2f, v.h, t)
+                    drawDetailedModel(v.model, 0f, -v.h / 2f, v.w * 2f, v.h, t, interactBoost, modelToggled)
                 }
                 drawCircle(Color(0xFFFACC15), 8f, Offset.Zero)
             }
@@ -138,7 +139,7 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
                 translate(px, py)
                 rotate((-a * 0.42f + v.tiltAngle) * 180f / PI.toFloat(), Offset.Zero)
             }) {
-                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t)
+                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t, interactBoost, modelToggled)
             }
         }
         "orbit" -> {
@@ -150,12 +151,7 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
                 val a = t * v.spd + i * (PI.toFloat() * 2f / 3f)
                 val px = v.cx + cos(a) * rad
                 val py2 = py + sin(a) * rad
-                if (v.model == "default") {
-                    drawRoundRect(Color(0xFF38BDF8), Offset(px - v.w / 2f, py2 - v.h / 2f), Size(v.w, v.h), CornerRadius(4f, 4f))
-                    drawRect(Color(0xFF1E3A8A), Offset(px - 6f, py2 - v.h / 2f), Size(12f, v.h))
-                } else {
-                    drawDetailedModel(v.model, px, py2 - v.h / 2f, v.w, v.h, t)
-                }
+                drawDetailedModel(v.model, px, py2 - v.h / 2f, v.w, v.h, t, interactBoost, modelToggled)
             }
         }
     }

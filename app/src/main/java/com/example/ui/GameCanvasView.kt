@@ -33,6 +33,7 @@ import com.example.game.PAN_PIVOT_Y
 import com.example.game.PhysicsEngine
 import com.example.game.WORLD_H
 import com.example.game.WORLD_W
+import com.example.game.drawCanvasLabel
 import com.example.game.drawFoodNodes
 import com.example.game.drawLevelBackground
 import com.example.game.drawLevelVisual
@@ -59,7 +60,7 @@ fun GameCanvasView(
     uiState: GameUiState,
     physics: PhysicsEngine,
     drawTick: State<Long>,
-    onPlayDown: () -> Unit,
+    onPlayDown: (Float, Float) -> Unit,
     onPlayUp: () -> Unit,
     onPlayCancel: () -> Unit,
     onCreatorDown: (Float, Float) -> Unit,
@@ -101,7 +102,9 @@ fun GameCanvasView(
                             change.consume()
                         }
                     } else if (st.mode == GameMode.PLAYING) {
-                        onPlayDown()
+                        val wx = (down.position.x - curOffX) / curScale
+                        val wy = (down.position.y - curOffY) / curScale
+                        onPlayDown(wx, wy)
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id }
@@ -240,7 +243,13 @@ fun GameCanvasView(
                 drawPanGraphic(panSkin, PAN_PIVOT_X, PAN_PIVOT_Y, -0.07f, 1f, false, 0f)
             } else {
                 // Draw level art
-                drawLevelVisual(uiState.activeLevel, physics.simTime, uiState.creatorPhoto)
+                drawLevelVisual(
+                    level = uiState.activeLevel,
+                    t = physics.simTime,
+                    creatorPhoto = uiState.creatorPhoto,
+                    interactBoost = physics.interactBoost,
+                    modelToggled = physics.modelToggled
+                )
 
                 // Fading splat marks
                 for (sm in physics.splatMarks) {
@@ -323,6 +332,25 @@ fun GameCanvasView(
                             size = Size(c.size, c.size * 0.65f)
                         )
                     }
+                }
+
+                // Interactive / Easter Egg Floating Pop Labels
+                for (fp in physics.floatingPops) {
+                    val alpha = (fp.life / fp.maxLife).coerceIn(0f, 1f)
+                    drawCanvasLabel(
+                        text = fp.text,
+                        x = fp.x - fp.text.length * 4f,
+                        y = fp.y,
+                        color = Color.Black.copy(alpha = alpha * 0.45f),
+                        textSizePx = 15f
+                    )
+                    drawCanvasLabel(
+                        text = fp.text,
+                        x = fp.x - fp.text.length * 4f - 1f,
+                        y = fp.y - 1f,
+                        color = fp.color.copy(alpha = alpha),
+                        textSizePx = 15f
+                    )
                 }
             }
         }

@@ -57,9 +57,20 @@ class SplatMark(val x: Float, val y: Float, val r: Float, val color: Color, var 
 
 class TrailDot(val x: Float, val y: Float, var life: Float, val color: Color)
 
+class FloatingPop(
+    var x: Float,
+    var y: Float,
+    var vy: Float,
+    val text: String,
+    val color: Color,
+    var life: Float,
+    val maxLife: Float
+)
+
 interface PhysicsCallbacks {
     fun onFlip(power: Float)
-    fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String)
+    fun onChargeTick(stepIndex: Int)
+    fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String, modelKey: String)
     fun onSkyHigh()
     fun onLevelWin()
     fun onAddAirTime(dt: Float)
@@ -97,11 +108,16 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
     val splashParticles: ArrayList<SplashParticle> = ArrayList(64)
     val splatMarks: ArrayList<SplatMark> = ArrayList(32)
     val flightTrail: ArrayList<TrailDot> = ArrayList(28)
+    val floatingPops: ArrayList<FloatingPop> = ArrayList(16)
 
     private val colliderCache: ArrayList<ActiveColliderCache> = ArrayList(12)
     private var subAccumulator: Float = 0f
     private var trailEmitTimer: Float = 0f
     private var windEmitTimer: Float = 0f
+    private var lastChargeStep: Int = -1
+
+    var interactBoost: Float = 0f
+    var modelToggled: Boolean = false
 
     var panAngle: Float = -0.07f
     var panFlickTimer: Float = 0f
@@ -121,6 +137,10 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         splashParticles.clear()
         splatMarks.clear()
         flightTrail.clear()
+        floatingPops.clear()
+        interactBoost = 0f
+        modelToggled = false
+        lastChargeStep = -1
         shakeTimer = 0f
         simTime = 0f
         subAccumulator = 0f
@@ -139,6 +159,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         settleTimer = 0f
         isCharging = false
         chargePower = 0f
+        lastChargeStep = -1
         panAngle = -0.07f
         panFlickTimer = 0f
         subAccumulator = 0f
@@ -148,17 +169,20 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         if (foodState != FoodState.ON_PAN) return
         isCharging = true
         chargePower = 0f
+        lastChargeStep = -1
     }
 
     fun releaseCharge(opts: GameOptions): Boolean {
         if (!isCharging || foodState != FoodState.ON_PAN) {
             isCharging = false
             chargePower = 0f
+            lastChargeStep = -1
             return false
         }
         val p = max(0.08f, chargePower)
         isCharging = false
         chargePower = 0f
+        lastChargeStep = -1
         launchFood(p, opts)
         return true
     }
@@ -166,6 +190,80 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
     fun cancelCharge() {
         isCharging = false
         chargePower = 0f
+        lastChargeStep = -1
+    }
+
+    fun hitTestModel(lvl: LevelDef, wx: Float, wy: Float): Boolean {
+        // Keep frying pan area dedicated to charging/flipping
+        if (wx < 155f && wy > 440f) return false
+        updateColliderCache(lvl, simTime, simTime)
+
+        var hit = false
+        for (i in 0 until lvl.colliders.size) {
+            val c = colliderCache[i]
+            if (c.count <= 0) continue
+            var minX = Float.POSITIVE_INFINITY
+            var maxX = Float.NEGATIVE_INFINITY
+            var minY = Float.POSITIVE_INFINITY
+            var maxY = Float.NEGATIVE_INFINITY
+            for (j in 0 until c.count) {
+                val px = c.xs[j]
+                val py = c.ys[j]
+                if (px < minX) minX = px
+                if (px > maxX) maxX = px
+                if (py < minY) minY = py
+                if (py > maxY) maxY = py
+            }
+            if (wx in (minX - 16f)..(maxX + 16f) && wy in (minY - 16f)..(maxY + 16f)) {
+                hit = true
+                break
+            }
+        }
+        if (!hit && lvl.visual is LevelVisual.Handcrafted) {
+            val v = lvl.visual
+            if (wx in (v.cx - v.w / 2f - 14f)..(v.cx + v.w / 2f + 14f) && wy in (v.topY - 14f)..(v.topY + v.h + 14f)) {
+                hit = true
+            }
+        }
+        if (!hit) return false
+
+        interactBoost = 1.0f
+        val modelKey = LevelsCatalog.resolveModelKey(lvl)
+        if (modelKey == "pause_btn") {
+            modelToggled = !modelToggled
+        }
+        val label = LevelsCatalog.resolveInteractionLabel(lvl, modelToggled)
+        val popCol = when {
+            modelKey == "pause_btn" && modelToggled -> Color(0xFF10B981)
+            modelKey == "pause_btn" -> Color(0xFFF59E0B)
+            AnimalModels.isAnimal(modelKey) -> Color(0xFFEC4899)
+            else -> Color(0xFF38BDF8)
+        }
+        floatingPops.add(FloatingPop(wx.coerceIn(70f, WORLD_W - 70f), wy - 14f, -0.8f, label, popCol, 1.0f, 1.0f))
+        if (floatingPops.size > 12) floatingPops.removeAt(0)
+        spawnInteractSparkles(wx, wy, popCol, Color(0xFFFDE047))
+        return true
+    }
+
+    private fun spawnInteractSparkles(x: Float, y: Float, c1: Color, c2: Color) {
+        for (i in 0 until 8) {
+            if (splashParticles.size >= 60) splashParticles.removeAt(0)
+            val a = (i / 8f) * PI.toFloat() * 2f + Random.nextFloat() * 0.4f
+            val spd = 1.4f + Random.nextFloat() * 2.4f
+            splashParticles.add(
+                SplashParticle(
+                    x = x,
+                    y = y,
+                    vx = cos(a) * spd,
+                    vy = sin(a) * spd - 0.8f,
+                    r = 2.4f + Random.nextFloat() * 2.2f,
+                    color = if (i % 2 == 0) c1 else c2,
+                    shape = "star",
+                    life = 0.45f + Random.nextFloat() * 0.25f,
+                    maxLife = 0.7f
+                )
+            )
+        }
     }
 
     private fun launchFood(power: Float, opts: GameOptions) {
@@ -352,7 +450,8 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         if (vn < -BOUNCE_THRESH_SUB * 1.15f && plopCooldown <= 0f) {
             val imp = min(1f, abs(vn * SUBSTEPS) / 8.5f)
             val surface = col.surfaceSound ?: LevelsCatalog.resolveSurfaceSound(lvl)
-            callbacks.onImpact(imp, lvl.material, fdef, surface)
+            val modelKey = LevelsCatalog.resolveModelKey(lvl)
+            callbacks.onImpact(imp, lvl.material, fdef, surface, modelKey)
             spawnFoodSplash(node.x - nx * NODE_RADIUS, node.y - ny * NODE_RADIUS, nx, ny, imp, fdef, opts)
             if (opts.shake && imp > 0.32f) {
                 shakeTimer = 0.12f
@@ -435,6 +534,11 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
             if (isCharging) {
                 chargePower = min(1f, chargePower + (subDt * opts.chargeSpeed) / CHARGE_DURATION)
                 panAngle = -0.07f + chargePower * 0.34f
+                val stepIdx = (chargePower * 8f).toInt().coerceIn(0, 7)
+                if (stepIdx > lastChargeStep) {
+                    lastChargeStep = stepIdx
+                    callbacks.onChargeTick(stepIdx)
+                }
             } else {
                 panAngle += (-0.07f - panAngle) * (0.22f / SUBSTEPS)
             }
@@ -568,7 +672,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
                 }
             }
             if (plopCooldown <= 0f) {
-                callbacks.onImpact(0.45f, "normal", fdef, "floor")
+                callbacks.onImpact(0.45f, "normal", fdef, "floor", "floor")
                 val mid = if (nodes.size > 2) nodes[2] else nodes[0]
                 spawnFoodSplash(mid.x, min(FLOOR_Y - 4f, mid.y), 0f, -1f, 0.55f, fdef, opts)
                 plopCooldown = 0.2f
@@ -604,6 +708,14 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
         if (plopCooldown > 0f) plopCooldown -= effDt
         if (shakeTimer > 0f) shakeTimer = max(0f, shakeTimer - dt)
+        if (interactBoost > 0f) interactBoost = max(0f, interactBoost - dt * 2.2f)
+
+        for (i in floatingPops.size - 1 downTo 0) {
+            val fp = floatingPops[i]
+            fp.y += fp.vy * frameScale
+            fp.life -= dt
+            if (fp.life <= 0f) floatingPops.removeAt(i)
+        }
 
         for (i in confetti.size - 1 downTo 0) {
             val c = confetti[i]

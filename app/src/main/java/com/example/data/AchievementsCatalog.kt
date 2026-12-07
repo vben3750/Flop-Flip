@@ -41,7 +41,9 @@ object AchievementsCatalog {
         AchievementDef("a_wheel10", false, "", "High Roller", "Spin 10 Drop Box Wheels", "none", "", "VIP Badge") { s -> AchievementProgress(min(s.wheelSpins, 10), 10) },
         AchievementDef("a_lvl120", false, "", "Void Walker", "Clear 120 campaign levels", "pan", "cosmic_void", "Cosmic Void Pan") { s -> AchievementProgress(min(s.completedCount, 120), 120) },
         AchievementDef("a_lvl150", false, "", "Diamond Grill", "Clear 150 campaign levels", "food", "diamond_steak", "Diamond Steak") { s -> AchievementProgress(min(s.completedCount, 150), 150) },
-        AchievementDef("a_lvl200", false, "", "Grandmaster 200", "Clear all 200 campaign levels", "food", "golden_bacon", "24K Golden Bacon") { s -> AchievementProgress(min(s.completedCount, 200), 200) },
+        AchievementDef("a_lvl200", false, "", "Grandmaster 200", "Clear 200 campaign levels", "food", "golden_bacon", "24K Golden Bacon") { s -> AchievementProgress(min(s.completedCount, 200), 200) },
+        AchievementDef("a_animals", false, "", "Animal Whisperer", "Clear 5 Animal levels", "none", "", "Safari Badge") { s -> AchievementProgress(min(countCat(s, "Animals"), 5), 5) },
+        AchievementDef("a_lvl300", false, "", "Infinity Legend 300", "Clear all 300 unique levels", "none", "", "Infinity Crown Badge") { s -> AchievementProgress(min(s.completedCount, 300), 300) },
         AchievementDef("a_col20", false, "", "Trophy Collector", "Unlock 20 achievements", "pan", "diamond", "Royal Diamond") { s ->
             AchievementProgress(min(s.unlockedAchievements.count { it != "a_col20" && it != "a_col35" }, 20), 20)
         },
