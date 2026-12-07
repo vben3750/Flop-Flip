@@ -59,7 +59,7 @@ class TrailDot(val x: Float, val y: Float, var life: Float, val color: Color)
 
 interface PhysicsCallbacks {
     fun onFlip(power: Float)
-    fun onImpact(intensity: Float, material: String)
+    fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String)
     fun onSkyHigh()
     fun onLevelWin()
     fun onAddAirTime(dt: Float)
@@ -351,7 +351,8 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
         if (vn < -BOUNCE_THRESH_SUB * 1.15f && plopCooldown <= 0f) {
             val imp = min(1f, abs(vn * SUBSTEPS) / 8.5f)
-            callbacks.onImpact(imp, lvl.material)
+            val surface = col.surfaceSound ?: LevelsCatalog.resolveSurfaceSound(lvl)
+            callbacks.onImpact(imp, lvl.material, fdef, surface)
             spawnFoodSplash(node.x - nx * NODE_RADIUS, node.y - ny * NODE_RADIUS, nx, ny, imp, fdef, opts)
             if (opts.shake && imp > 0.32f) {
                 shakeTimer = 0.12f
@@ -567,7 +568,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
                 }
             }
             if (plopCooldown <= 0f) {
-                callbacks.onImpact(0.45f, "normal")
+                callbacks.onImpact(0.45f, "normal", fdef, "floor")
                 val mid = if (nodes.size > 2) nodes[2] else nodes[0]
                 spawnFoodSplash(mid.x, min(FLOOR_Y - 4f, mid.y), 0f, -1f, 0.55f, fdef, opts)
                 plopCooldown = 0.2f

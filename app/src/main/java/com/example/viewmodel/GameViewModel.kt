@@ -14,6 +14,7 @@ import com.example.data.AchievementDef
 import com.example.data.AchievementsCatalog
 import com.example.data.CreatorShape
 import com.example.data.CreatorTool
+import com.example.data.FoodSkin
 import com.example.data.FoodState
 import com.example.data.GameMode
 import com.example.data.GameOptions
@@ -100,7 +101,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     val physics = PhysicsEngine(object : PhysicsCallbacks {
         override fun onFlip(power: Float) {
-            sound.playFlip(power)
+            val fdef = SkinsCatalog.foodById(_uiState.value.save.equippedFood)
+            sound.playFlip(power, fdef.id, fdef.st)
             _uiState.update { st ->
                 val updatedSave = st.save.copy(totalFlips = st.save.totalFlips + 1)
                 st.copy(levelFlips = st.levelFlips + 1, save = updatedSave)
@@ -109,8 +111,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             persistAsync()
         }
 
-        override fun onImpact(intensity: Float, material: String) {
-            sound.playImpact(intensity, material)
+        override fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String) {
+            sound.playImpact(intensity, material, food.id, food.st, surface)
         }
 
         override fun onSkyHigh() {

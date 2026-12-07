@@ -1020,7 +1020,9 @@
       // 1. WEB AUDIO SYNTHESIZER (Zero External Assets)
       // =========================================================================
       const SoundFX = (() => {
-        let ctx = null, muted = false;
+        let ctx = null, muted = false, noiseBuffer = null;
+        const PIANO_NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+
         function init() {
           try {
             if (!ctx) {
@@ -1028,60 +1030,369 @@
               if (AC) ctx = new AC();
             }
             if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+            if (ctx && !noiseBuffer) {
+              const len = Math.floor(ctx.sampleRate * 0.45);
+              noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+              const ch = noiseBuffer.getChannelData(0);
+              for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+            }
           } catch {}
         }
         function setMuted(v) { muted = !!v; }
 
-        function playFlip(power) {
+        function tone(now, delaySec, durSec, startF, endF, vol, type = 'sine') {
+          const t0 = now + delaySec;
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = type;
+          const f0 = Math.max(20, startF), f1 = Math.max(20, endF);
+          osc.frequency.setValueAtTime(f0, t0);
+          if (Math.abs(f1 - f0) > 1) osc.frequency.exponentialRampToValueAtTime(f1, t0 + durSec);
+          gain.gain.setValueAtTime(0.0008, t0);
+          gain.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + Math.min(0.01, durSec * 0.2));
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durSec);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t0); osc.stop(t0 + durSec + 0.015);
+        }
+
+        function vibrato(now, delaySec, durSec, startF, endF, vibHz, vibDepth, vol) {
+          const t0 = now + delaySec;
+          const osc = ctx.createOscillator(), lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain(), gain = ctx.createGain();
+          osc.type = 'sine'; lfo.type = 'sine';
+          const f0 = Math.max(20, startF), f1 = Math.max(20, endF);
+          osc.frequency.setValueAtTime(f0, t0);
+          if (Math.abs(f1 - f0) > 1) osc.frequency.exponentialRampToValueAtTime(f1, t0 + durSec);
+          lfo.frequency.setValueAtTime(vibHz, t0);
+          lfoGain.gain.setValueAtTime(f0 * vibDepth, t0);
+          lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+          gain.gain.setValueAtTime(0.0008, t0);
+          gain.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durSec);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t0); lfo.start(t0);
+          osc.stop(t0 + durSec + 0.015); lfo.stop(t0 + durSec + 0.015);
+        }
+
+        function noise(now, delaySec, durSec, vol, filterType = 'highpass', freq = 2600, q = 1.0) {
+          if (!noiseBuffer) return;
+          const t0 = now + delaySec;
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuffer;
+          const filt = ctx.createBiquadFilter();
+          filt.type = filterType;
+          filt.frequency.setValueAtTime(freq, t0);
+          filt.Q.setValueAtTime(q, t0);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0008, t0);
+          gain.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durSec);
+          src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+          src.start(t0); src.stop(t0 + durSec + 0.015);
+        }
+
+        function classifyFood(fdef) {
+          const id = (fdef && fdef.id) || 'bacon';
+          const st = (fdef && fdef.st) || 'grease';
+          if (id === 'bacon' || id === 'steak') return 'sizzle';
+          if (id === 'golden_bacon') return 'golden';
+          if (id === 'diamond_steak') return 'crystal';
+          if (id === 'galaxy_egg') return 'cosmic';
+          if (id === 'rainbow_toast') return 'prism';
+          if (['fried_egg', 'cheese_pull', 'grilled_cheese', 'smore', 'bao_bun', 'dumpling'].includes(id)) return 'gooey';
+          if (['taco', 'croissant', 'seaweed', 'churro', 'drumstick', 'pretzel', 'macaron', 'bagel', 'french_fry', 'shrimp_tempura', 'cookie'].includes(id)) return 'crispy';
+          if (id === 'banana') return 'slippery';
+          if (id === 'licorice') return 'rubbery';
+          if (['watermelon', 'avocado', 'fruit_roll'].includes(id)) return 'juicy';
+          if (['pancake_stack', 'waffle', 'crepe', 'grilled_eel', 'pie_slice'].includes(id)) return 'syrup';
+          if (['pizza_slice', 'lasagna', 'ribbon_pasta', 'burger_patty', 'ravioli', 'hot_dog', 'burrito', 'jam_toast', 'corn_dog'].includes(id)) return 'saucy';
+          if (['donut', 'cinnamon_roll', 'cupcake', 'waffle_cone', 'brownie', 'onigiri', 'sushi_nigiri', 'cheese_wedge'].includes(id)) return 'soft';
+          if (st === 'grease') return 'sizzle';
+          if (st === 'yolk') return 'gooey';
+          if (st === 'syrup') return 'syrup';
+          if (st === 'sauce') return 'saucy';
+          if (st === 'crumb') return 'crispy';
+          if (st === 'juice') return 'juicy';
+          if (st === 'sparkle') return 'prism';
+          return 'soft';
+        }
+
+        function playFlip(power, fdef) {
           if (muted) return;
           init(); if (!ctx) return;
           try {
-            const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'sine';
-            const f = 170 + power * 165;
-            osc.frequency.setValueAtTime(f, now);
-            osc.frequency.exponentialRampToValueAtTime(f * 2.1, now + 0.13);
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(0.09, now + 0.025);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now); osc.stop(now + 0.17);
+            const now = ctx.currentTime;
+            const pwr = Math.max(0, Math.min(1, power || 0.5));
+            const f = 165 + pwr * 165;
+            const profile = classifyFood(fdef);
+            if (profile === 'sizzle') {
+              tone(now, 0, 0.16, f * 0.95, f * 2.0, 0.08, 'sine');
+              noise(now, 0, 0.15, 0.055 + pwr * 0.03, 'highpass', 3200, 0.8);
+            } else if (profile === 'gooey') {
+              tone(now, 0, 0.17, f * 0.8, f * 1.85, 0.085, 'sine');
+              tone(now, 0.02, 0.09, 260, 520, 0.04, 'sine');
+            } else if (profile === 'saucy') {
+              tone(now, 0, 0.15, f * 0.9, f * 1.9, 0.08, 'triangle');
+              noise(now, 0.01, 0.08, 0.04, 'bandpass', 900, 1.4);
+            } else if (profile === 'syrup') {
+              tone(now, 0, 0.18, f * 0.78, f * 1.75, 0.085, 'sine');
+              tone(now, 0, 0.07, 150, 420, 0.04, 'sine');
+            } else if (profile === 'crispy') {
+              tone(now, 0, 0.14, f * 1.15, f * 2.3, 0.07, 'triangle');
+              noise(now, 0, 0.07, 0.05, 'highpass', 2400, 0.9);
+            } else if (profile === 'slippery') {
+              tone(now, 0, 0.18, f * 1.1, f * 2.85, 0.085, 'sine');
+            } else if (profile === 'rubbery') {
+              vibrato(now, 0, 0.18, f * 0.95, f * 2.2, 24, 0.12, 0.085);
+            } else if (profile === 'juicy') {
+              tone(now, 0, 0.16, f, f * 2.1, 0.08, 'sine');
+              noise(now, 0.01, 0.08, 0.038, 'bandpass', 1200, 1.2);
+            } else if (profile === 'crystal' || profile === 'cosmic' || profile === 'golden' || profile === 'prism') {
+              tone(now, 0, 0.16, f * 1.1, f * 2.25, 0.07, 'sine');
+              tone(now, 0.02, 0.14, 1120 + pwr * 280, 1560 + pwr * 320, 0.04, 'sine');
+            } else {
+              tone(now, 0, 0.16, f, f * 2.1, 0.085, 'sine');
+              noise(now, 0, 0.08, 0.025, 'lowpass', 700, 0.7);
+            }
           } catch {}
         }
 
-        function playImpact(intensity = 0.5, material = 'normal') {
+        function playImpact(intensity = 0.5, material = 'normal', fdef = null, surface = '') {
           if (muted) return;
           init(); if (!ctx) return;
           try {
-            const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
-            const vol = Math.min(0.11, Math.max(0.02, intensity * 0.08));
-            if (material === 'glass' || material === 'ice') {
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(1460 + intensity * 380, now);
-              osc.frequency.exponentialRampToValueAtTime(1100, now + 0.09);
-              gain.gain.setValueAtTime(vol * 0.72, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-            } else if (material === 'bouncy') {
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(210, now);
-              osc.frequency.exponentialRampToValueAtTime(540, now + 0.12);
-              gain.gain.setValueAtTime(vol * 0.9, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-            } else if (material === 'metal') {
-              osc.type = 'triangle';
-              osc.frequency.setValueAtTime(520 + intensity * 180, now);
-              osc.frequency.exponentialRampToValueAtTime(270, now + 0.1);
-              gain.gain.setValueAtTime(vol * 0.85, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-            } else {
-              osc.type = 'triangle';
-              osc.frequency.setValueAtTime(135 + intensity * 45, now);
-              osc.frequency.exponentialRampToValueAtTime(48, now + 0.085);
-              gain.gain.setValueAtTime(vol, now);
-              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+            const now = ctx.currentTime;
+            const imp = Math.max(0.12, Math.min(1, intensity || 0.5));
+            const vol = Math.min(0.12, Math.max(0.028, imp * 0.095));
+            const foodProfile = classifyFood(fdef);
+            const surf = surface || material || 'normal';
+
+            // Layer 1: Food-specific impact sound
+            switch (foodProfile) {
+              case 'sizzle':
+                tone(now, 0, 0.075, 165 + imp * 55, 62, vol * 0.72, 'triangle');
+                noise(now, 0.004, 0.16, vol * (0.65 + imp * 0.3), 'highpass', 3400, 0.8);
+                break;
+              case 'gooey':
+                tone(now, 0, 0.07, 230 + imp * 60, 95, vol * 0.70, 'sine');
+                tone(now, 0.032, 0.08, 125, 340 + imp * 110, vol * 0.52, 'sine');
+                noise(now, 0.01, 0.06, vol * 0.35, 'bandpass', 780, 1.5);
+                break;
+              case 'saucy':
+                tone(now, 0, 0.08, 185 + imp * 45, 68, vol * 0.68, 'triangle');
+                tone(now, 0.022, 0.055, 290, 480, vol * 0.34, 'sine');
+                noise(now, 0.005, 0.09, vol * 0.45, 'bandpass', 1050, 1.2);
+                break;
+              case 'syrup':
+                tone(now, 0, 0.095, 145 + imp * 35, 56, vol * 0.75, 'sine');
+                tone(now, 0.045, 0.055, 190, 430, vol * 0.38, 'sine');
+                break;
+              case 'crispy':
+                noise(now, 0, 0.032, vol * 0.82, 'bandpass', 2600, 1.1);
+                noise(now, 0.022, 0.028, vol * 0.66, 'highpass', 3100, 0.9);
+                noise(now, 0.044, 0.034, vol * 0.52, 'bandpass', 2200, 1.2);
+                tone(now, 0, 0.045, 420 + imp * 140, 145, vol * 0.45, 'triangle');
+                break;
+              case 'soft':
+                tone(now, 0, 0.085, 128 + imp * 32, 52, vol * 0.72, 'sine');
+                noise(now, 0, 0.05, vol * 0.24, 'lowpass', 650, 0.8);
+                break;
+              case 'slippery':
+                tone(now, 0, 0.095, 260 + imp * 80, 620 + imp * 140, vol * 0.56, 'sine');
+                tone(now, 0, 0.06, 175, 82, vol * 0.48, 'triangle');
+                break;
+              case 'rubbery':
+                vibrato(now, 0, 0.14, 190, 390 + imp * 90, 32, 0.16, vol * 0.65);
+                break;
+              case 'juicy':
+                tone(now, 0, 0.075, 210 + imp * 50, 84, vol * 0.64, 'sine');
+                noise(now, 0.006, 0.10, vol * 0.48, 'bandpass', 1350, 1.3);
+                tone(now, 0.03, 0.05, 380, 640, vol * 0.25, 'sine');
+                break;
+              case 'crystal':
+                tone(now, 0, 0.16, 1820 + imp * 320, 1740, vol * 0.48, 'sine');
+                tone(now, 0.01, 0.14, 2740, 2660, vol * 0.34, 'sine');
+                break;
+              case 'cosmic':
+                vibrato(now, 0, 0.17, 520 + imp * 140, 880, 18, 0.14, vol * 0.50);
+                tone(now, 0.02, 0.13, 1280, 960, vol * 0.28, 'sine');
+                break;
+              case 'golden':
+                tone(now, 0, 0.15, 1180 + imp * 180, 1090, vol * 0.44, 'triangle');
+                noise(now, 0.005, 0.12, vol * 0.42, 'highpass', 3300, 0.8);
+                break;
+              case 'prism':
+                tone(now, 0, 0.12, 1046.5, 1060, vol * 0.32, 'sine');
+                tone(now, 0.022, 0.12, 1318.5, 1330, vol * 0.28, 'sine');
+                tone(now, 0.044, 0.12, 1568.0, 1580, vol * 0.26, 'sine');
+                break;
             }
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(now); osc.stop(now + 0.15);
+
+            // Layer 2: Landing surface / model-specific sound
+            switch (surf) {
+              case 'floor':
+                tone(now, 0, 0.09, 115 + imp * 30, 40, vol * 0.90, 'triangle');
+                noise(now, 0, 0.035, vol * 0.34, 'lowpass', 480, 0.8);
+                break;
+              case 'food_soft':
+                tone(now, 0, 0.085, 118 + imp * 28, 48, vol * 0.65, 'sine');
+                break;
+              case 'cardboard':
+                tone(now, 0, 0.065, 225 + imp * 55, 105, vol * 0.74, 'triangle');
+                noise(now, 0, 0.045, vol * 0.42, 'bandpass', 1200, 1.0);
+                break;
+              case 'paper':
+                noise(now, 0, 0.09, vol * 0.62, 'highpass', 1900, 0.9);
+                tone(now, 0, 0.04, 340, 190, vol * 0.28, 'triangle');
+                break;
+              case 'glass': {
+                const f = 1440 + imp * 340;
+                tone(now, 0, 0.15, f, f * 0.92, vol * 0.62, 'sine');
+                tone(now, 0, 0.11, f * 1.51, f * 1.44, vol * 0.34, 'sine');
+                break;
+              }
+              case 'crystal': {
+                const f = 1980 + imp * 360;
+                tone(now, 0, 0.28, f, f * 0.985, vol * 0.56, 'sine');
+                tone(now, 0, 0.20, f * 1.505, f * 1.49, vol * 0.28, 'sine');
+                break;
+              }
+              case 'ice':
+                tone(now, 0, 0.12, 1650 + imp * 380, 1220, vol * 0.52, 'sine');
+                noise(now, 0.005, 0.11, vol * 0.50, 'highpass', 3600, 0.9);
+                break;
+              case 'ceramic':
+                tone(now, 0, 0.10, 960 + imp * 200, 740, vol * 0.58, 'sine');
+                tone(now, 0, 0.06, 1720, 1480, vol * 0.26, 'sine');
+                break;
+              case 'ceramic_wet':
+                tone(now, 0, 0.11, 920 + imp * 180, 720, vol * 0.54, 'sine');
+                tone(now, 0.018, 0.075, 290, 580, vol * 0.34, 'sine');
+                noise(now, 0.012, 0.08, vol * 0.34, 'bandpass', 1000, 1.3);
+                break;
+              case 'wood':
+                tone(now, 0, 0.07, 310 + imp * 75, 138, vol * 0.78, 'triangle');
+                tone(now, 0, 0.04, 620, 390, vol * 0.32, 'sine');
+                break;
+              case 'wood_water':
+                tone(now, 0, 0.07, 290 + imp * 60, 130, vol * 0.68, 'triangle');
+                noise(now, 0.015, 0.12, vol * 0.46, 'bandpass', 1100, 1.1);
+                tone(now, 0.02, 0.08, 250, 520, vol * 0.28, 'sine');
+                break;
+              case 'water':
+                noise(now, 0, 0.16, vol * 0.65, 'bandpass', 1200, 0.9);
+                tone(now, 0.01, 0.09, 240, 590, vol * 0.36, 'sine');
+                break;
+              case 'stone':
+                tone(now, 0, 0.065, 195 + imp * 65, 72, vol * 0.84, 'triangle');
+                noise(now, 0, 0.04, vol * 0.50, 'lowpass', 900, 0.9);
+                break;
+              case 'metal_hollow': {
+                const f = 540 + imp * 160;
+                tone(now, 0, 0.15, f, f * 0.74, vol * 0.64, 'triangle');
+                tone(now, 0, 0.12, f * 1.63, f * 1.48, vol * 0.34, 'sine');
+                break;
+              }
+              case 'tin_can': {
+                const f = 680 + imp * 180;
+                tone(now, 0, 0.13, f, f * 0.80, vol * 0.58, 'triangle');
+                tone(now, 0.025, 0.10, f * 1.38, f * 1.15, vol * 0.36, 'triangle');
+                break;
+              }
+              case 'metal_heavy': {
+                const f = 430 + imp * 110;
+                tone(now, 0, 0.28, f, f * 0.94, vol * 0.66, 'triangle');
+                tone(now, 0, 0.24, f * 1.47, f * 1.42, vol * 0.40, 'sine');
+                tone(now, 0, 0.16, f * 2.31, f * 2.24, vol * 0.22, 'sine');
+                break;
+              }
+              case 'anvil':
+                tone(now, 0, 0.30, 880 + imp * 120, 845, vol * 0.64, 'triangle');
+                tone(now, 0, 0.26, 1340, 1310, vol * 0.44, 'sine');
+                tone(now, 0, 0.18, 2120, 2060, vol * 0.24, 'sine');
+                break;
+              case 'bell':
+                tone(now, 0, 0.32, 330, 326, vol * 0.62, 'sine');
+                tone(now, 0, 0.28, 660, 654, vol * 0.42, 'sine');
+                tone(now, 0, 0.20, 990, 982, vol * 0.24, 'triangle');
+                break;
+              case 'toaster':
+                tone(now, 0, 0.14, 240, 560, vol * 0.55, 'sine');
+                tone(now, 0.02, 0.22, 1680, 1650, vol * 0.48, 'sine');
+                break;
+              case 'sonar':
+                tone(now, 0, 0.10, 440, 260, vol * 0.54, 'triangle');
+                tone(now, 0.03, 0.28, 1260, 1245, vol * 0.52, 'sine');
+                break;
+              case 'piano': {
+                const root = PIANO_NOTES[Math.floor(Math.random() * PIANO_NOTES.length)];
+                tone(now, 0, 0.32, root, root, vol * 0.66, 'triangle');
+                tone(now, 0, 0.26, root * 2, root * 2, vol * 0.34, 'sine');
+                tone(now, 0, 0.20, root * 1.25, root * 1.25, vol * 0.28, 'sine');
+                break;
+              }
+              case 'duck':
+                tone(now, 0, 0.085, 860 + imp * 180, 1520 + imp * 220, vol * 0.66, 'sine');
+                tone(now, 0.08, 0.095, 1480, 920, vol * 0.54, 'sine');
+                break;
+              case 'balloon':
+                tone(now, 0, 0.14, 250, 640 + imp * 120, vol * 0.68, 'sine');
+                tone(now, 0.04, 0.09, 680, 980, vol * 0.32, 'sine');
+                break;
+              case 'bouncy':
+                vibrato(now, 0, 0.20, 185, 560 + imp * 120, 26, 0.14, vol * 0.78);
+                break;
+              case 'jelly':
+                vibrato(now, 0, 0.28, 220 + imp * 40, 340, 34, 0.26, vol * 0.74);
+                break;
+              case 'boombox':
+                tone(now, 0, 0.20, 150, 42, vol * 0.92, 'sine');
+                tone(now, 0.01, 0.12, 330, 440, vol * 0.32, 'square');
+                break;
+              case 'vinyl':
+                tone(now, 0, 0.06, 380, 1280, vol * 0.44, 'sawtooth');
+                tone(now, 0.055, 0.06, 1220, 340, vol * 0.36, 'sawtooth');
+                break;
+              case 'digital': {
+                const f = 520 + imp * 260;
+                tone(now, 0, 0.055, f, f * 1.45, vol * 0.38, 'square');
+                tone(now, 0.05, 0.065, f * 1.45, f * 1.85, vol * 0.28, 'square');
+                break;
+              }
+              case 'keycap':
+                noise(now, 0, 0.02, vol * 0.68, 'highpass', 2800, 1.0);
+                tone(now, 0, 0.03, 980, 420, vol * 0.48, 'triangle');
+                tone(now, 0.032, 0.035, 620, 260, vol * 0.42, 'triangle');
+                break;
+              case 'clapper':
+                noise(now, 0, 0.045, vol * 0.88, 'highpass', 1600, 0.8);
+                tone(now, 0, 0.045, 760, 210, vol * 0.62, 'triangle');
+                break;
+              case 'plastic':
+              case 'plastic_cup':
+                tone(now, 0, 0.06, 660 + imp * 160, 310, vol * 0.62, 'triangle');
+                if (surf === 'plastic_cup') tone(now, 0.022, 0.06, 320, 610, vol * 0.34, 'sine');
+                break;
+              case 'ketchup':
+                noise(now, 0, 0.14, vol * 0.64, 'bandpass', 850, 1.4);
+                vibrato(now, 0, 0.14, 175, 92, 42, 0.25, vol * 0.56);
+                break;
+              case 'melon':
+                tone(now, 0, 0.11, 240 + imp * 40, 118, vol * 0.86, 'sine');
+                tone(now, 0, 0.06, 460, 290, vol * 0.34, 'triangle');
+                break;
+              case 'space':
+                vibrato(now, 0, 0.26, 360 + imp * 140, 740, 16, 0.18, vol * 0.56);
+                tone(now, 0.02, 0.18, 920, 520, vol * 0.28, 'sine');
+                break;
+              case 'metal': {
+                const f = 520 + imp * 180;
+                tone(now, 0, 0.12, f, f * 0.55, vol * 0.72, 'triangle');
+                break;
+              }
+              default:
+                tone(now, 0, 0.09, 135 + imp * 45, 48, vol * 0.78, 'triangle');
+                break;
+            }
           } catch {}
         }
 
@@ -1396,11 +1707,11 @@
           rotatePoint(x + w, y + h, cx, cy, angle), rotatePoint(x, y + h, cx, cy, angle)
         ]);
       }
-      function staticCol(poly, frictionMul = 1.0, bounceMul = 1.0) {
-        return { localPoly: ensureCW(poly), frictionMul, bounceMul, getTransform: null };
+      function staticCol(poly, frictionMul = 1.0, bounceMul = 1.0, surfaceSound = null) {
+        return { localPoly: ensureCW(poly), frictionMul, bounceMul, getTransform: null, surfaceSound };
       }
-      function dynamicCol(localPoly, getTransform, frictionMul = 1.0, bounceMul = 1.0) {
-        return { localPoly: ensureCW(localPoly), frictionMul, bounceMul, getTransform };
+      function dynamicCol(localPoly, getTransform, frictionMul = 1.0, bounceMul = 1.0, surfaceSound = null) {
+        return { localPoly: ensureCW(localPoly), frictionMul, bounceMul, getTransform, surfaceSound };
       }
       function transformPoly(localPoly, tf) {
         if (!tf) return localPoly;
@@ -1425,7 +1736,49 @@
 
       function makeLevel(def) {
         const hasMoving = def.colliders.some(c => !!c.getTransform);
-        return Object.assign({ material: 'normal', wind: null, updraft: null, gravityMul: 1.0, blackHole: null, moving: hasMoving }, def);
+        return Object.assign({ material: 'normal', model: null, wind: null, updraft: null, gravityMul: 1.0, blackHole: null, moving: hasMoving }, def);
+      }
+
+      function resolveSurfaceSound(lvl) {
+        if (!lvl) return 'normal';
+        const cleanName = (lvl.name || '').replace(/^Daily:\s*/i, '').toLowerCase();
+        const m = lvl.model;
+        if (m) {
+          const byModel = {
+            ramen: 'ceramic_wet', coffee_mug: 'ceramic_wet', teapot: 'ceramic_wet',
+            sushi_conveyor: 'ceramic',
+            the_scream: 'wood', torii_gate: 'wood', starry_night: 'wood', pagoda: 'wood', bento: 'wood',
+            sailboat: 'wood_water', great_wave: 'water',
+            pyramid: 'stone', taj_mahal: 'stone', volcano: 'stone', lighthouse: 'stone', chess_queen: 'stone', stonehenge: 'stone',
+            error_404: 'digital', bar_chart: 'digital', arcade: 'digital', qr_code: 'digital', pause_btn: 'digital', retro_tv: 'digital',
+            donut_tower: 'food_soft', birthday_cake: 'food_soft', cheese_wheel: 'food_soft',
+            balloon_dog: 'balloon', hot_air_balloon: 'balloon',
+            rubber_duck: 'duck', grand_piano: 'piano', big_ben: 'bell', toaster: 'toaster',
+            soup_can: 'tin_can', trash_bin: 'tin_can',
+            anvil: 'anvil', oscar_trophy: 'metal_heavy', crown: 'metal_heavy', final_boss: 'metal_heavy',
+            battery: 'metal_hollow', mars_rover: 'metal_hollow', rocket: 'metal_hollow', melting_clock: 'metal_hollow', taco_truck: 'metal_hollow', golden_gate: 'metal_hollow',
+            submarine: 'sonar', boba_tea: 'plastic_cup', credit_card: 'plastic', rubik_cube: 'plastic',
+            keyboard_key: 'keycap', clapperboard: 'clapper', boombox: 'boombox', vinyl_spin: 'vinyl',
+            jelly_mold: 'jelly', ketchup: 'ketchup', watermelon_giant: 'melon', trampoline: 'bouncy',
+            wine_glass: 'crystal', champagne_tower: 'crystal', disco_ball: 'crystal',
+            hourglass: 'glass', gumball: 'glass', honey_jar: 'glass', lava_lamp: 'glass',
+            iceberg: 'ice', snow_globe: 'ice', mount_fuji: 'ice',
+            popcorn: 'cardboard', pizza_boxes: 'cardboard', milk_carton: 'cardboard',
+            sticky_note: 'paper', folder: 'paper', calendar: 'paper', polaroid: 'paper',
+            ufo: 'space', jupiter: 'space'
+          };
+          if (byModel[m]) return byModel[m];
+        }
+        if (cleanName.includes('cheeseburger') || cleanName.includes('pancake') || cleanName.includes('ice cream')) return 'food_soft';
+        if (cleanName.includes('french fries')) return 'cardboard';
+        if (cleanName.includes('colada')) return 'glass';
+        if (cleanName.includes('mona lisa') || cleanName.includes('van gogh') || cleanName.includes('whistler') || cleanName.includes('kevin bacon') || cleanName.includes('windmill')) return 'wood';
+        if (cleanName.includes('moai') || cleanName.includes('the moon') || cleanName.includes('leaning tower')) return 'stone';
+        if (cleanName.includes('statue of liberty') || cleanName.includes('eiffel tower')) return 'metal_hollow';
+        if (cleanName.includes('the bill') || cleanName.includes('stamp')) return 'paper';
+        if (cleanName.includes('saturn') || cleanName.includes('black hole') || cleanName.includes('white hole') || cleanName.includes('wormhole') || cleanName.includes('orbit')) return 'space';
+        if (cleanName.includes('loading bar') || cleanName.includes('wi-fi') || cleanName.includes('volume')) return 'digital';
+        return lvl.material || 'normal';
       }
 
       // =========================================================================
@@ -2415,14 +2768,14 @@
 
         if (obs === 'wall') {
           const wh = 128 + (idx % 3) * 16;
-          colliders.push(staticCol(box(208, FLOOR_Y - wh, 16, wh), 0.72, 1.1));
+          colliders.push(staticCol(box(208, FLOOR_Y - wh, 16, wh), 0.72, 1.1, 'stone'));
           obsDrawers.push((ctx) => {
             ctx.fillStyle = '#64748B'; roundRect(ctx, 208, FLOOR_Y - wh, 16, wh, [5, 5, 0, 0]); ctx.fill();
             ctx.fillStyle = '#F59E0B';
             for (let y = FLOOR_Y - wh + 8; y < FLOOR_Y - 8; y += 22) ctx.fillRect(208, y, 16, 6);
           });
         } else if (obs === 'ceiling') {
-          colliders.push(staticCol(box(170, 290, 118, 16), 0.7, 1.15));
+          colliders.push(staticCol(box(170, 290, 118, 16), 0.7, 1.15, 'wood'));
           obsDrawers.push((ctx) => {
             ctx.fillStyle = '#334155'; roundRect(ctx, 170, 290, 118, 16, 6); ctx.fill();
             ctx.fillStyle = '#EF4444'; ctx.fillRect(178, 302, 102, 4);
@@ -2431,7 +2784,7 @@
           const bx = 216, by = 456, br = 18;
           const oct = [];
           for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; oct.push([bx + Math.cos(a) * br, by + Math.sin(a) * br]); }
-          colliders.push(staticCol(oct, 0.5, 2.35));
+          colliders.push(staticCol(oct, 0.5, 2.35, 'bouncy'));
           obsDrawers.push((ctx, t) => {
             const pulse = 1 + Math.sin(t * 5) * 0.06;
             ctx.save(); ctx.translate(bx, by); ctx.scale(pulse, pulse);
@@ -2440,7 +2793,7 @@
             ctx.restore();
           });
         } else if (obs === 'gate') {
-          colliders.push(dynamicCol(box(-7, -38, 14, 76), t => ({ x: 214, y: 486 + Math.sin(t * 1.8) * 56, angle: 0 }), 0.7, 1.1));
+          colliders.push(dynamicCol(box(-7, -38, 14, 76), t => ({ x: 214, y: 486 + Math.sin(t * 1.8) * 56, angle: 0 }), 0.7, 1.1, 'metal_hollow'));
           obsDrawers.push((ctx, t) => {
             const gy = 486 + Math.sin(t * 1.8) * 56;
             ctx.strokeStyle = '#E4E4E7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(214, 390); ctx.lineTo(214, 580); ctx.stroke();
@@ -2448,7 +2801,7 @@
             ctx.fillStyle = '#38BDF8'; ctx.fillRect(211, gy - 26, 6, 52);
           });
         } else if (obs === 'spinner_gate') {
-          colliders.push(dynamicCol(box(-36, -6, 72, 12), t => ({ x: 216, y: 488, angle: t * 1.45 }), 0.7, 1.2));
+          colliders.push(dynamicCol(box(-36, -6, 72, 12), t => ({ x: 216, y: 488, angle: t * 1.45 }), 0.7, 1.2, 'metal_hollow'));
           obsDrawers.push((ctx, t) => {
             ctx.save(); ctx.translate(216, 488); ctx.rotate(t * 1.45);
             ctx.fillStyle = '#DC2626'; roundRect(ctx, -36, -6, 72, 12, 5); ctx.fill();
@@ -2456,7 +2809,7 @@
             ctx.restore();
           });
         } else if (obs === 'twin_bounce') {
-          colliders.push(staticCol(box(196, FLOOR_Y - 22, 54, 22), 0.55, 2.45));
+          colliders.push(staticCol(box(196, FLOOR_Y - 22, 54, 22), 0.55, 2.45, 'bouncy'));
           obsDrawers.push((ctx) => {
             ctx.fillStyle = '#2563EB'; roundRect(ctx, 196, FLOOR_Y - 22, 54, 14, 6); ctx.fill();
             ctx.fillStyle = '#1E293B'; ctx.fillRect(202, FLOOR_Y - 8, 6, 8); ctx.fillRect(238, FLOOR_Y - 8, 6, 8);
@@ -2582,7 +2935,7 @@
           if (drawFn) drawFn(ctx, t);
         };
 
-        return makeLevel({ name: spec.name, cat: spec.cat, material: mat, gravityMul: grav, blackHole: bh, updraft, wind, colliders, draw: combinedDraw });
+        return makeLevel({ name: spec.name, cat: spec.cat, model: spec.m || null, material: mat, gravityMul: grav, blackHole: bh, updraft, wind, colliders, draw: combinedDraw });
       }
 
       const LEVELS = [...SIGNATURE_LEVELS];
@@ -2699,9 +3052,9 @@
         const cols = creatorShapes.map(s => {
           const fMul = s.mat === 'ice' ? 0.45 : 0.94;
           const bMul = s.mat === 'bouncy' ? 2.2 : 1.0;
-          return staticCol(s.poly, fMul, bMul);
+          return staticCol(s.poly, fMul, bMul, s.mat);
         });
-        if (cols.length === 0) cols.push(staticCol(box(270, 560, 84, 96), 0.94, 1.0));
+        if (cols.length === 0) cols.push(staticCol(box(270, 560, 84, 96), 0.94, 1.0, creatorMat));
         return makeLevel({
           name: 'Custom Level',
           cat: 'Custom',
@@ -2731,7 +3084,7 @@
         save.totalFlips++;
         updateHud();
         checkAchievements();
-        SoundFX.playFlip(power);
+        SoundFX.playFlip(power, getEquippedFoodDef());
 
         const pScale = (save.opts && typeof save.opts.powerScale === 'number') ? save.opts.powerScale : 1.0;
         const eased = Math.pow(Math.max(0, Math.min(1, power)), 1.2) * pScale;
@@ -2837,7 +3190,8 @@
 
         if (vn < -BOUNCE_THRESH_SUB * 1.15 && plopCooldown <= 0) {
           const imp = Math.min(1, Math.abs(vn * SUBSTEPS) / 8.5);
-          SoundFX.playImpact(imp, lvl.material);
+          const surf = col.surfaceSound || resolveSurfaceSound(lvl);
+          SoundFX.playImpact(imp, lvl.material, fdef, surf);
           spawnFoodSplash(node.x - nx * NODE_RADIUS, node.y - ny * NODE_RADIUS, nx, ny, imp, fdef);
           if (save.opts && save.opts.shake && imp > 0.32) { shakeTimer = 0.12; shakeMag = imp * 4.5; }
           plopCooldown = 0.11;
@@ -2991,7 +3345,7 @@
             if (nodes[i].y + NODE_RADIUS > FLOOR_Y) { nodes[i].y = FLOOR_Y - NODE_RADIUS; nodes[i].oy = nodes[i].y; }
           }
           if (plopCooldown <= 0) {
-            SoundFX.playImpact(0.45, 'normal');
+            SoundFX.playImpact(0.45, 'normal', fdef, 'floor');
             const mid = nodes[2] || nodes[0];
             spawnFoodSplash(mid.x, Math.min(FLOOR_Y - 4, mid.y), 0, -1, 0.55, fdef);
             plopCooldown = 0.2;

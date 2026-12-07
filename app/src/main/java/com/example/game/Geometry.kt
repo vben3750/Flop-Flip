@@ -19,7 +19,8 @@ data class ColliderDef(
     val localPoly: List<Vec2>,
     val frictionMul: Float = 1.0f,
     val bounceMul: Float = 1.0f,
-    val getTransform: ((Float) -> Transform2D)? = null
+    val getTransform: ((Float) -> Transform2D)? = null,
+    val surfaceSound: String? = null
 )
 
 fun ensureCW(poly: List<Vec2>): List<Vec2> {
@@ -57,15 +58,21 @@ fun rotatedBoxPoly(x: Float, y: Float, w: Float, h: Float, cx: Float, cy: Float,
         )
     )
 
-fun staticCol(poly: List<Vec2>, frictionMul: Float = 1.0f, bounceMul: Float = 1.0f): ColliderDef =
-    ColliderDef(ensureCW(poly), frictionMul, bounceMul, null)
+fun staticCol(
+    poly: List<Vec2>,
+    frictionMul: Float = 1.0f,
+    bounceMul: Float = 1.0f,
+    surfaceSound: String? = null
+): ColliderDef =
+    ColliderDef(ensureCW(poly), frictionMul, bounceMul, null, surfaceSound)
 
 fun dynamicCol(
     localPoly: List<Vec2>,
     getTransform: (Float) -> Transform2D,
     frictionMul: Float = 1.0f,
-    bounceMul: Float = 1.0f
-): ColliderDef = ColliderDef(ensureCW(localPoly), frictionMul, bounceMul, getTransform)
+    bounceMul: Float = 1.0f,
+    surfaceSound: String? = null
+): ColliderDef = ColliderDef(ensureCW(localPoly), frictionMul, bounceMul, getTransform, surfaceSound)
 
 fun transformPoly(localPoly: List<Vec2>, tf: Transform2D?): List<Vec2> {
     if (tf == null) return localPoly

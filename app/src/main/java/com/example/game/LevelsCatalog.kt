@@ -330,10 +330,10 @@ object LevelsCatalog {
         when (spec.obs) {
             "wall" -> {
                 val wh = 128f + (idx % 3) * 16f
-                colliders.add(staticCol(boxPoly(208f, FLOOR_Y - wh, 16f, wh), 0.72f, 1.1f))
+                colliders.add(staticCol(boxPoly(208f, FLOOR_Y - wh, 16f, wh), 0.72f, 1.1f, "stone"))
             }
             "ceiling" -> {
-                colliders.add(staticCol(boxPoly(170f, 290f, 118f, 16f), 0.7f, 1.15f))
+                colliders.add(staticCol(boxPoly(170f, 290f, 118f, 16f), 0.7f, 1.15f, "wood"))
             }
             "bumper" -> {
                 val bx = 216f
@@ -343,20 +343,20 @@ object LevelsCatalog {
                     val a = (k * PI / 4.0).toFloat()
                     Vec2(bx + cos(a) * br, by + sin(a) * br)
                 }
-                colliders.add(staticCol(oct, 0.5f, 2.35f))
+                colliders.add(staticCol(oct, 0.5f, 2.35f, "bouncy"))
             }
             "gate" -> {
                 colliders.add(
-                    dynamicCol(boxPoly(-7f, -38f, 14f, 76f), { t -> Transform2D(214f, 486f + sin(t * 1.8f) * 56f, 0f) }, 0.7f, 1.1f)
+                    dynamicCol(boxPoly(-7f, -38f, 14f, 76f), { t -> Transform2D(214f, 486f + sin(t * 1.8f) * 56f, 0f) }, 0.7f, 1.1f, "metal_hollow")
                 )
             }
             "spinner_gate" -> {
                 colliders.add(
-                    dynamicCol(boxPoly(-36f, -6f, 72f, 12f), { t -> Transform2D(216f, 488f, t * 1.45f) }, 0.7f, 1.2f)
+                    dynamicCol(boxPoly(-36f, -6f, 72f, 12f), { t -> Transform2D(216f, 488f, t * 1.45f) }, 0.7f, 1.2f, "metal_hollow")
                 )
             }
             "twin_bounce" -> {
-                colliders.add(staticCol(boxPoly(196f, FLOOR_Y - 22f, 54f, 22f), 0.55f, 2.45f))
+                colliders.add(staticCol(boxPoly(196f, FLOOR_Y - 22f, 54f, 22f), 0.55f, 2.45f, "bouncy"))
             }
         }
 
@@ -468,9 +468,9 @@ object LevelsCatalog {
         val cols = shapes.map { s ->
             val fMul = if (s.mat == "ice") 0.45f else 0.94f
             val bMul = if (s.mat == "bouncy") 2.2f else 1.0f
-            staticCol(s.poly, fMul, bMul)
+            staticCol(s.poly, fMul, bMul, s.mat)
         }.ifEmpty {
-            listOf(staticCol(boxPoly(270f, 560f, 84f, 96f), 0.94f, 1.0f))
+            listOf(staticCol(boxPoly(270f, 560f, 84f, 96f), 0.94f, 1.0f, mat))
         }
         return LevelDef(
             name = "Custom Level",
@@ -481,5 +481,70 @@ object LevelsCatalog {
             colliders = cols,
             visual = LevelVisual.Custom(shapes)
         )
+    }
+
+    fun resolveSurfaceSound(lvl: LevelDef): String {
+        val cleanName = lvl.name.removePrefix("Daily: ").lowercase()
+        when (val vis = lvl.visual) {
+            is LevelVisual.Signature -> return when (vis.index) {
+                0, 1, 6 -> "food_soft"       // Cheeseburger, Pancake Stack, Ice Cream Cone
+                2 -> "cardboard"             // French Fries box
+                3 -> "glass"                 // Piña Colada glass
+                4, 8, 10, 14 -> "wood"       // Mona Lisa, Van Gogh's Ear, Whistler's Mother, Kevin Bacon (frames)
+                5, 9, 17 -> "stone"          // Moai Statue, The Moon, Leaning Tower
+                7, 16 -> "metal_hollow"      // Statue of Liberty, Eiffel Tower
+                11, 13 -> "paper"            // The Bill, Stamp Collection
+                12, 15 -> "space"            // Saturn, Black Hole
+                18, 19 -> "digital"          // Loading Bar, Wi-Fi Signal
+                else -> lvl.material
+            }
+            is LevelVisual.Handcrafted -> {
+                val byModel = when (vis.model) {
+                    "ramen", "coffee_mug", "teapot" -> "ceramic_wet"
+                    "sushi_conveyor" -> "ceramic"
+                    "the_scream", "torii_gate", "starry_night", "pagoda", "bento" -> "wood"
+                    "sailboat" -> "wood_water"
+                    "great_wave" -> "water"
+                    "pyramid", "taj_mahal", "volcano", "lighthouse", "chess_queen", "stonehenge" -> "stone"
+                    "error_404", "bar_chart", "arcade", "qr_code", "pause_btn", "retro_tv" -> "digital"
+                    "donut_tower", "birthday_cake", "cheese_wheel" -> "food_soft"
+                    "balloon_dog", "hot_air_balloon" -> "balloon"
+                    "rubber_duck" -> "duck"
+                    "grand_piano" -> "piano"
+                    "big_ben" -> "bell"
+                    "toaster" -> "toaster"
+                    "soup_can", "trash_bin" -> "tin_can"
+                    "anvil" -> "anvil"
+                    "oscar_trophy", "crown", "final_boss" -> "metal_heavy"
+                    "battery", "mars_rover", "rocket", "melting_clock", "taco_truck", "golden_gate" -> "metal_hollow"
+                    "submarine" -> "sonar"
+                    "boba_tea" -> "plastic_cup"
+                    "credit_card", "rubik_cube" -> "plastic"
+                    "keyboard_key" -> "keycap"
+                    "clapperboard" -> "clapper"
+                    "boombox" -> "boombox"
+                    "vinyl_spin" -> "vinyl"
+                    "jelly_mold" -> "jelly"
+                    "ketchup" -> "ketchup"
+                    "watermelon_giant" -> "melon"
+                    "trampoline" -> "bouncy"
+                    "wine_glass", "champagne_tower", "disco_ball" -> "crystal"
+                    "hourglass", "gumball", "honey_jar", "lava_lamp" -> "glass"
+                    "iceberg", "snow_globe", "mount_fuji" -> "ice"
+                    "popcorn", "pizza_boxes", "milk_carton" -> "cardboard"
+                    "sticky_note", "folder", "calendar", "polaroid" -> "paper"
+                    "ufo", "jupiter" -> "space"
+                    else -> null
+                }
+                if (byModel != null) return byModel
+                return when {
+                    "volume" in cleanName -> "digital"
+                    "windmill" in cleanName -> "wood"
+                    "orbit" in cleanName || "hole" in cleanName || "wormhole" in cleanName -> "space"
+                    else -> lvl.material
+                }
+            }
+            is LevelVisual.Custom -> return lvl.material
+        }
     }
 }
