@@ -83,7 +83,16 @@ import com.example.data.CreatorTool
 import com.example.data.GameMode
 import com.example.data.PlaySource
 import com.example.data.ToastItem
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.example.game.LevelsCatalog
+import com.example.game.isLevelBgDark
 import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AccentCyan
 import com.example.ui.theme.AccentCyanContainer
@@ -171,10 +180,10 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
                     .navigationBarsPadding()
                     .padding(bottom = 14.dp)
             ) {
-                val isDark = uiState.save.opts.theme == "night" || uiState.save.opts.theme == "blueprint"
+                val isDark = isLevelBgDark(uiState.activeLevel, uiState.save.opts.theme)
                 Surface(
                     shape = CircleShape,
-                    color = if (isDark) Color(0x28FFFFFF) else Color(0x1218181B)
+                    color = if (isDark) Color(0x38000000) else Color(0x1818181B)
                 ) {
                     Text(
                         text = stringResource(R.string.hint_hold_to_flip),
@@ -388,175 +397,379 @@ private fun StartMenuOverlay(uiState: GameUiState, viewModel: GameViewModel) {
     val completed = uiState.save.completedCount
     val nextIdx = minOf(uiState.save.highestUnlocked, LevelsCatalog.LEVELS.lastIndex)
     val playLabel = if (completed > 0) "Continue — Level ${nextIdx + 1}" else stringResource(R.string.btn_play_level_one)
+    val opts = uiState.save.opts
+    val period = remember(opts.homeTimeMode) { resolveHomeSkyPeriod(opts.homeTimeMode) }
+    val isDarkSky = period.isDark
+    var showCustomize by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xF7FAFAFA))
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp),
-        contentAlignment = Alignment.Center
-    ) {
+    val cardBg = if (isDarkSky) Color(0xD8111827) else Color(0xE8FFFFFF)
+    val cardBorder = if (isDarkSky) Color(0x33FFFFFF) else Color(0x55FFFFFF)
+    val titleColor = if (isDarkSky) Color.White else InkPrimary
+    val subColor = if (isDarkSky) Color(0xFFCBD5E1) else InkSecondary
+    val tileBg = if (isDarkSky) Color(0xB81E293B) else Color(0xF0F4F4F5)
+    val tileFg = if (isDarkSky) Color.White else InkPrimary
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Live Dynamic Time-of-Day Sky + Customizable Home Scene
+        HomeBackdropCanvas(
+            homeTimeMode = opts.homeTimeMode,
+            homeScene = opts.homeScene,
+            showFloating = opts.homeFloating,
+            modifier = Modifier.fillMaxSize()
+        )
+
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 360.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            // Hero Pan + Bacon Vector Logo matching the HTML SVG
-            Canvas(modifier = Modifier.size(136.dp, 84.dp)) {
-                val sx = size.width / 136f
-                val sy = size.height / 84f
-                val bacon = Path().apply {
-                    moveTo(62f * sx, 24f * sy)
-                    cubicTo(74f * sx, 10f * sy, 96f * sx, 14f * sy, 104f * sx, 28f * sy)
-                    cubicTo(108f * sx, 35f * sy, 102f * sx, 42f * sy, 95f * sx, 36f * sy)
-                    cubicTo(88f * sx, 30f * sy, 74f * sx, 27f * sy, 66f * sx, 36f * sy)
-                    cubicTo(60f * sx, 42f * sy, 55f * sx, 32f * sy, 62f * sx, 24f * sy)
-                    close()
-                }
-                drawPath(bacon, Color(0xFFE6645C))
-                val stripe = Path().apply {
-                    moveTo(65f * sx, 27f * sy)
-                    cubicTo(75f * sx, 16f * sy, 93f * sx, 19f * sy, 100f * sx, 30f * sy)
-                }
-                drawPath(stripe, Color(0xFFFAD4C8), style = Stroke(width = 3.5f * sx, cap = StrokeCap.Round))
-
-                rotate(-10f, Offset(14f * sx, 54f * sy)) {
-                    drawRoundRect(
-                        color = Color(0xFFB5895A),
-                        topLeft = Offset(14f * sx, 54f * sy),
-                        size = Size(38f * sx, 9f * sy),
-                        cornerRadius = CornerRadius(3f * sx, 3f * sy)
-                    )
-                }
-                val skillet = Path().apply {
-                    moveTo(48f * sx, 48f * sy)
-                    lineTo(112f * sx, 37f * sy)
-                    lineTo(107f * sx, 52f * sy)
-                    cubicTo(106f * sx, 55f * sy, 103f * sx, 57f * sy, 99f * sx, 58f * sy)
-                    lineTo(55f * sx, 65f * sy)
-                    cubicTo(51f * sx, 66f * sy, 48f * sx, 63f * sy, 48f * sx, 59f * sy)
-                    close()
-                }
-                drawPath(skillet, Color(0xFF232325))
-            }
-
-            Text(
-                text = "FLOP & FLIP",
-                style = MaterialTheme.typography.displayLarge,
-                color = InkPrimary
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.subtitle_home),
-                style = MaterialTheme.typography.bodyMedium,
-                color = InkMuted,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(14.dp))
-
-            // Stats Pill
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = SurfaceSubtle
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = AccentEmerald, modifier = Modifier.size(14.dp))
-                        Text("$completed / ${LevelsCatalog.LEVELS.size}", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
-                    }
-                    Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFD4D4D8)))
-                    Text("${uiState.save.unlockedAchievements.size} / ${AchievementsCatalog.ACHIEVEMENTS.size} Awards", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
-                    Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFD4D4D8)))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(14.dp))
-                        Text("${uiState.save.dailyStreak}", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            Button(
-                onClick = { viewModel.startContinueCampaign() },
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = InkPrimary, contentColor = Color.White),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+            // Top bar: Time-of-day indicator + Customize Home toggle
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("play_continue_button")
+                    .widthIn(max = 368.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(playLabel, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Surface(
+                    shape = CircleShape,
+                    color = if (isDarkSky) Color(0x550F172A) else Color(0x99FFFFFF),
+                    border = BorderStroke(1.dp, if (isDarkSky) Color(0x38FFFFFF) else Color(0x88FFFFFF))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkSky) Icons.Default.NightsStay else Icons.Default.WbSunny,
+                            contentDescription = null,
+                            tint = if (isDarkSky) Color(0xFFFDE047) else Color(0xFFF59E0B),
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = period.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isDarkSky) Color.White else InkPrimary
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = if (showCustomize) AccentAmber else if (isDarkSky) Color(0x660F172A) else Color(0xB8FFFFFF),
+                    border = BorderStroke(1.dp, if (showCustomize) AccentOrange else if (isDarkSky) Color(0x40FFFFFF) else Color(0x99FFFFFF)),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { showCustomize = !showCustomize }
+                        .testTag("home_customize_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = "Customize Home Screen",
+                            tint = if (showCustomize) Color.White else if (isDarkSky) Color.White else InkPrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = if (showCustomize) "Done" else "Customize Home",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (showCustomize) Color.White else if (isDarkSky) Color.White else InkPrimary
+                        )
+                    }
+                }
             }
 
-            if (uiState.save.totalBoxes > 0) {
-                Spacer(Modifier.height(8.dp))
-                GradientActionButton(
-                    text = "Open Drop Box (${uiState.save.totalBoxes})",
-                    onClick = { viewModel.openDropBoxModal() },
+            // Expandable Home Screen Customizer Tray
+            AnimatedVisibility(visible = showCustomize) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = cardBg,
+                    border = BorderStroke(1.dp, cardBorder),
+                    shadowElevation = 6.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("menu_dropbox_button")
-                )
+                        .widthIn(max = 368.dp)
+                        .padding(top = 10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "SKY & TIME OF DAY",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = subColor,
+                            letterSpacing = 0.8.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("auto" to "Auto", "day" to "Sunny", "sunset" to "Sunset", "night" to "Night").forEach { (k, lbl) ->
+                                val active = opts.homeTimeMode == k
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (active) AccentAmber else tileBg,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { viewModel.updateOptions { it.copy(homeTimeMode = k) } }
+                                        .testTag("home_sky_$k")
+                                ) {
+                                    Text(
+                                        lbl,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (active) InkPrimary else tileFg,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            "HOME SCENE",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = subColor,
+                            letterSpacing = 0.8.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            listOf("kitchen" to "Hills", "rooftop" to "City", "cafe" to "Cafe", "arcade" to "Neon", "starlight" to "Aurora").forEach { (k, lbl) ->
+                                val active = opts.homeScene == k
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (active) AccentSky else tileBg,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { viewModel.updateOptions { it.copy(homeScene = k) } }
+                                        .testTag("home_scene_$k")
+                                ) {
+                                    Text(
+                                        lbl,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        color = if (active) Color.White else tileFg,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (opts.homeFloating) AccentEmerald else tileBg,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { viewModel.updateOptions { it.copy(homeFloating = !it.homeFloating) } }
+                                .testTag("home_floating_toggle")
+                        ) {
+                            Text(
+                                text = "Ambient Glow Particles: ${if (opts.homeFloating) "ON" else "OFF"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (opts.homeFloating) Color.White else tileFg,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Main frosted glass menu container
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = cardBg,
+                border = BorderStroke(1.dp, cardBorder),
+                shadowElevation = 10.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 368.dp)
             ) {
-                MenuTileButton(Icons.Default.Map, stringResource(R.string.btn_levels_100), "menu_levels_button", Modifier.weight(1f)) {
-                    viewModel.openModal(ActiveModal.LEVELS)
-                }
-                MenuTileButton(Icons.Default.Restaurant, stringResource(R.string.btn_wardrobe), "menu_wardrobe_button", Modifier.weight(1f)) {
-                    viewModel.openModal(ActiveModal.SKINS)
-                }
-                MenuTileButton(Icons.Default.EmojiEvents, stringResource(R.string.btn_awards), "menu_awards_button", Modifier.weight(1f)) {
-                    viewModel.openModal(ActiveModal.ACHIEVEMENTS)
-                }
-            }
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Hero Pan + Bacon Vector Logo
+                    Canvas(modifier = Modifier.size(136.dp, 80.dp)) {
+                        val sx = size.width / 136f
+                        val sy = size.height / 84f
+                        val bacon = Path().apply {
+                            moveTo(62f * sx, 24f * sy)
+                            cubicTo(74f * sx, 10f * sy, 96f * sx, 14f * sy, 104f * sx, 28f * sy)
+                            cubicTo(108f * sx, 35f * sy, 102f * sx, 42f * sy, 95f * sx, 36f * sy)
+                            cubicTo(88f * sx, 30f * sy, 74f * sx, 27f * sy, 66f * sx, 36f * sy)
+                            cubicTo(60f * sx, 42f * sy, 55f * sx, 32f * sy, 62f * sx, 24f * sy)
+                            close()
+                        }
+                        drawPath(bacon, Color(0xFFE6645C))
+                        val stripe = Path().apply {
+                            moveTo(65f * sx, 27f * sy)
+                            cubicTo(75f * sx, 16f * sy, 93f * sx, 19f * sy, 100f * sx, 30f * sy)
+                        }
+                        drawPath(stripe, Color(0xFFFAD4C8), style = Stroke(width = 3.5f * sx, cap = StrokeCap.Round))
 
-            Spacer(Modifier.height(8.dp))
+                        rotate(-10f, Offset(14f * sx, 54f * sy)) {
+                            drawRoundRect(
+                                color = Color(0xFFB5895A),
+                                topLeft = Offset(14f * sx, 54f * sy),
+                                size = Size(38f * sx, 9f * sy),
+                                cornerRadius = CornerRadius(3f * sx, 3f * sy)
+                            )
+                        }
+                        val skillet = Path().apply {
+                            moveTo(48f * sx, 48f * sy)
+                            lineTo(112f * sx, 37f * sy)
+                            lineTo(107f * sx, 52f * sy)
+                            cubicTo(106f * sx, 55f * sy, 103f * sx, 57f * sy, 99f * sx, 58f * sy)
+                            lineTo(55f * sx, 65f * sy)
+                            cubicTo(51f * sx, 66f * sy, 48f * sx, 63f * sy, 48f * sx, 59f * sy)
+                            close()
+                        }
+                        drawPath(skillet, if (isDarkSky) Color(0xFF334155) else Color(0xFF232325))
+                    }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                MenuRowButton(Icons.Default.CalendarMonth, stringResource(R.string.btn_daily_level), "menu_daily_button", Modifier.weight(1f)) {
-                    viewModel.enterDailyLevel()
+                    Text(
+                        text = "FLOP & FLIP",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = titleColor
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.subtitle_home),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = subColor,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    // Stats Pill
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = tileBg
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = AccentEmerald, modifier = Modifier.size(14.dp))
+                                Text("$completed / ${LevelsCatalog.LEVELS.size}", style = MaterialTheme.typography.labelSmall, color = tileFg)
+                            }
+                            Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFF94A3B8)))
+                            Text("${uiState.save.unlockedAchievements.size} / ${AchievementsCatalog.ACHIEVEMENTS.size} Awards", style = MaterialTheme.typography.labelSmall, color = tileFg)
+                            Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFF94A3B8)))
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(14.dp))
+                                Text("${uiState.save.dailyStreak}", style = MaterialTheme.typography.labelSmall, color = tileFg)
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    Button(
+                        onClick = { viewModel.startContinueCampaign() },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isDarkSky) AccentAmber else InkPrimary,
+                            contentColor = if (isDarkSky) InkPrimary else Color.White
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("play_continue_button")
+                    ) {
+                        Text(
+                            playLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (isDarkSky) InkPrimary else Color.White
+                        )
+                    }
+
+                    if (uiState.save.totalBoxes > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        GradientActionButton(
+                            text = "Open Drop Box (${uiState.save.totalBoxes})",
+                            onClick = { viewModel.openDropBoxModal() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("menu_dropbox_button")
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MenuTileButton(Icons.Default.Map, stringResource(R.string.btn_levels_100), "menu_levels_button", Modifier.weight(1f), tileBg, tileFg) {
+                            viewModel.openModal(ActiveModal.LEVELS)
+                        }
+                        MenuTileButton(Icons.Default.Restaurant, stringResource(R.string.btn_wardrobe), "menu_wardrobe_button", Modifier.weight(1f), tileBg, tileFg) {
+                            viewModel.openModal(ActiveModal.SKINS)
+                        }
+                        MenuTileButton(Icons.Default.EmojiEvents, stringResource(R.string.btn_awards), "menu_awards_button", Modifier.weight(1f), tileBg, tileFg) {
+                            viewModel.openModal(ActiveModal.ACHIEVEMENTS)
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MenuRowButton(Icons.Default.CalendarMonth, stringResource(R.string.btn_daily_level), "menu_daily_button", Modifier.weight(1f), tileBg, tileFg) {
+                            viewModel.enterDailyLevel()
+                        }
+                        MenuRowButton(Icons.Default.Edit, stringResource(R.string.btn_level_creator), "menu_creator_button", Modifier.weight(1f), tileBg, tileFg) {
+                            viewModel.enterCreatorMode()
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    MenuRowButton(
+                        icon = Icons.Default.Settings,
+                        label = stringResource(R.string.btn_options),
+                        tag = "menu_options_button",
+                        modifier = Modifier.fillMaxWidth(),
+                        bg = tileBg,
+                        fg = tileFg
+                    ) {
+                        viewModel.openModal(ActiveModal.OPTIONS)
+                    }
                 }
-                MenuRowButton(Icons.Default.Edit, stringResource(R.string.btn_level_creator), "menu_creator_button", Modifier.weight(1f)) {
-                    viewModel.enterCreatorMode()
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            MenuRowButton(
-                icon = Icons.Default.Settings,
-                label = stringResource(R.string.btn_options),
-                tag = "menu_options_button",
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                viewModel.openModal(ActiveModal.OPTIONS)
             }
         }
     }
 }
 
 @Composable
-private fun MenuTileButton(icon: ImageVector, label: String, tag: String, modifier: Modifier, onClick: () -> Unit) {
+private fun MenuTileButton(icon: ImageVector, label: String, tag: String, modifier: Modifier, bg: Color = SurfaceSubtle, fg: Color = InkPrimary, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = SurfaceSubtle,
+        color = bg,
         modifier = modifier
             .height(64.dp)
             .clip(RoundedCornerShape(14.dp))
@@ -568,18 +781,18 @@ private fun MenuTileButton(icon: ImageVector, label: String, tag: String, modifi
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(icon, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
             Spacer(Modifier.height(4.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = InkPrimary, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = fg, maxLines = 1)
         }
     }
 }
 
 @Composable
-private fun MenuRowButton(icon: ImageVector, label: String, tag: String, modifier: Modifier, onClick: () -> Unit) {
+private fun MenuRowButton(icon: ImageVector, label: String, tag: String, modifier: Modifier, bg: Color = SurfaceSubtle, fg: Color = InkPrimary, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = SurfaceSubtle,
+        color = bg,
         modifier = modifier
             .height(48.dp)
             .clip(RoundedCornerShape(14.dp))
@@ -591,9 +804,9 @@ private fun MenuRowButton(icon: ImageVector, label: String, tag: String, modifie
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = null, tint = InkPrimary, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp), color = InkPrimary, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp), color = fg, maxLines = 1)
         }
     }
 }

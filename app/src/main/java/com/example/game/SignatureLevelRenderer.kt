@@ -47,7 +47,7 @@ fun DrawScope.drawLevelVisual(
 }
 
 private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float) {
-    // 1. Updraft column
+    // 1. Thermal updraft column (tied to steam/heat/volcano models)
     v.updraft?.let { upd ->
         drawRect(Color(0x1438BDF8), Offset(upd.x, 180f), Size(upd.w, FLOOR_Y - 180f))
         for (k in 0 until 4) {
@@ -57,100 +57,63 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
         }
     }
 
-    // 2. Obstacles
-    when (v.obs) {
-        "wall" -> {
-            val wh = 128f + (v.idx % 3) * 16f
-            drawRoundRect(Color(0xFF64748B), Offset(208f, FLOOR_Y - wh), Size(16f, wh), CornerRadius(5f, 5f))
-            var y = FLOOR_Y - wh + 8f
-            while (y < FLOOR_Y - 8f) {
-                drawRect(Color(0xFFF59E0B), Offset(208f, y), Size(16f, 6f))
-                y += 22f
-            }
+    // 2. Black hole / White hole gravity field (drawn cleanly behind the target model)
+    v.bh?.let { bh ->
+        val isRepulsor = bh.strength < 0f
+        for (r in 3 downTo 1) {
+            val ringCol = if (isRepulsor) Color(0xFF38BDF8).copy(alpha = 0.18f * r) else Color(0xFFA855F7).copy(alpha = 0.18f * r)
+            drawCircle(ringCol, 16f + r * 11f + sin(t * 3.5f + r) * 3f, Offset(bh.x, bh.y), style = Stroke(4f))
         }
-        "ceiling" -> {
-            drawRoundRect(Color(0xFF334155), Offset(170f, 290f), Size(118f, 16f), CornerRadius(6f, 6f))
-            drawRect(Color(0xFFEF4444), Offset(178f, 302f), Size(102f, 4f))
-        }
-        "bumper" -> {
-            val pulse = 1f + sin(t * 5f) * 0.06f
-            withTransform({
-                translate(216f, 456f)
-                scale(pulse, pulse, Offset.Zero)
-            }) {
-                drawCircle(Color(0xFFEC4899), 18f, Offset.Zero)
-                drawCircle(Color(0xFFFEF08A), 14f, Offset.Zero, style = Stroke(3f))
-            }
-        }
-        "gate" -> {
-            val gy = 486f + sin(t * 1.8f) * 56f
-            drawLine(Color(0xFFE4E4E7), Offset(214f, 390f), Offset(214f, 580f), 2f)
-            drawRoundRect(Color(0xFF475569), Offset(207f, gy - 38f), Size(14f, 76f), CornerRadius(5f, 5f))
-            drawRect(Color(0xFF38BDF8), Offset(211f, gy - 26f), Size(6f, 52f))
-        }
-        "spinner_gate" -> {
-            withTransform({
-                translate(216f, 488f)
-                rotate(t * 1.45f * 180f / PI.toFloat(), Offset.Zero)
-            }) {
-                drawRoundRect(Color(0xFFDC2626), Offset(-36f, -6f), Size(72f, 12f), CornerRadius(5f, 5f))
-                drawCircle(Color(0xFFFEF08A), 5f, Offset.Zero)
-            }
-        }
-        "twin_bounce" -> {
-            drawRoundRect(Color(0xFF2563EB), Offset(196f, FLOOR_Y - 22f), Size(54f, 14f), CornerRadius(6f, 6f))
-            drawRect(Color(0xFF1E293B), Offset(202f, FLOOR_Y - 8f), Size(6f, 8f))
-            drawRect(Color(0xFF1E293B), Offset(238f, FLOOR_Y - 8f), Size(6f, 8f))
-            drawRect(Color(0xFFFACC15), Offset(204f, FLOOR_Y - 20f), Size(38f, 4f))
-        }
+        drawCircle(if (isRepulsor) Color(0xFFE0F2FE) else Color(0xFF09090B), 18f, Offset(bh.x, bh.y))
+        drawCircle(if (isRepulsor) Color(0xFF0284C7) else Color(0xFFFACC15), 19f, Offset(bh.x, bh.y), style = Stroke(3f))
     }
 
-    // 3. Main Target Model + Motion
+    // 3. Main Target Model + Motion (100% aligned with ModelColliders transforms — zero random objects!)
     when (v.motion) {
         "static" -> {
-            if (v.bh != null) {
-                val bh = v.bh
-                val isRepulsor = bh.strength < 0f
-                for (r in 3 downTo 1) {
-                    val ringCol = if (isRepulsor) Color(0xFF38BDF8).copy(alpha = 0.18f * r) else Color(0xFFA855F7).copy(alpha = 0.18f * r)
-                    drawCircle(ringCol, 16f + r * 11f + sin(t * 3.5f + r) * 3f, Offset(bh.x, bh.y), style = Stroke(4f))
-                }
-                drawCircle(if (isRepulsor) Color(0xFFE0F2FE) else Color(0xFF09090B), 18f, Offset(bh.x, bh.y))
-                drawCircle(if (isRepulsor) Color(0xFF0284C7) else Color(0xFFFACC15), 19f, Offset(bh.x, bh.y), style = Stroke(3f))
-                val padY = 538f
-                drawRoundRect(if (isRepulsor) Color(0xFF0369A1) else Color(0xFF4C1D95), Offset(v.cx - v.w / 2f, padY), Size(v.w, v.h), CornerRadius(6f, 6f))
-                drawRect(Color(0xFFFACC15), Offset(v.cx - v.w / 2f + 4f, padY), Size(v.w - 8f, 4f))
+            if (v.model == "default" && v.bh != null) {
+                val isRepulsor = v.bh.strength < 0f
+                drawRoundRect(if (isRepulsor) Color(0xFF0369A1) else Color(0xFF4C1D95), Offset(v.cx - v.w / 2f, v.topY), Size(v.w, v.h), CornerRadius(6f, 6f))
+                drawRect(Color(0xFFFACC15), Offset(v.cx - v.w / 2f + 4f, v.topY), Size(v.w - 8f, 4f))
             } else {
                 drawDetailedModel(v.model, v.cx, v.topY, v.w, v.h, t)
             }
         }
-        "slide" -> {
-            val baseY = if (v.h < 40f) 548f else FLOOR_Y - v.h
-            val sx = v.cx + sin(t * v.spd) * 38f
-            if (v.h < 40f) {
-                drawLine(Color(0xFFE4E4E7), Offset(v.cx - 56f, baseY + v.h / 2f), Offset(v.cx + 56f, baseY + v.h / 2f), 3f)
+        "tilt" -> {
+            val cy = v.topY + v.h / 2f
+            withTransform({
+                translate(v.cx, cy)
+                rotate(v.tiltAngle * 180f / PI.toFloat(), Offset.Zero)
+            }) {
+                drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t)
             }
-            drawDetailedModel(v.model, sx, baseY, v.w, v.h, t)
+        }
+        "slide" -> {
+            val sx = v.cx + sin(t * v.spd) * v.amp
+            if (v.topY + v.h < FLOOR_Y - 10f) {
+                drawLine(Color(0x6694A3B8), Offset(v.cx - v.amp - 16f, v.topY + v.h / 2f), Offset(v.cx + v.amp + 16f, v.topY + v.h / 2f), 3f)
+            }
+            drawDetailedModel(v.model, sx, v.topY, v.w, v.h, t)
         }
         "elev" -> {
-            val py = 532f + sin(t * v.spd) * 44f
-            drawLine(Color(0xFFE4E4E7), Offset(v.cx, 440f), Offset(v.cx, FLOOR_Y), 3f)
-            drawDetailedModel(v.model, v.cx, py - v.h / 2f, v.w, v.h, t)
+            val cy = v.topY + v.h / 2f + sin(t * v.spd) * v.amp
+            drawLine(Color(0x6694A3B8), Offset(v.cx, (v.topY - v.amp).coerceAtLeast(180f)), Offset(v.cx, FLOOR_Y), 2.5f)
+            drawDetailedModel(v.model, v.cx, cy - v.h / 2f, v.w, v.h, t)
         }
         "seesaw" -> {
-            val py = 564f
-            val baseTri = Path().apply { moveTo(v.cx - 18f, FLOOR_Y); lineTo(v.cx, py); lineTo(v.cx + 18f, FLOOR_Y); close() }
+            val py = v.topY + v.h / 2f
+            val baseTri = Path().apply { moveTo(v.cx - 16f, FLOOR_Y); lineTo(v.cx, py); lineTo(v.cx + 16f, FLOOR_Y); close() }
             drawPath(baseTri, Color(0xFF94A3B8))
             withTransform({
                 translate(v.cx, py)
-                rotate(sin(t * v.spd) * 0.22f * 180f / PI.toFloat(), Offset.Zero)
+                rotate(sin(t * v.spd) * v.amp * 180f / PI.toFloat(), Offset.Zero)
             }) {
                 drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t)
             }
         }
         "spin" -> {
-            val py = 520f
-            val rSpd = 0.62f + (v.idx / 100f) * 0.3f
+            val py = v.topY + v.h / 2f
+            val rSpd = v.spd
             drawRect(Color(0xFFCBD5E1), Offset(v.cx - 4f, py), Size(8f, FLOOR_Y - py))
             withTransform({
                 translate(v.cx, py)
@@ -164,30 +127,35 @@ private fun DrawScope.drawHandcraftedLevel(v: LevelVisual.Handcrafted, t: Float)
             }
         }
         "pendulum" -> {
-            val pivotY = 368f
-            val arm = 148f
-            val a = sin(t * v.spd) * 0.34f
+            val pivotY = (v.topY - 120f).coerceAtLeast(220f)
+            val arm = (v.topY + v.h / 2f) - pivotY
+            val a = sin(t * v.spd) * v.amp
             val px = v.cx + sin(a) * arm
             val py = pivotY + cos(a) * arm
             drawLine(Color(0xFF94A3B8), Offset(v.cx, pivotY), Offset(px, py), 2.5f)
+            drawCircle(Color(0xFF64748B), 4.5f, Offset(v.cx, pivotY))
             withTransform({
                 translate(px, py)
-                rotate(-a * 0.35f * 180f / PI.toFloat(), Offset.Zero)
+                rotate((-a * 0.42f + v.tiltAngle) * 180f / PI.toFloat(), Offset.Zero)
             }) {
                 drawDetailedModel(v.model, 0f, -v.h / 2f, v.w, v.h, t)
             }
         }
         "orbit" -> {
-            val rad = 52f
-            val py = 524f
-            drawCircle(Color(0xFFE4E4E7), rad, Offset(v.cx, py), style = Stroke(2f))
-            drawCircle(Color(0xFF3B82F6), 16f, Offset(v.cx, py))
+            val rad = v.amp
+            val py = v.topY + v.h / 2f
+            drawCircle(Color(0x5594A3B8), rad, Offset(v.cx, py), style = Stroke(2f))
+            drawCircle(Color(0xFF3B82F6), 14f, Offset(v.cx, py))
             for (i in 0 until 3) {
-                val a = t * 0.78f + i * (PI.toFloat() * 2f / 3f)
+                val a = t * v.spd + i * (PI.toFloat() * 2f / 3f)
                 val px = v.cx + cos(a) * rad
                 val py2 = py + sin(a) * rad
-                drawRoundRect(Color(0xFF38BDF8), Offset(px - v.w / 2f, py2 - v.h / 2f), Size(v.w, v.h), CornerRadius(4f, 4f))
-                drawRect(Color(0xFF1E3A8A), Offset(px - 6f, py2 - v.h / 2f), Size(12f, v.h))
+                if (v.model == "default") {
+                    drawRoundRect(Color(0xFF38BDF8), Offset(px - v.w / 2f, py2 - v.h / 2f), Size(v.w, v.h), CornerRadius(4f, 4f))
+                    drawRect(Color(0xFF1E3A8A), Offset(px - 6f, py2 - v.h / 2f), Size(12f, v.h))
+                } else {
+                    drawDetailedModel(v.model, px, py2 - v.h / 2f, v.w, v.h, t)
+                }
             }
         }
     }

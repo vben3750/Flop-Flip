@@ -34,9 +34,12 @@ import com.example.game.PhysicsEngine
 import com.example.game.WORLD_H
 import com.example.game.WORLD_W
 import com.example.game.drawFoodNodes
+import com.example.game.drawLevelBackground
 import com.example.game.drawLevelVisual
 import com.example.game.drawPanGraphic
 import com.example.game.drawPolyFilled
+import com.example.game.levelBgGradientColors
+import androidx.compose.ui.graphics.Brush
 import com.example.ui.theme.ThemeBlueprintBg
 import com.example.ui.theme.ThemeCleanBg
 import com.example.ui.theme.ThemeMintBg
@@ -121,16 +124,20 @@ fun GameCanvasView(
 
         val opts = uiState.save.opts
         val theme = opts.theme
-        val bgColor = when (theme) {
-            "warm" -> ThemeWarmBg
-            "mint" -> ThemeMintBg
-            "sky" -> ThemeSkyBg
-            "blueprint" -> ThemeBlueprintBg
-            "night" -> ThemeNightBg
-            else -> ThemeCleanBg
+        val (outerTop, outerBot, isDark) = if (uiState.mode == GameMode.CREATOR) {
+            val bgColor = when (theme) {
+                "warm" -> ThemeWarmBg
+                "mint" -> ThemeMintBg
+                "sky" -> ThemeSkyBg
+                "blueprint" -> ThemeBlueprintBg
+                "night" -> ThemeNightBg
+                else -> ThemeCleanBg
+            }
+            Triple(bgColor, bgColor, theme == "night" || theme == "blueprint")
+        } else {
+            levelBgGradientColors(uiState.activeLevel, theme)
         }
-        val isDark = theme == "night" || theme == "blueprint"
-        drawRect(bgColor)
+        drawRect(Brush.verticalGradient(listOf(outerTop, outerBot)))
 
         val viewScale = min(size.width / WORLD_W, size.height / WORLD_H)
         val viewOffsetX = (size.width - WORLD_W * viewScale) / 2f
@@ -143,7 +150,10 @@ fun GameCanvasView(
             translate(viewOffsetX + shakeX, viewOffsetY + shakeY)
             scale(viewScale, viewScale, Offset.Zero)
         }) {
-            // Subtle backdrop grid
+            if (uiState.mode != GameMode.CREATOR) {
+                drawLevelBackground(uiState.activeLevel, physics.simTime, theme)
+            }
+            // Subtle backdrop grid when user picks mint/blueprint/night
             if (theme == "mint" || theme == "blueprint") {
                 val gridCol = if (theme == "blueprint") Color(0x2993C5FD) else Color(0x1F10B981)
                 var gx = 30f

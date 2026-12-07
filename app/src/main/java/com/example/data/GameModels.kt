@@ -61,7 +61,7 @@ data class CreatorShape(
 )
 
 data class GameOptions(
-    val theme: String = "clean", // clean, warm, mint, sky, blueprint, night
+    val theme: String = "clean", // clean (level-matched), warm, mint, sky, blueprint, night
     val particles: String = "high", // high, normal, off
     val shake: Boolean = true,
     val trail: Boolean = true,
@@ -70,7 +70,10 @@ data class GameOptions(
     val aimMode: String = "short", // off, short, long
     val slowMo: Boolean = false,
     val highContrast: Boolean = false,
-    val largeHud: Boolean = false
+    val largeHud: Boolean = false,
+    val homeTimeMode: String = "auto", // auto, day, sunset, night
+    val homeScene: String = "kitchen", // kitchen, rooftop, cafe, arcade, starlight
+    val homeFloating: Boolean = true
 )
 
 data class GameSaveState(

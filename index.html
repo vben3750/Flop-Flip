@@ -7,9 +7,10 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Flop &amp; Flip" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="store-assets/apple-touch-icon-180x180.png" />
   <link rel="icon" type="image/png" sizes="180x180" href="store-assets/apple-touch-icon-180x180.png" />
-  <title>Flop &amp; Flip — 100-Level Edition</title>
+  <title>Flop &amp; Flip — 200-Level Edition</title>
   <style>
     * {
       box-sizing: border-box;
@@ -450,15 +451,131 @@
     }
     .modal-pop { animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
+    /* Dynamic Time-of-Day Home Screen */
+    #startMenu {
+      padding: 0 !important;
+      overflow-y: auto;
+      background: transparent !important;
+    }
+    #homeSkyCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .menu-scroll-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 16px 24px 16px;
+      gap: 10px;
+    }
+    .home-top-bar {
+      width: 100%;
+      max-width: 332px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sky-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(255,255,255,0.85);
+      color: #18181b;
+      backdrop-filter: blur(8px);
+    }
+    .home-custom-card {
+      width: 100%;
+      max-width: 332px;
+      background: rgba(255,255,255,0.90);
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: 18px;
+      padding: 11px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+      text-align: left;
+    }
+    .home-custom-card .hc-lbl {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin: 0 0 5px 0;
+      display: block;
+    }
+    .home-custom-row {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .home-custom-row:last-child { margin-bottom: 0; }
+    .hc-chip {
+      flex: 1;
+      padding: 6.5px 4px;
+      border-radius: 9px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(244,244,245,0.92);
+      color: #27272a;
+      text-align: center;
+    }
+    .hc-chip.active { background: #f59e0b; color: #18181b; }
+    .hc-chip.scene-active { background: #0284c7; color: #ffffff; }
+    .hc-chip.glow-active { background: #10b981; color: #ffffff; }
+
     /* Menu */
     .menu-box {
       width: 100%;
-      max-width: 326px;
+      max-width: 332px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      border-radius: 26px;
+      padding: 16px 16px 16px 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
     }
+    #startMenu.dark-sky .sky-pill {
+      background: rgba(15, 23, 42, 0.62);
+      border-color: rgba(255,255,255,0.22);
+      color: #f8fafc;
+    }
+    #startMenu.dark-sky .menu-box,
+    #startMenu.dark-sky .home-custom-card {
+      background: rgba(17, 24, 39, 0.84);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+    }
+    #startMenu.dark-sky .menu-sub { color: #cbd5e1 !important; }
+    #startMenu.dark-sky .menu-stats,
+    #startMenu.dark-sky .secondary-btn,
+    #startMenu.dark-sky .hc-chip:not(.active):not(.scene-active):not(.glow-active) {
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+    }
+    #startMenu.dark-sky .primary-btn {
+      background: #f59e0b;
+      color: #18181b;
+    }
+    #startMenu.dark-sky .hc-lbl { color: #94a3b8; }
     .menu-stats {
       display: flex;
       align-items: center;
@@ -470,6 +587,22 @@
       font-size: 11px;
       font-weight: 700;
       color: #52525b;
+    }
+    .danger-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .danger-confirm-box {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
     }
     .primary-btn {
       width: 100%;
@@ -707,7 +840,7 @@
         <div id="gameHud" class="hidden">
           <button id="btnHudLevelCard" class="hud-level-card btn-pill" title="Select Level">
             <div class="hud-meta">
-              <span id="hudLevelNum">LVL 1 / 100</span>
+              <span id="hudLevelNum">LVL 1 / 200</span>
               <span class="hud-dot"></span>
               <span id="hudFlips">Flips: 0</span>
             </div>
@@ -762,54 +895,83 @@
 
         <!-- Start Menu Overlay -->
         <div id="startMenu" class="overlay">
-          <div class="menu-box modal-pop">
-            <div style="margin-bottom: 6px;">
-              <svg width="124" height="74" viewBox="0 0 136 84" fill="none">
-                <path d="M62 24 C74 10, 96 14, 104 28 C108 35, 102 42, 95 36 C88 30, 74 27, 66 36 C60 42, 55 32, 62 24 Z" fill="#E6645C"/>
-                <path d="M65 27 C75 16, 93 19, 100 30" stroke="#FAD4C8" stroke-width="3.5" stroke-linecap="round"/>
-                <rect x="14" y="54" width="38" height="9" rx="3" transform="rotate(-10 14 54)" fill="#B5895A"/>
-                <path d="M48 48 L112 37 L107 52 C106 55 103 57 99 58 L55 65 C51 66 48 63 48 59 Z" fill="#232325"/>
-              </svg>
-            </div>
-            <h1 style="font-size: 28px; font-weight: 900; letter-spacing: -0.03em; margin: 0 0 2px 0;">FLOP &amp; FLIP</h1>
-            <p style="font-size: 11px; font-weight: 600; color: #a1a1aa; margin: 0 0 12px 0;">100 Handcrafted Levels &bull; 50 Foods &bull; 50 Pans</p>
-
-            <div class="menu-stats">
-              <div><span style="color:#10b981;">&#10003;</span> <span id="menuLevelsDone">0 / 100</span></div>
-              <span class="hud-dot"></span>
-              <div id="menuAwardsDone">0 / 42 Awards</div>
-              <span class="hud-dot"></span>
-              <div id="menuDailyStreak">&#128293; 0</div>
+          <canvas id="homeSkyCanvas"></canvas>
+          <div class="menu-scroll-wrap">
+            <div class="home-top-bar">
+              <div id="homeTimeBadge" class="sky-pill">&#9728;&#65039; Sunny Day</div>
+              <button id="btnToggleHomeCustom" class="sky-pill btn-pill">&#127912; Customize Home</button>
             </div>
 
-            <button id="btnPlayContinue" class="primary-btn btn-pill">Play Level 1</button>
-            <button id="btnMenuDropBox" class="accent-btn btn-pill hidden">&#127873; Open Drop Box (1)</button>
+            <div id="homeCustomPanel" class="home-custom-card hidden">
+              <span class="hc-lbl">Sky &amp; Time of Day</span>
+              <div class="home-custom-row" id="homeSkyRow">
+                <button data-sky="auto" class="hc-chip btn-pill active">Auto</button>
+                <button data-sky="day" class="hc-chip btn-pill">Sunny</button>
+                <button data-sky="sunset" class="hc-chip btn-pill">Sunset</button>
+                <button data-sky="night" class="hc-chip btn-pill">Night</button>
+              </div>
+              <span class="hc-lbl">Home Scene</span>
+              <div class="home-custom-row" id="homeSceneRow">
+                <button data-scene="kitchen" class="hc-chip btn-pill scene-active">Hills</button>
+                <button data-scene="rooftop" class="hc-chip btn-pill">City</button>
+                <button data-scene="cafe" class="hc-chip btn-pill">Cafe</button>
+                <button data-scene="arcade" class="hc-chip btn-pill">Neon</button>
+                <button data-scene="starlight" class="hc-chip btn-pill">Aurora</button>
+              </div>
+              <div class="home-custom-row">
+                <button id="btnHomeGlow" class="hc-chip btn-pill glow-active">Ambient Glow Particles: ON</button>
+              </div>
+            </div>
 
-            <div class="menu-grid">
-              <button id="btnOpenLevels" class="secondary-btn btn-pill">
-                <span>&#128506;&#65039;</span>
-                100 Levels
-              </button>
-              <button id="btnOpenSkins" class="secondary-btn btn-pill">
-                <span>&#127859;</span>
-                Wardrobe
-              </button>
-              <button id="btnOpenAchievements" class="secondary-btn btn-pill">
-                <span>&#127942;</span>
-                Awards
+            <div class="menu-box modal-pop">
+              <div style="margin-bottom: 4px;">
+                <svg width="120" height="72" viewBox="0 0 136 84" fill="none">
+                  <path d="M62 24 C74 10, 96 14, 104 28 C108 35, 102 42, 95 36 C88 30, 74 27, 66 36 C60 42, 55 32, 62 24 Z" fill="#E6645C"/>
+                  <path d="M65 27 C75 16, 93 19, 100 30" stroke="#FAD4C8" stroke-width="3.5" stroke-linecap="round"/>
+                  <rect x="14" y="54" width="38" height="9" rx="3" transform="rotate(-10 14 54)" fill="#B5895A"/>
+                  <path d="M48 48 L112 37 L107 52 C106 55 103 57 99 58 L55 65 C51 66 48 63 48 59 Z" fill="#232325"/>
+                </svg>
+              </div>
+              <h1 style="font-size: 27px; font-weight: 900; letter-spacing: -0.03em; margin: 0 0 2px 0;">FLOP &amp; FLIP</h1>
+              <p class="menu-sub" style="font-size: 11px; font-weight: 600; color: #71717a; margin: 0 0 11px 0;">200 Handcrafted Levels &bull; 50 Foods &bull; 50 Pans</p>
+
+              <div class="menu-stats">
+                <div><span style="color:#10b981;">&#10003;</span> <span id="menuLevelsDone">0 / 200</span></div>
+                <span class="hud-dot"></span>
+                <div id="menuAwardsDone">0 / 42 Awards</div>
+                <span class="hud-dot"></span>
+                <div id="menuDailyStreak">&#128293; 0</div>
+              </div>
+
+              <button id="btnPlayContinue" class="primary-btn btn-pill">Play Level 1</button>
+              <button id="btnMenuDropBox" class="accent-btn btn-pill hidden">&#127873; Open Drop Box (1)</button>
+
+              <div class="menu-grid">
+                <button id="btnOpenLevels" class="secondary-btn btn-pill">
+                  <span>&#128506;&#65039;</span>
+                  200 Levels
+                </button>
+                <button id="btnOpenSkins" class="secondary-btn btn-pill">
+                  <span>&#127859;</span>
+                  Wardrobe
+                </button>
+                <button id="btnOpenAchievements" class="secondary-btn btn-pill">
+                  <span>&#127942;</span>
+                  Awards
+                </button>
+              </div>
+              <div class="menu-grid-2" style="margin-bottom: 7px;">
+                <button id="btnPlayDaily" class="secondary-btn btn-pill" style="flex-direction:row; justify-content:center;">
+                  <span>&#128197;</span> Daily Level
+                </button>
+                <button id="btnOpenCreator" class="secondary-btn btn-pill" style="flex-direction:row; justify-content:center;">
+                  <span>&#9999;&#65039;</span> Level Creator
+                </button>
+              </div>
+              <button id="btnOpenOptions" class="secondary-btn btn-pill" style="width:100%; flex-direction:row; justify-content:center; padding:9px;">
+                <span>&#9881;&#65039;</span> Options &amp; Privacy
               </button>
             </div>
-            <div class="menu-grid-2" style="margin-bottom: 7px;">
-              <button id="btnPlayDaily" class="secondary-btn btn-pill" style="flex-direction:row; justify-content:center;">
-                <span>&#128197;</span> Daily Level
-              </button>
-              <button id="btnOpenCreator" class="secondary-btn btn-pill" style="flex-direction:row; justify-content:center;">
-                <span>&#9999;&#65039;</span> Level Creator
-              </button>
-            </div>
-            <button id="btnOpenOptions" class="secondary-btn btn-pill" style="width:100%; flex-direction:row; justify-content:center; padding:9px;">
-              <span>&#9881;&#65039;</span> Options &amp; Customization
-            </button>
           </div>
         </div>
 
@@ -818,28 +980,47 @@
           <div class="modal-card modal-pop">
             <div class="modal-header">
               <div>
-                <h2 class="modal-title">Options &amp; Customization</h2>
-                <p class="modal-sub">Visuals, physics feel &amp; accessibility</p>
+                <h2 class="modal-title">Options &amp; Privacy</h2>
+                <p class="modal-sub">Home sky, gameplay feel, accessibility &amp; data</p>
               </div>
               <button class="closeModalBtn close-btn btn-pill">&times;</button>
             </div>
             <div class="tab-row">
               <button id="optTabVisuals" class="tab-btn active btn-pill">Visuals</button>
               <button id="optTabGameplay" class="tab-btn btn-pill">Gameplay</button>
-              <button id="optTabAccess" class="tab-btn btn-pill">Access</button>
+              <button id="optTabAccess" class="tab-btn btn-pill">Access &amp; Data</button>
             </div>
             <div class="scroll-body">
               <!-- Visuals Pane -->
               <div id="optPaneVisuals">
                 <div class="opt-section">
-                  <span class="opt-label">Kitchen Backdrop</span>
+                  <span class="opt-label">Home Screen Sky (Time of Day)</span>
+                  <div class="opt-row" id="optHomeSkyRow">
+                    <button data-sky="auto" class="opt-chip btn-pill active">Auto (Live Clock)</button>
+                    <button data-sky="day" class="opt-chip btn-pill">Sunny Day</button>
+                    <button data-sky="sunset" class="opt-chip btn-pill">Golden Sunset</button>
+                    <button data-sky="night" class="opt-chip btn-pill">Starry Night</button>
+                  </div>
+                </div>
+
+                <div class="opt-section">
+                  <span class="opt-label">Home Backdrop Scene</span>
+                  <div class="opt-row" id="optHomeSceneRow">
+                    <button data-scene="kitchen" class="opt-chip btn-pill active">Rolling Hills</button>
+                    <button data-scene="rooftop" class="opt-chip btn-pill">City Rooftop</button>
+                    <button data-scene="cafe" class="opt-chip btn-pill">Bistro Cafe</button>
+                    <button data-scene="arcade" class="opt-chip btn-pill">Neon Grid</button>
+                    <button data-scene="starlight" class="opt-chip btn-pill">Aurora Glow</button>
+                  </div>
+                </div>
+
+                <div class="opt-section">
+                  <span class="opt-label">Level Backdrop Style</span>
                   <div class="opt-row" id="optThemeRow">
-                    <button data-theme="clean" class="opt-chip btn-pill active">Crisp White</button>
-                    <button data-theme="warm" class="opt-chip btn-pill">Warm Cream</button>
+                    <button data-theme="clean" class="opt-chip btn-pill active">Level-Matched</button>
                     <button data-theme="mint" class="opt-chip btn-pill">Mint Grid</button>
-                    <button data-theme="sky" class="opt-chip btn-pill">Pastel Sky</button>
                     <button data-theme="blueprint" class="opt-chip btn-pill">Blueprint</button>
-                    <button data-theme="night" class="opt-chip btn-pill">Night Diner</button>
+                    <button data-theme="night" class="opt-chip btn-pill">Night Override</button>
                   </div>
                 </div>
 
@@ -893,7 +1074,7 @@
                 </div>
               </div>
 
-              <!-- Accessibility & Audio Pane -->
+              <!-- Accessibility & Data Pane -->
               <div id="optPaneAccess" class="hidden">
                 <div class="opt-section">
                   <span class="opt-label">Accessibility</span>
@@ -909,6 +1090,23 @@
                   <div class="opt-row">
                     <button id="optToggleSound" class="opt-chip btn-pill active">Sound: ON</button>
                     <button id="optBackMenu" class="opt-chip btn-pill">Main Menu</button>
+                  </div>
+                </div>
+
+                <div class="opt-section">
+                  <span class="opt-label">Privacy &amp; Account Data</span>
+                  <p style="font-size:10.5px; color:#52525b; margin:0 0 8px 0; line-height:1.4;">
+                    Flop &amp; Flip stores progress locally on your device with no login required. You can permanently delete all saved progress, unlocked foods/pans, custom levels, and preferences at any time.
+                  </p>
+                  <button id="btnDeleteDataStart" class="danger-btn btn-pill">Delete Account &amp; All App Data</button>
+                  <div id="deleteConfirmBox" class="danger-confirm-box hidden">
+                    <div style="font-size:11px; font-weight:800; color:#991b1b; margin-bottom:6px;">
+                      Permanently erase all saved levels, unlocks, and settings?
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <button id="btnDeleteDataConfirm" class="danger-btn btn-pill" style="flex:1;">Yes, Delete All</button>
+                      <button id="btnDeleteDataCancel" class="opt-chip btn-pill" style="flex:1;">Cancel</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -958,13 +1156,13 @@
           </div>
         </div>
 
-        <!-- Level Select Modal (100 Levels) -->
+        <!-- Level Select Modal (200 Levels) -->
         <div id="levelsModal" class="overlay hidden">
           <div class="modal-card modal-pop">
             <div class="modal-header">
               <div>
-                <h2 class="modal-title">100 Levels</h2>
-                <p id="levelsProgressSub" class="modal-sub">0 / 100 Cleared</p>
+                <h2 class="modal-title">200 Levels</h2>
+                <p id="levelsProgressSub" class="modal-sub">0 / 200 Cleared</p>
               </div>
               <div style="display:flex; align-items:center; gap:5px;">
                 <button id="btnUnlockAll" class="btn-pill" style="font-size:9.5px; font-weight:800; padding:6px 8px; border-radius:9px; background:#f4f4f5; color:#52525b;">Unlock All</button>
@@ -1566,9 +1764,10 @@
       ];
 
       // =========================================================================
-      // 4. IN-MEMORY SESSION STATE (NO LOCALSTORAGE)
+      // 4. LOCAL STORAGE PERSISTENCE + IN-APP DATA DELETION
       // =========================================================================
-      let save = defaultSave();
+      const SAVE_STORAGE_KEY = 'flop_flip_web_save_v2';
+      let save = loadSavedState();
 
       function defaultSave() {
         return {
@@ -1616,12 +1815,47 @@
             aimMode: 'short',
             slowMo: false,
             highContrast: false,
-            largeHud: false
+            largeHud: false,
+            homeTimeMode: 'auto',
+            homeScene: 'kitchen',
+            homeFloating: true
           }
         };
       }
+      function loadSavedState() {
+        const base = defaultSave();
+        try {
+          const raw = window.localStorage && localStorage.getItem(SAVE_STORAGE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          return Object.assign(base, parsed, { opts: Object.assign(base.opts, parsed.opts || {}) });
+        } catch {
+          return base;
+        }
+      }
       function persistSave() {
+        try {
+          if (window.localStorage) localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
+        } catch {}
         return true;
+      }
+      function deleteAllUserData() {
+        try {
+          if (window.localStorage) localStorage.removeItem(SAVE_STORAGE_KEY);
+        } catch {}
+        save = defaultSave();
+        creatorShapes = [];
+        creatorPhotoImg = null;
+        creatorEnv = 'none';
+        applyFrameStyle();
+        updateMuteIcon();
+        loadCampaignLevel(0);
+        returnToMainMenu();
+        updateHomeCustomUI();
+        renderOptionsModal();
+        const box = document.getElementById('deleteConfirmBox');
+        if (box) box.classList.add('hidden');
+        showAchievementToast({ secret: false, title: 'All App Data Deleted', rn: 'Fresh start ready' });
       }
       function countCompleted(s) { return Object.keys(s.cleared).filter(k => s.cleared[k]).length; }
       function countCategory(s, cat) {
@@ -1630,6 +1864,9 @@
           if (s.cleared[k] && LEVELS[+k] && LEVELS[+k].cat === cat) n++;
         }
         return n;
+      }
+      function levelIndexByName(name) {
+        return LEVELS.findIndex(l => l && l.name === name);
       }
 
       // =========================================================================
@@ -1640,7 +1877,7 @@
         { id: 'a_lvl5',     secret: false, title: 'Line Cook',          desc: 'Clear 5 campaign levels',           rt: 'food', ri: 'pancake_stack', rn: 'Pancake Stack',      gp: s => ({ cur: Math.min(countCompleted(s), 5), max: 5 }) },
         { id: 'a_sniper1',  secret: false, title: 'First-Try Sniper',   desc: 'Clear any level in 1 flip',         rt: 'food', ri: 'pizza_slice',   rn: 'Pepperoni Pizza',    gp: s => ({ cur: Math.min(s.firstTryWins, 1), max: 1 }) },
         { id: 'a_lvl10',    secret: false, title: 'Sous Chef',          desc: 'Clear 10 campaign levels',          rt: 'pan',  ri: 'copper',        rn: 'Copper Chef Pan',    gp: s => ({ cur: Math.min(countCompleted(s), 10), max: 10 }) },
-        { id: 'a_liberty',  secret: false, title: 'Lady Liberty',       desc: 'Clear Statue of Liberty (Lvl 8)',   rt: 'pan',  ri: 'steel',         rn: 'Stainless Steel',    gp: s => ({ cur: s.cleared[7] ? 1 : 0, max: 1 }) },
+        { id: 'a_liberty',  secret: false, title: 'Lady Liberty',       desc: 'Clear Statue of Liberty',           rt: 'pan',  ri: 'steel',         rn: 'Stainless Steel',    gp: s => { const i = levelIndexByName('Statue of Liberty'); return { cur: i >= 0 && s.cleared[i] ? 1 : 0, max: 1 }; } },
         { id: 'a_flips25',  secret: false, title: 'Wrist Flicker',      desc: 'Flip 25 times total',               rt: 'food', ri: 'waffle',        rn: 'Belgian Waffle',     gp: s => ({ cur: Math.min(s.totalFlips, 25), max: 25 }) },
         { id: 'a_moving',   secret: false, title: 'Motion Rider',       desc: 'Clear a moving/rotating level',     rt: 'pan',  ri: 'teal',          rn: 'Non-Stick Teal',     gp: s => ({ cur: Math.min(s.movingWins, 1), max: 1 }) },
         { id: 'a_lvl15',    secret: false, title: 'Grill Master',       desc: 'Clear 15 campaign levels',          rt: 'food', ri: 'steak',         rn: 'Sizzling Steak',     gp: s => ({ cur: Math.min(countCompleted(s), 15), max: 15 }) },
@@ -1661,9 +1898,9 @@
         { id: 'a_bh',       secret: false, title: 'Event Horizon',      desc: 'Beat A Black Hole level',           rt: 'food', ri: 'galaxy_egg',    rn: 'Galaxy Egg',         gp: s => ({ cur: Math.min(s.blackHoleWins, 1), max: 1 }) },
         { id: 'a_wheel1',   secret: false, title: 'Lucky Spinner',      desc: 'Spin a Drop Box Wheel',             rt: 'none', ri: '',              rn: 'Spinner Badge',      gp: s => ({ cur: Math.min(s.wheelSpins, 1), max: 1 }) },
         { id: 'a_wheel10',  secret: false, title: 'High Roller',        desc: 'Spin 10 Drop Box Wheels',           rt: 'none', ri: '',              rn: 'VIP Badge',          gp: s => ({ cur: Math.min(s.wheelSpins, 10), max: 10 }) },
-        { id: 'a_lvl120',   secret: false, title: 'Void Walker',        desc: 'Clear 70 campaign levels',          rt: 'pan',  ri: 'cosmic_void',   rn: 'Cosmic Void Pan',    gp: s => ({ cur: Math.min(countCompleted(s), 70), max: 70 }) },
-        { id: 'a_lvl150',   secret: false, title: 'Diamond Grill',      desc: 'Clear 85 campaign levels',          rt: 'food', ri: 'diamond_steak', rn: 'Diamond Steak',      gp: s => ({ cur: Math.min(countCompleted(s), 85), max: 85 }) },
-        { id: 'a_lvl200',   secret: false, title: 'Centurion Chef',     desc: 'Clear all 100 campaign levels',     rt: 'food', ri: 'golden_bacon',  rn: '24K Golden Bacon',   gp: s => ({ cur: Math.min(countCompleted(s), 100), max: 100 }) },
+        { id: 'a_lvl120',   secret: false, title: 'Void Walker',        desc: 'Clear 120 campaign levels',         rt: 'pan',  ri: 'cosmic_void',   rn: 'Cosmic Void Pan',    gp: s => ({ cur: Math.min(countCompleted(s), 120), max: 120 }) },
+        { id: 'a_lvl150',   secret: false, title: 'Diamond Grill',      desc: 'Clear 150 campaign levels',         rt: 'food', ri: 'diamond_steak', rn: 'Diamond Steak',      gp: s => ({ cur: Math.min(countCompleted(s), 150), max: 150 }) },
+        { id: 'a_lvl200',   secret: false, title: 'Grandmaster 200',    desc: 'Clear all 200 campaign levels',     rt: 'food', ri: 'golden_bacon',  rn: '24K Golden Bacon',   gp: s => ({ cur: Math.min(countCompleted(s), 200), max: 200 }) },
         { id: 'a_col20',    secret: false, title: 'Trophy Collector',   desc: 'Unlock 20 achievements',            rt: 'pan',  ri: 'diamond',       rn: 'Royal Diamond',      gp: s => ({ cur: Math.min(s.unlockedAchievements.filter(x => x !== 'a_col20' && x !== 'a_col35').length, 20), max: 20 }) },
         { id: 'a_col35',    secret: false, title: 'Grand Master Chef',  desc: 'Unlock 35 achievements',            rt: 'pan',  ri: 'masterpiece',   rn: "Chef's Masterpiece", gp: s => ({ cur: Math.min(s.unlockedAchievements.filter(x => x !== 'a_col35').length, 35), max: 35 }) },
 
@@ -1674,9 +1911,9 @@
         { id: 's_flips500', secret: true, hint: 'Your wrist must be made of steel.',      title: 'Five Hundred Flips', desc: 'Flip 500 times total',              rt: 'none', ri: '',              rn: 'Iron Wrist Badge',   gp: s => ({ cur: Math.min(s.totalFlips, 500), max: 500 }) },
         { id: 's_daily3',   secret: true, hint: 'Come back three days in a row.',         title: 'Daily Devotee',      desc: 'Reach a 3-day Daily streak',        rt: 'none', ri: '',              rn: 'Calendar Badge',     gp: s => ({ cur: Math.min(s.dailyStreak, 3), max: 3 }) },
         { id: 's_photo',    secret: true, hint: 'Bring your own photo into the kitchen.', title: 'Photo Finish',       desc: 'Upload a photo in Level Creator',   rt: 'none', ri: '',              rn: 'Camera Badge',       gp: s => ({ cur: Math.min(s.photoUploads, 1), max: 1 }) },
-        { id: 's_monalisa', secret: true, hint: 'Put breakfast on a Renaissance smile.',  title: 'Fine Dining Art',    desc: 'Clear the Mona Lisa level',         rt: 'none', ri: '',              rn: 'Louvre Badge',       gp: s => ({ cur: s.cleared[4] ? 1 : 0, max: 1 }) },
-        { id: 's_bill',     secret: true, hint: 'Check, please!',                         title: 'Tip Included',       desc: 'Clear The Bill level',              rt: 'none', ri: '',              rn: 'Receipt Badge',      gp: s => ({ cur: s.cleared[11] ? 1 : 0, max: 1 }) },
-        { id: 's_kevin',    secret: true, hint: 'Six degrees of crispy breakfast.',       title: 'Six Degrees',        desc: 'Clear the Kevin Bacon level',       rt: 'none', ri: '',              rn: 'Hollywood Badge',    gp: s => ({ cur: s.cleared[14] ? 1 : 0, max: 1 }) },
+        { id: 's_monalisa', secret: true, hint: 'Put breakfast on a Renaissance smile.',  title: 'Fine Dining Art',    desc: 'Clear the Mona Lisa level',         rt: 'none', ri: '',              rn: 'Louvre Badge',       gp: s => { const i = levelIndexByName('Mona Lisa'); return { cur: i >= 0 && s.cleared[i] ? 1 : 0, max: 1 }; } },
+        { id: 's_bill',     secret: true, hint: 'Check, please!',                         title: 'Tip Included',       desc: 'Clear The Bill level',              rt: 'none', ri: '',              rn: 'Receipt Badge',      gp: s => { const i = levelIndexByName('The Bill'); return { cur: i >= 0 && s.cleared[i] ? 1 : 0, max: 1 }; } },
+        { id: 's_kevin',    secret: true, hint: 'Six degrees of crispy breakfast.',       title: 'Six Degrees',        desc: 'Clear the Kevin Bacon level',       rt: 'none', ri: '',              rn: 'Hollywood Badge',    gp: s => { const i = levelIndexByName('Kevin Bacon'); return { cur: i >= 0 && s.cleared[i] ? 1 : 0, max: 1 }; } },
         { id: 's_lowg',     secret: true, hint: 'One small flip for a chef...',           title: 'Lunar Landing',      desc: 'Clear a Low-Gravity space level',   rt: 'none', ri: '',              rn: 'Moon Badge',         gp: s => ({ cur: Math.min(s.lowGWins, 1), max: 1 }) },
         { id: 's_foodie',   secret: true, hint: 'Fill your pantry with 20 foods.',        title: 'Full Pantry',        desc: 'Unlock 20 different foods',         rt: 'none', ri: '',              rn: 'Pantry Badge',       gp: s => ({ cur: Math.min(s.unlockedFood.length, 20), max: 20 }) }
       ];
@@ -1736,7 +1973,7 @@
 
       function makeLevel(def) {
         const hasMoving = def.colliders.some(c => !!c.getTransform);
-        return Object.assign({ material: 'normal', model: null, wind: null, updraft: null, gravityMul: 1.0, blackHole: null, moving: hasMoving }, def);
+        return Object.assign({ material: 'normal', bgTheme: 'diner', model: null, wind: null, updraft: null, gravityMul: 1.0, blackHole: null, moving: hasMoving }, def);
       }
 
       function resolveSurfaceSound(lvl) {
@@ -1745,27 +1982,38 @@
         const m = lvl.model;
         if (m) {
           const byModel = {
-            ramen: 'ceramic_wet', coffee_mug: 'ceramic_wet', teapot: 'ceramic_wet',
-            sushi_conveyor: 'ceramic',
+            ramen: 'ceramic_wet', coffee_mug: 'ceramic_wet', teapot: 'ceramic_wet', fondue: 'ceramic_wet',
+            sushi_conveyor: 'ceramic', sundae: 'ceramic',
             the_scream: 'wood', torii_gate: 'wood', starry_night: 'wood', pagoda: 'wood', bento: 'wood',
+            dim_sum: 'wood', sushi_boat: 'wood', knife_block: 'wood', guitar: 'wood', bowling_pin: 'wood',
+            jenga_tower: 'wood', metronome: 'wood',
             sailboat: 'wood_water', great_wave: 'water',
-            pyramid: 'stone', taj_mahal: 'stone', volcano: 'stone', lighthouse: 'stone', chess_queen: 'stone', stonehenge: 'stone',
-            error_404: 'digital', bar_chart: 'digital', arcade: 'digital', qr_code: 'digital', pause_btn: 'digital', retro_tv: 'digital',
-            donut_tower: 'food_soft', birthday_cake: 'food_soft', cheese_wheel: 'food_soft',
+            pyramid: 'stone', taj_mahal: 'stone', volcano: 'stone', lighthouse: 'stone', chess_queen: 'stone',
+            chess_knight: 'stone', stonehenge: 'stone', colosseum: 'stone', mayan_temple: 'stone',
+            castle_turret: 'stone', obelisk: 'stone', sydney_opera: 'stone',
+            error_404: 'digital', bar_chart: 'digital', arcade: 'digital', qr_code: 'digital', pause_btn: 'digital',
+            retro_tv: 'digital', neon_sign: 'digital', cassette: 'plastic', floppy_disk: 'plastic', camera: 'plastic',
+            donut_tower: 'food_soft', birthday_cake: 'food_soft', wedding_cake: 'food_soft', cheese_wheel: 'food_soft',
+            gingerbread: 'food_soft', macaron_spire: 'food_soft', cotton_candy: 'food_soft', pineapple: 'melon',
+            chocolate_fountain: 'ceramic_wet',
             balloon_dog: 'balloon', hot_air_balloon: 'balloon',
-            rubber_duck: 'duck', grand_piano: 'piano', big_ben: 'bell', toaster: 'toaster',
-            soup_can: 'tin_can', trash_bin: 'tin_can',
+            rubber_duck: 'duck', grand_piano: 'piano', drum_kit: 'bouncy', saxophone: 'bell', big_ben: 'bell', toaster: 'toaster',
+            soup_can: 'tin_can', trash_bin: 'tin_can', espresso: 'metal_hollow',
             anvil: 'anvil', oscar_trophy: 'metal_heavy', crown: 'metal_heavy', final_boss: 'metal_heavy',
-            battery: 'metal_hollow', mars_rover: 'metal_hollow', rocket: 'metal_hollow', melting_clock: 'metal_hollow', taco_truck: 'metal_hollow', golden_gate: 'metal_hollow',
-            submarine: 'sonar', boba_tea: 'plastic_cup', credit_card: 'plastic', rubik_cube: 'plastic',
+            knife_edge: 'metal_heavy', empire_state: 'metal_heavy', burj_khalifa: 'metal_heavy',
+            battery: 'metal_hollow', mars_rover: 'metal_hollow', rocket: 'metal_hollow', melting_clock: 'metal_hollow',
+            taco_truck: 'metal_hollow', golden_gate: 'metal_hollow', space_needle: 'metal_hollow', water_tower: 'metal_hollow',
+            cocktail_shaker: 'metal_hollow', whisk_tower: 'metal_hollow', microscope: 'metal_hollow',
+            tesla_coil: 'metal_hollow', satellite_dish: 'metal_hollow', ferris_wheel: 'metal_hollow',
+            submarine: 'sonar', boba_tea: 'plastic_cup', credit_card: 'plastic', rubik_cube: 'plastic', dna_helix: 'plastic',
             keyboard_key: 'keycap', clapperboard: 'clapper', boombox: 'boombox', vinyl_spin: 'vinyl',
-            jelly_mold: 'jelly', ketchup: 'ketchup', watermelon_giant: 'melon', trampoline: 'bouncy',
-            wine_glass: 'crystal', champagne_tower: 'crystal', disco_ball: 'crystal',
-            hourglass: 'glass', gumball: 'glass', honey_jar: 'glass', lava_lamp: 'glass',
-            iceberg: 'ice', snow_globe: 'ice', mount_fuji: 'ice',
+            jelly_mold: 'jelly', ketchup: 'ketchup', watermelon_giant: 'melon', trampoline: 'bouncy', champagne_cork: 'bouncy',
+            wine_glass: 'crystal', champagne_tower: 'crystal', disco_ball: 'crystal', crystal_prism: 'crystal', needle_boss: 'crystal',
+            hourglass: 'glass', gumball: 'glass', honey_jar: 'glass', lava_lamp: 'glass', french_press: 'glass', flask: 'glass',
+            iceberg: 'ice', snow_globe: 'ice', mount_fuji: 'ice', igloo: 'ice', snowman: 'ice', ski_jump: 'ice',
             popcorn: 'cardboard', pizza_boxes: 'cardboard', milk_carton: 'cardboard',
-            sticky_note: 'paper', folder: 'paper', calendar: 'paper', polaroid: 'paper',
-            ufo: 'space', jupiter: 'space'
+            sticky_note: 'paper', folder: 'paper', calendar: 'paper', polaroid: 'paper', origami_crane: 'paper',
+            ufo: 'space', jupiter: 'space', crescent_moon: 'space'
           };
           if (byModel[m]) return byModel[m];
         }
@@ -2584,15 +2832,15 @@
             break;
           }
           case 'bar_chart': {
-            ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 2;
-            roundRect(ctx, left, topY, w, h, 6); ctx.fill(); ctx.stroke();
-            const bars = [0.42, 0.68, 0.85, 0.56];
+            const bars = [0.42, 0.68, 0.90, 0.58];
             const cols = ['#3B82F6', '#10B981', '#F59E0B', '#EC4899'];
-            const bw = (w - 22) / 4;
+            const bw = (w - 18) / 4;
+            ctx.fillStyle = '#334155';
+            roundRect(ctx, left, bot - 8, w, 8, 3); ctx.fill();
             bars.forEach((p, idx) => {
-              const bh = (h - 22) * p;
+              const bh = (h - 10) * p;
               ctx.fillStyle = cols[idx];
-              roundRect(ctx, left + 8 + idx * (bw + 2), bot - 10 - bh, bw, bh, [3, 3, 0, 0]); ctx.fill();
+              roundRect(ctx, left + 5 + idx * (bw + 2.5), bot - 8 - bh, bw, bh, [3, 3, 0, 0]); ctx.fill();
             });
             break;
           }
@@ -2649,236 +2897,1255 @@
             break;
           }
           default: {
-            ctx.fillStyle = '#334155'; roundRect(ctx, left, topY, w, h, 7); ctx.fill();
-            ctx.fillStyle = '#38BDF8'; ctx.fillRect(left + 4, topY, w - 8, 5);
+            if (!drawNewHandcraftedModel(ctx, m, cx, topY, w, h, t)) {
+              ctx.fillStyle = '#334155'; roundRect(ctx, left, topY, w, h, 7); ctx.fill();
+              ctx.fillStyle = '#38BDF8'; ctx.fillRect(left + 4, topY, w - 8, 5);
+            }
             break;
           }
         }
       }
 
-      // 80 Hand-Picked, Creative Levels (Levels 21–100) — Now with diverse OBSTACLES too!
-      const HANDCRAFTED_80 = [
-        // 21–40
-        { name: 'Ramen Bowl',        cat: 'Foods', m: 'ramen',          w: 84, h: 78,  updraft: { x: 262, w: 84, strength: -0.052 } },
-        { name: 'The Scream',        cat: 'Art',   m: 'the_scream',     w: 84, h: 126 },
-        { name: 'Great Pyramid',     cat: 'Space', m: 'pyramid',        w: 76, h: 108 },
-        { name: '404 Error Sign',    cat: 'Meta',  m: 'error_404',      w: 82, h: 96,  obs: 'wall' },
-        { name: 'Donut Tower',       cat: 'Foods', m: 'donut_tower',    w: 74, h: 110 },
-        { name: 'Balloon Dog',       cat: 'Art',   m: 'balloon_dog',    w: 78, h: 94,  mat: 'bouncy' },
-        { name: 'Torii Gate',        cat: 'Space', m: 'torii_gate',     w: 86, h: 124, obs: 'ceiling' },
-        { name: 'Battery Icon',      cat: 'Meta',  m: 'battery',        w: 64, h: 108 },
-        { name: 'Coffee Mug',        cat: 'Foods', m: 'coffee_mug',     w: 66, h: 86,  updraft: { x: 270, w: 68, strength: -0.045 } },
-        { name: 'Starry Night',      cat: 'Art',   m: 'starry_night',   w: 86, h: 122, obs: 'bumper' },
-        { name: 'Mars Rover',        cat: 'Space', m: 'mars_rover',     w: 82, h: 74,  grav: 0.56 },
-        { name: 'Sticky Note',       cat: 'Meta',  m: 'sticky_note',    w: 74, h: 84,  obs: 'wall' },
-        { name: 'Toaster',           cat: 'Foods', m: 'toaster',        w: 78, h: 88,  mat: 'bouncy', updraft: { x: 266, w: 76, strength: -0.055 } },
-        { name: 'Pop Art Soup Can',  cat: 'Art',   m: 'soup_can',       w: 64, h: 112 },
-        { name: 'Big Ben',           cat: 'Space', m: 'big_ben',        w: 58, h: 146, obs: 'wall' },
-        { name: 'Bar Graph',         cat: 'Meta',  m: 'bar_chart',      w: 86, h: 110, obs: 'twin_bounce' },
-        { name: 'Boba Tea',          cat: 'Foods', m: 'boba_tea',       w: 62, h: 114, mat: 'glass' },
-        { name: 'Rubber Duck',       cat: 'Art',   m: 'rubber_duck',    w: 76, h: 84,  mat: 'bouncy', obs: 'bumper' },
-        { name: 'Rocket Ship',       cat: 'Space', m: 'rocket',         w: 56, h: 138, grav: 0.52 },
-        { name: 'Folder Icon',       cat: 'Meta',  m: 'folder',         w: 82, h: 88,  obs: 'ceiling' },
+      // New handcrafted models for Levels 101-200, matching buildModelPolys 1:1
+      function drawNewHandcraftedModel(ctx, m, cx, topY, w, h, t) {
+        const left = cx - w / 2, right = cx + w / 2, bot = topY + h;
+        switch (m) {
+          case 'wedding_cake': {
+            ctx.fillStyle = '#FFFBF5'; roundRect(ctx, left, bot - 34, w, 34, 6); ctx.fill();
+            ctx.fillStyle = '#F472B6'; ctx.fillRect(left + 2, bot - 12, w - 4, 5);
+            ctx.fillStyle = '#FFF5F7'; roundRect(ctx, left + 10, bot - 64, w - 20, 30, 6); ctx.fill();
+            ctx.fillStyle = '#FBBF24'; ctx.fillRect(left + 12, bot - 42, w - 24, 4);
+            const w3 = Math.max(24, w - 40);
+            ctx.fillStyle = '#FFFFFF'; roundRect(ctx, cx - w3 / 2, bot - 90, w3, 26, 5); ctx.fill();
+            ctx.fillStyle = '#EC4899'; ctx.beginPath(); ctx.arc(cx, bot - 96, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(cx, bot - 96, 3, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'espresso': {
+            ctx.fillStyle = '#DC2626'; roundRect(ctx, left, topY, w, 24, 6); ctx.fill();
+            ctx.fillStyle = '#B91C1C'; ctx.fillRect(left, topY + 24, 18, h - 38);
+            ctx.fillStyle = '#94A3B8'; roundRect(ctx, left, bot - 16, w, 16, 4); ctx.fill();
+            ctx.fillStyle = '#FEF08A'; ctx.beginPath(); ctx.arc(cx + 8, topY + 12, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FFFFFF'; roundRect(ctx, cx + 2, bot - 36, 20, 20, 4); ctx.fill();
+            ctx.fillStyle = '#78350F'; ctx.fillRect(cx + 10, topY + 24, 4, bot - 60 - topY);
+            return true;
+          }
+          case 'fondue': {
+            ctx.fillStyle = '#DC2626'; ctx.beginPath(); ctx.ellipse(cx, topY + 24, w * 0.46, 22, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.ellipse(cx, topY + 14, w * 0.36, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#334155'; roundRect(ctx, cx - w * 0.34, topY + 40, w * 0.68, bot - (topY + 40), 4); ctx.fill();
+            ctx.fillStyle = '#F97316'; ctx.beginPath(); ctx.arc(cx, bot - 13, 7, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'gingerbread': {
+            ctx.fillStyle = '#B45309'; roundRect(ctx, left + 6, topY + 32, w - 12, h - 32, 4); ctx.fill();
+            ctx.fillStyle = '#92400E'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(left - 4, topY + 34); ctx.lineTo(cx, topY); ctx.lineTo(right + 4, topY + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#78350F'; roundRect(ctx, cx - 10, bot - 28, 20, 28, 8); ctx.fill();
+            ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(cx, topY + 18, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#22C55E'; ctx.beginPath(); ctx.arc(left + 18, topY + 48, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(right - 18, topY + 48, 4, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'chocolate_fountain': {
+            ctx.fillStyle = '#CBD5E1'; roundRect(ctx, left, bot - 24, w, 24, 6); ctx.fill();
+            ctx.fillStyle = '#5C2D16'; ctx.fillRect(cx - 8, topY, 16, h - 22);
+            ctx.fillStyle = '#78350F'; roundRect(ctx, left + 8, bot - 52, w - 16, 14, 6); ctx.fill();
+            const w2 = Math.max(22, w - 32);
+            ctx.fillStyle = '#92400E'; roundRect(ctx, cx - w2 / 2, bot - 78, w2, 12, 6); ctx.fill();
+            ctx.fillStyle = '#78350F'; ctx.beginPath(); ctx.arc(cx, topY + 6, 9, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'macaron_spire': {
+            const cols = ['#F472B6', '#34D399', '#A78BFA', '#FBBF24'];
+            for (let i = 0; i < 4; i++) {
+              const my = bot - 12 - i * 24, mw = Math.max(22, w - i * 8);
+              ctx.fillStyle = cols[i]; roundRect(ctx, cx - mw / 2, my - 10, mw, 20, 9); ctx.fill();
+              ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx - mw / 2 + 2, my - 2, mw - 4, 4);
+            }
+            return true;
+          }
+          case 'pineapple': {
+            ctx.fillStyle = '#15803D';
+            ctx.beginPath(); ctx.moveTo(cx - 20, topY + 34); ctx.lineTo(cx - 18, topY + 8); ctx.lineTo(cx - 4, topY + 30); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(cx + 4, topY + 30); ctx.lineTo(cx + 18, topY + 8); ctx.lineTo(cx + 20, topY + 34); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#22C55E';
+            ctx.beginPath(); ctx.moveTo(cx - 14, topY + 28); ctx.lineTo(cx, topY); ctx.lineTo(cx + 14, topY + 28); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#F59E0B'; ctx.strokeStyle = '#D97706'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(cx, bot - h * 0.34, w * 0.44, h * 0.34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            return true;
+          }
+          case 'dim_sum': {
+            for (let i = 0; i < 3; i++) {
+              const y = bot - 26 - i * 25, bw = w - i * 4;
+              ctx.fillStyle = '#D6A86E'; roundRect(ctx, cx - bw / 2, y, bw, 24, 5); ctx.fill();
+              ctx.fillStyle = '#A16207'; ctx.fillRect(cx - bw / 2, y + 18, bw, 4);
+            }
+            ctx.fillStyle = '#E7C798'; ctx.beginPath(); ctx.ellipse(cx, bot - 76, w * 0.42, 16, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+            return true;
+          }
+          case 'sushi_boat': {
+            ctx.fillStyle = '#92400E';
+            ctx.beginPath(); ctx.moveTo(left - 6, topY + 14); ctx.lineTo(right + 6, topY + 14); ctx.lineTo(right - 12, bot); ctx.lineTo(left + 12, bot); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#B45309'; ctx.fillRect(left + 6, topY + 18, w - 12, 5);
+            ctx.fillStyle = '#FFFFFF'; roundRect(ctx, cx - 22, topY + 4, 18, 10, 4); ctx.fill();
+            ctx.fillStyle = '#FB7185'; roundRect(ctx, cx - 22, topY + 1, 18, 5, 3); ctx.fill();
+            ctx.fillStyle = '#FFFFFF'; roundRect(ctx, cx + 4, topY + 2, 20, 12, 4); ctx.fill();
+            ctx.fillStyle = '#F97316'; roundRect(ctx, cx + 4, topY - 1, 20, 5, 3); ctx.fill();
+            return true;
+          }
+          case 'sundae': {
+            ctx.fillStyle = '#BAE6FD'; roundRect(ctx, cx - 20, bot - 10, 40, 10, 4); ctx.fill();
+            ctx.fillStyle = '#E0F2FE';
+            ctx.beginPath(); ctx.moveTo(left + 4, topY + 26); ctx.lineTo(right - 4, topY + 26); ctx.lineTo(cx + 12, bot - 10); ctx.lineTo(cx - 12, bot - 10); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FFFBF5'; ctx.beginPath(); ctx.ellipse(cx, topY + 21, w * 0.38, 17, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#78350F'; ctx.beginPath(); ctx.ellipse(cx, topY + 16, w * 0.34, 10, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#DC2626'; ctx.beginPath(); ctx.arc(cx, topY + 4, 7, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'cocktail_shaker': {
+            ctx.fillStyle = '#CBD5E1';
+            ctx.beginPath(); ctx.moveTo(left + 6, topY + 26); ctx.lineTo(right - 6, topY + 26); ctx.lineTo(right - 12, bot); ctx.lineTo(left + 12, bot); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#E2E8F0';
+            ctx.beginPath(); ctx.moveTo(cx - 10, topY + 10); ctx.lineTo(cx + 10, topY + 10); ctx.lineTo(right - 6, topY + 26); ctx.lineTo(left + 6, topY + 26); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#94A3B8'; roundRect(ctx, cx - 8, topY, 16, 10, 3); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(cx - 6, topY + 28, 4, h - 34);
+            return true;
+          }
+          case 'french_press': {
+            ctx.fillStyle = 'rgba(224,242,254,0.82)'; roundRect(ctx, left + 6, topY + 18, w - 12, h - 18, 6); ctx.fill();
+            ctx.fillStyle = '#78350F'; ctx.fillRect(left + 8, topY + h * 0.42, w - 16, h * 0.54);
+            ctx.fillStyle = '#334155'; roundRect(ctx, left + 4, topY + 12, w - 8, 8, 4); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx, topY + 6, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, topY + 12); ctx.lineTo(cx, bot - 16); ctx.stroke();
+            return true;
+          }
+          case 'cotton_candy': {
+            ctx.fillStyle = '#F5F5F4';
+            ctx.beginPath(); ctx.moveTo(cx - 7, topY + 48); ctx.lineTo(cx + 7, topY + 48); ctx.lineTo(cx + 3, bot); ctx.lineTo(cx - 3, bot); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#F472B6'; ctx.beginPath(); ctx.ellipse(cx, topY + 28, w * 0.46, 26, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FBCFE8'; ctx.beginPath(); ctx.ellipse(cx, topY + 24, w * 0.34, 16, 0, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'knife_block': {
+            ctx.fillStyle = '#B45309';
+            ctx.beginPath(); ctx.moveTo(left + 8, topY + 24); ctx.lineTo(right, topY + 32); ctx.lineTo(right - 6, bot); ctx.lineTo(left, bot); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#18181B'; roundRect(ctx, left + 14, topY + 2, 10, 24, 3); ctx.fill();
+            roundRect(ctx, cx + 2, topY + 8, 10, 22, 3); ctx.fill();
+            return true;
+          }
+          case 'whisk_tower': {
+            ctx.fillStyle = '#64748B'; roundRect(ctx, cx - 8, bot - 42, 16, 42, 6); ctx.fill();
+            ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(cx, topY + 28, w * 0.42, 28, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(cx, topY + 28, w * 0.24, 26, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, bot - 42); ctx.stroke();
+            return true;
+          }
+          case 'champagne_cork': {
+            ctx.fillStyle = '#D6A86E'; roundRect(ctx, cx - 11, topY + 22, 22, h - 22, 4); ctx.fill();
+            ctx.fillStyle = '#E7C798'; ctx.beginPath(); ctx.ellipse(cx, topY + 14, w * 0.44, 14, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#CA8A04'; ctx.fillRect(cx - 12, topY + 24, 24, 4);
+            return true;
+          }
+          case 'sydney_opera': {
+            ctx.fillStyle = '#64748B'; roundRect(ctx, left - 4, bot - 14, w + 8, 14, 3); ctx.fill();
+            ctx.fillStyle = '#F8FAFC'; ctx.beginPath(); ctx.moveTo(left + 2, bot - 14); ctx.quadraticCurveTo(left + 6, topY + 24, left + 14, topY + 14); ctx.lineTo(left + 32, bot - 14); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(cx - 14, bot - 14); ctx.quadraticCurveTo(cx - 8, topY + 12, cx + 4, topY); ctx.lineTo(cx + 24, bot - 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#E2E8F0'; ctx.beginPath(); ctx.moveTo(cx + 14, bot - 14); ctx.quadraticCurveTo(cx + 22, topY + 26, right - 12, topY + 18); ctx.lineTo(right, bot - 14); ctx.closePath(); ctx.fill();
+            return true;
+          }
+          case 'colosseum': {
+            ctx.fillStyle = '#D6B98C'; roundRect(ctx, left, topY + 16, w, h - 16, 5); ctx.fill();
+            ctx.fillStyle = '#C2A374';
+            ctx.beginPath(); ctx.moveTo(left, topY + 16); ctx.lineTo(left, topY); ctx.lineTo(cx + 10, topY + 4); ctx.lineTo(right, topY + 16); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#785A3A';
+            for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+              roundRect(ctx, left + 8 + c * ((w - 22) / 3), topY + 26 + r * 26, 10, 16, 5); ctx.fill();
+            }
+            return true;
+          }
+          case 'mayan_temple': {
+            ctx.fillStyle = '#A8A29E'; ctx.fillRect(left - 6, bot - 22, w + 12, 22);
+            ctx.fillStyle = '#78716C'; ctx.fillRect(left + 4, bot - 44, w - 8, 22);
+            const w3 = Math.max(24, w - 28);
+            ctx.fillStyle = '#A8A29E'; ctx.fillRect(cx - w3 / 2, bot - 66, w3, 22);
+            ctx.fillStyle = '#57534E'; ctx.fillRect(cx - 14, topY, 28, Math.max(16, bot - 66 - topY));
+            ctx.fillStyle = '#D6D3D1'; ctx.fillRect(cx - 6, bot - 66, 12, 66);
+            return true;
+          }
+          case 'castle_turret': {
+            ctx.fillStyle = '#94A3B8'; ctx.fillRect(left + 6, topY + 14, w - 12, h - 14);
+            ctx.fillStyle = '#64748B'; ctx.fillRect(left + 2, topY, 14, 16); ctx.fillRect(cx - 7, topY, 14, 16); ctx.fillRect(right - 16, topY, 14, 16);
+            ctx.fillStyle = '#1E293B'; roundRect(ctx, cx - 10, bot - 30, 20, 30, [10, 10, 0, 0]); ctx.fill();
+            ctx.fillStyle = '#FEF08A'; ctx.fillRect(cx - 4, topY + 34, 8, 14);
+            return true;
+          }
+          case 'empire_state': {
+            ctx.fillStyle = '#94A3B8'; ctx.fillRect(left + 4, bot - 34, w - 8, 34);
+            const w2 = Math.max(22, w - 24);
+            ctx.fillStyle = '#CBD5E1'; ctx.fillRect(cx - w2 / 2, topY + 38, w2, h - 72);
+            ctx.fillStyle = '#E2E8F0'; ctx.fillRect(cx - 10, topY + 18, 20, 22);
+            ctx.fillStyle = '#64748B'; ctx.fillRect(cx - 3, topY, 6, 20);
+            ctx.fillStyle = '#FEF08A';
+            for (let wy = topY + 46; wy < bot - 38; wy += 12) { ctx.fillRect(cx - 6, wy, 4, 5); ctx.fillRect(cx + 2, wy, 4, 5); }
+            return true;
+          }
+          case 'burj_khalifa': {
+            ctx.fillStyle = '#94A3B8'; ctx.fillRect(left + 4, bot - 24, w - 8, 24);
+            ctx.fillStyle = '#BAE6FD'; ctx.fillRect(cx - 14, bot - 58, 28, 34);
+            ctx.fillStyle = '#E0F2FE'; ctx.fillRect(cx - 9, topY + 28, 18, h - 86);
+            ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.moveTo(cx - 6, topY + 28); ctx.lineTo(cx, topY); ctx.lineTo(cx + 6, topY + 28); ctx.closePath(); ctx.fill();
+            return true;
+          }
+          case 'space_needle': {
+            ctx.fillStyle = '#E2E8F0'; ctx.beginPath(); ctx.moveTo(cx - 14, bot); ctx.lineTo(cx - 6, topY + 28); ctx.lineTo(cx + 6, topY + 28); ctx.lineTo(cx + 14, bot); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#F8FAFC'; ctx.beginPath(); ctx.ellipse(cx, topY + 22, w * 0.52, 9, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.ellipse(cx, topY + 20.5, w * 0.40, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#94A3B8'; ctx.fillRect(cx - 3, topY, 6, 16);
+            return true;
+          }
+          case 'water_tower': {
+            ctx.fillStyle = '#475569'; ctx.fillRect(left + 12, bot - 36, 6, 36); ctx.fillRect(right - 18, bot - 36, 6, 36);
+            ctx.fillStyle = '#B45309'; roundRect(ctx, left + 6, topY + 20, w - 12, h - 54, 4); ctx.fill();
+            ctx.fillStyle = '#78350F'; ctx.beginPath(); ctx.moveTo(left + 2, topY + 20); ctx.lineTo(cx, topY); ctx.lineTo(right - 2, topY + 20); ctx.closePath(); ctx.fill();
+            return true;
+          }
+          case 'igloo': {
+            ctx.fillStyle = '#E0F2FE'; ctx.strokeStyle = '#7DD3FC'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(cx, bot, w * 0.5, h * 0.88, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0C4A6E'; ctx.beginPath(); ctx.ellipse(cx, bot, 12, 18, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+            return true;
+          }
+          case 'snowman': {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(cx, bot - 22, w * 0.44, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx, bot - 54, w * 0.34, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx, topY + 26, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#EF4444'; ctx.fillRect(cx - 14, topY + 35, 28, 6);
+            ctx.fillStyle = '#18181B'; ctx.fillRect(cx - 11, topY, 22, 15); ctx.fillRect(cx - 16, topY + 13, 32, 4);
+            ctx.fillStyle = '#F97316'; ctx.beginPath(); ctx.arc(cx + 8, topY + 26, 3.5, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'guitar': {
+            ctx.fillStyle = '#D97706'; ctx.beginPath(); ctx.ellipse(cx, bot - 26, w * 0.46, 26, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#451A03'; ctx.beginPath(); ctx.arc(cx, bot - 28, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#78350F'; ctx.fillRect(cx - 7, topY + 10, 14, h - 52);
+            ctx.fillStyle = '#451A03'; roundRect(ctx, cx - 10, topY, 20, 12, 3); ctx.fill();
+            ctx.strokeStyle = '#FEF3C7'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(cx - 2, topY + 10); ctx.lineTo(cx - 2, bot - 14); ctx.moveTo(cx + 2, topY + 10); ctx.lineTo(cx + 2, bot - 14); ctx.stroke();
+            return true;
+          }
+          case 'drum_kit': {
+            ctx.fillStyle = '#DC2626'; ctx.beginPath(); ctx.arc(cx, bot - 22, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FEF3C7'; ctx.beginPath(); ctx.arc(cx, bot - 22, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#94A3B8'; ctx.fillRect(left + 9, topY + 24, 4, h - 24); ctx.fillRect(right - 13, topY + 20, 4, h - 20);
+            ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.ellipse(left + 11, topY + 23, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(right - 11, topY + 19, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#3B82F6'; roundRect(ctx, cx - 14, topY + 28, 28, 14, 4); ctx.fill();
+            return true;
+          }
+          case 'saxophone': {
+            ctx.fillStyle = '#EAB308'; roundRect(ctx, left + 8, topY + 10, 16, h - 22, 6); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(cx + 4, bot - 18, 20, 18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.moveTo(cx + 4, topY + 26); ctx.lineTo(right, topY + 16); ctx.lineTo(right - 4, bot - 22); ctx.lineTo(cx + 6, bot - 22); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FEF08A'; ctx.beginPath(); ctx.arc(left + 16, topY + 32, 3, 0, Math.PI * 2); ctx.arc(left + 16, topY + 46, 3, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'bowling_pin': {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.ellipse(cx, bot - 26, 17, 26, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillRect(cx - 7, topY + 20, 14, h - 62);
+            ctx.beginPath(); ctx.arc(cx, topY + 11, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#EF4444'; ctx.fillRect(cx - 8, topY + 24, 16, 5); ctx.fillRect(cx - 9, topY + 33, 18, 4);
+            return true;
+          }
+          case 'origami_crane': {
+            ctx.fillStyle = '#F472B6'; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(left, topY + 22); ctx.lineTo(cx, topY + 30); ctx.lineTo(right, topY + 14); ctx.lineTo(cx, bot - 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#EC4899';
+            ctx.beginPath(); ctx.moveTo(cx - 12, topY + 32); ctx.lineTo(cx - 6, topY); ctx.lineTo(cx + 6, topY + 32); ctx.closePath(); ctx.fill();
+            return true;
+          }
+          case 'chess_knight': {
+            ctx.fillStyle = '#F8FAFC'; roundRect(ctx, cx - 20, bot - 14, 40, 14, 4); ctx.fill();
+            ctx.fillStyle = '#E2E8F0'; ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx - 14, bot - 14); ctx.lineTo(cx - 12, topY + 18); ctx.lineTo(cx + 4, topY); ctx.lineTo(cx + 18, topY + 18); ctx.lineTo(cx + 12, bot - 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#18181B'; ctx.beginPath(); ctx.arc(cx + 4, topY + 16, 2.5, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'microscope': {
+            ctx.fillStyle = '#334155'; roundRect(ctx, left + 4, bot - 14, w - 8, 14, 4); ctx.fill();
+            ctx.fillStyle = '#475569'; ctx.fillRect(right - 18, topY + 24, 12, h - 38);
+            ctx.fillStyle = '#18181B'; ctx.fillRect(left + 6, topY + h * 0.56, w * 0.55, 8);
+            ctx.fillStyle = '#E2E8F0'; ctx.beginPath(); ctx.moveTo(cx - 10, topY); ctx.lineTo(cx + 6, topY); ctx.lineTo(cx + 14, topY + 36); ctx.lineTo(cx - 2, topY + 36); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(right - 12, topY + h * 0.56, 5, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'tesla_coil': {
+            ctx.fillStyle = '#334155'; roundRect(ctx, cx - 20, bot - 18, 40, 18, 5); ctx.fill();
+            ctx.fillStyle = '#B45309'; ctx.fillRect(cx - 8, topY + 24, 16, h - 42);
+            ctx.fillStyle = '#CBD5E1'; ctx.beginPath(); ctx.ellipse(cx, topY + 12, w * 0.44, 12, 0, 0, Math.PI * 2); ctx.fill();
+            const spark = Math.sin(t * 14) * 8;
+            ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(cx - w * 0.4, topY + 12); ctx.lineTo(cx - w * 0.65, topY + spark);
+            ctx.moveTo(cx + w * 0.4, topY + 12); ctx.lineTo(cx + w * 0.65, topY - spark); ctx.stroke();
+            return true;
+          }
+          case 'satellite_dish': {
+            ctx.fillStyle = '#475569'; roundRect(ctx, cx - 14, bot - 16, 28, 16, 4); ctx.fill();
+            ctx.fillStyle = '#64748B'; ctx.fillRect(cx - 5, topY + 38, 10, h - 54);
+            ctx.fillStyle = '#E2E8F0'; ctx.beginPath(); ctx.moveTo(left, topY + 12); ctx.lineTo(right, topY + 26); ctx.lineTo(cx + 10, topY + 44); ctx.lineTo(cx - 14, topY + 34); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(cx + 4, topY + 12, 5, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'crescent_moon': {
+            ctx.fillStyle = '#FEF08A'; ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx - 6, topY); ctx.lineTo(cx + 14, topY + 12); ctx.lineTo(cx - 4, topY + h * 0.5);
+            ctx.lineTo(cx + 14, bot - 12); ctx.lineTo(cx - 6, bot); ctx.lineTo(left + 4, bot - 18); ctx.lineTo(left + 4, topY + 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+            return true;
+          }
+          case 'flask': {
+            ctx.fillStyle = 'rgba(224,242,254,0.82)'; ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(cx - 10, topY + 28); ctx.lineTo(cx + 10, topY + 28); ctx.lineTo(right - 2, bot); ctx.lineTo(left + 2, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#22C55E';
+            ctx.beginPath(); ctx.moveTo(cx - 16, bot - 28); ctx.lineTo(cx + 16, bot - 28); ctx.lineTo(right - 4, bot - 2); ctx.lineTo(left + 4, bot - 2); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(224,242,254,0.85)'; ctx.fillRect(cx - 10, topY, 20, 30);
+            return true;
+          }
+          case 'crystal_prism': {
+            const g = ctx.createLinearGradient(left, topY, right, bot);
+            g.addColorStop(0, 'rgba(56,189,248,0.82)'); g.addColorStop(0.5, 'rgba(168,85,247,0.82)'); g.addColorStop(1, 'rgba(236,72,153,0.82)');
+            ctx.fillStyle = g; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(right, bot); ctx.lineTo(left, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+            return true;
+          }
+          case 'obelisk': {
+            const nw = Math.max(12, w - 4);
+            ctx.fillStyle = '#D6D3D1'; ctx.fillRect(cx - nw / 2, topY + 18, nw, h - 18);
+            ctx.fillStyle = '#EAB308'; ctx.beginPath(); ctx.moveTo(cx - nw / 2, topY + 18); ctx.lineTo(cx, topY); ctx.lineTo(cx + nw / 2, topY + 18); ctx.closePath(); ctx.fill();
+            return true;
+          }
+          case 'needle_boss': {
+            const glow = 0.45 + Math.sin(t * 6) * 0.2;
+            ctx.fillStyle = `rgba(56, 189, 248, ${(glow * 0.4).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(cx, topY + 12, w * 1.1, 0, Math.PI * 2); ctx.fill();
+            const nw = Math.max(12, w - 4);
+            const g = ctx.createLinearGradient(0, topY, 0, bot);
+            g.addColorStop(0, '#E0F2FE'); g.addColorStop(0.5, '#38BDF8'); g.addColorStop(1, '#1E3A8A');
+            ctx.fillStyle = g; ctx.fillRect(cx - nw / 2, topY + 18, nw, h - 18);
+            ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.moveTo(cx - nw / 2, topY + 18); ctx.lineTo(cx, topY); ctx.lineTo(cx + nw / 2, topY + 18); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(cx - 2, topY + 18, 4, h - 22);
+            return true;
+          }
+          case 'metronome': {
+            ctx.fillStyle = '#92400E'; ctx.beginPath(); ctx.moveTo(cx - 12, topY + 14); ctx.lineTo(cx + 12, topY + 14); ctx.lineTo(right - 4, bot); ctx.lineTo(left + 4, bot); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FEF3C7'; ctx.fillRect(cx - 6, topY + 22, 12, h - 34);
+            ctx.fillStyle = '#EAB308'; ctx.fillRect(cx - 6, topY, 12, 18);
+            return true;
+          }
+          case 'camera': {
+            ctx.fillStyle = '#1E293B'; roundRect(ctx, left, topY + 12, w, h - 12, 8); ctx.fill();
+            ctx.fillStyle = '#475569'; roundRect(ctx, cx - 14, topY, 28, 14, 4); ctx.fill();
+            ctx.fillStyle = '#CBD5E1'; ctx.beginPath(); ctx.arc(cx, topY + h * 0.56, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0F172A'; ctx.beginPath(); ctx.arc(cx, topY + h * 0.56, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(cx - 3, topY + h * 0.52, 4, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'ski_jump': {
+            ctx.fillStyle = '#BAE6FD'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(left, topY + 10); ctx.lineTo(left + 18, topY + 14); ctx.lineTo(right, bot - 16); ctx.lineTo(right, bot); ctx.lineTo(left, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+            return true;
+          }
+          case 'dna_helix': {
+            const cols = ['#38BDF8', '#EC4899', '#22C55E', '#FACC15', '#A855F7'];
+            for (let i = 0; i < 5; i++) {
+              const y = topY + i * (h * 0.22), inset = (i % 2 === 1) ? 12 : 6;
+              ctx.fillStyle = cols[i]; roundRect(ctx, left + inset, y, Math.max(18, w - inset * 2), 10, 5); ctx.fill();
+              ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(left + inset, y + 5, 5, 0, Math.PI * 2); ctx.arc(right - inset, y + 5, 5, 0, Math.PI * 2); ctx.fill();
+            }
+            return true;
+          }
+          case 'knife_edge': {
+            ctx.fillStyle = '#E2E8F0'; ctx.strokeStyle = '#64748B'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(left + 4, bot); ctx.lineTo(cx, topY); ctx.lineTo(right - 4, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+            return true;
+          }
+          case 'ferris_wheel': {
+            const r = w * 0.48, cy = topY + h * 0.5;
+            ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 6; k++) {
+              const a = t * 0.8 + k * (Math.PI / 3), px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+              ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+              ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = '#1E293B'; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'cassette': {
+            ctx.fillStyle = '#18181B'; roundRect(ctx, left, topY, w, h, 7); ctx.fill();
+            ctx.fillStyle = '#F97316'; roundRect(ctx, left + 6, topY + 8, w - 12, h * 0.52, 4); ctx.fill();
+            ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx - 14, topY + h * 0.42, 8, 0, Math.PI * 2); ctx.arc(cx + 14, topY + h * 0.42, 8, 0, Math.PI * 2); ctx.fill();
+            return true;
+          }
+          case 'floppy_disk': {
+            ctx.fillStyle = '#2563EB'; roundRect(ctx, left, topY, w, h, 5); ctx.fill();
+            ctx.fillStyle = '#E2E8F0'; ctx.fillRect(cx - 14, topY, 28, 26);
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(left + 8, bot - 36, w - 16, 30);
+            return true;
+          }
+          case 'jenga_tower': {
+            for (let i = 0; i < 5; i++) {
+              const y = bot - 18 - i * 19, off = (i % 2 === 0) ? -3 : 3;
+              ctx.fillStyle = '#D6A86E'; ctx.strokeStyle = '#A16207'; ctx.lineWidth = 1.5;
+              roundRect(ctx, left + off, y, w, 17, 2); ctx.fill(); ctx.stroke();
+            }
+            return true;
+          }
+          case 'neon_sign': {
+            ctx.fillStyle = '#0F172A'; roundRect(ctx, left, topY, w, h, 8); ctx.fill();
+            ctx.strokeStyle = '#EC4899'; ctx.lineWidth = 3; roundRect(ctx, left + 3, topY + 3, w - 6, h - 6, 6); ctx.stroke();
+            ctx.fillStyle = '#22D3EE'; ctx.font = '900 14px sans-serif'; ctx.fillText('OPEN', cx - 18, topY + h * 0.58);
+            return true;
+          }
+          default: return false;
+        }
+      }
 
-        // 41–60
-        { name: 'Sushi Conveyor',    cat: 'Foods', m: 'sushi_conveyor', w: 72, h: 20,  motion: 'slide' },
-        { name: 'Melting Clock',     cat: 'Art',   m: 'melting_clock',  w: 72, h: 114, obs: 'gate' },
-        { name: 'UFO Saucer',        cat: 'Space', m: 'ufo',            w: 76, h: 100, grav: 0.46, motion: 'slide' },
-        { name: 'Volume Slider',     cat: 'Meta',  m: 'default',        w: 66, h: 16,  motion: 'elev' },
-        { name: 'Birthday Cake',     cat: 'Foods', m: 'birthday_cake',  w: 82, h: 104, obs: 'bumper' },
-        { name: 'Grand Piano',       cat: 'Art',   m: 'grand_piano',    w: 88, h: 102, obs: 'ceiling' },
-        { name: 'Windmill',          cat: 'Space', m: 'default',        w: 64, h: 14,  motion: 'spin', wind: -0.028 },
-        { name: 'Hourglass',         cat: 'Meta',  m: 'hourglass',      w: 64, h: 118, mat: 'glass', obs: 'wall' },
-        { name: 'Wine Glass',        cat: 'Foods', m: 'wine_glass',     w: 56, h: 122, mat: 'glass' },
-        { name: 'Arcade Cabinet',    cat: 'Art',   m: 'arcade',         w: 68, h: 132, obs: 'bumper' },
-        { name: 'Iceberg',           cat: 'Space', m: 'iceberg',        w: 78, h: 106, mat: 'ice' },
-        { name: 'Calendar Page',     cat: 'Meta',  m: 'calendar',       w: 76, h: 102, obs: 'gate' },
-        { name: 'Popcorn Bucket',    cat: 'Foods', m: 'popcorn',        w: 68, h: 106, obs: 'twin_bounce' },
-        { name: 'Boombox',           cat: 'Art',   m: 'boombox',        w: 88, h: 84,  mat: 'bouncy' },
-        { name: 'Sailboat',          cat: 'Space', m: 'sailboat',       w: 78, h: 24,  motion: 'seesaw', wind: -0.025 },
-        { name: 'QR Code',           cat: 'Meta',  m: 'qr_code',        w: 76, h: 94,  obs: 'spinner_gate' },
-        { name: 'Jelly Mold',        cat: 'Foods', m: 'jelly_mold',     w: 78, h: 82,  mat: 'bouncy' },
-        { name: 'Film Clapperboard', cat: 'Art',   m: 'clapperboard',   w: 78, h: 92,  obs: 'ceiling' },
-        { name: 'Taj Mahal',         cat: 'Space', m: 'taj_mahal',      w: 88, h: 114, obs: 'wall' },
-        { name: 'Pause Button',      cat: 'Meta',  m: 'pause_btn',      w: 72, h: 102, obs: 'gate' },
+      // Exact Multi-Polygon Silhouette Colliders (Local space centered at 0,0)
+      function ovalPoly(cx, cy, rx, ry, sides = 8) {
+        const pts = [];
+        for (let k = 0; k < sides; k++) {
+          const a = (k / sides) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+        }
+        return pts;
+      }
+      function domePoly(cx, baseY, rx, ry, steps = 7) {
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const a = Math.PI + (i / steps) * Math.PI;
+          pts.push([cx + Math.cos(a) * rx, baseY + Math.sin(a) * ry]);
+        }
+        return pts;
+      }
+      function offsetPoly(poly, dx, dy) { return poly.map(([x, y]) => [x + dx, y + dy]); }
 
-        // 61–80
-        { name: 'Taco Truck',        cat: 'Foods', m: 'taco_truck',     w: 94, h: 92,  obs: 'twin_bounce' },
-        { name: 'Vinyl Turntable',   cat: 'Art',   m: 'vinyl_spin',     w: 74, h: 14,  motion: 'spin' },
-        { name: 'Jupiter Storm',     cat: 'Space', m: 'jupiter',        w: 78, h: 96,  grav: 1.32, wind: -0.030 },
-        { name: 'Credit Card',       cat: 'Meta',  m: 'credit_card',    w: 84, h: 64,  mat: 'glass', obs: 'ceiling' },
-        { name: 'Gumball Machine',   cat: 'Foods', m: 'gumball',        w: 62, h: 122, mat: 'glass', obs: 'bumper' },
-        { name: 'Great Wave',        cat: 'Art',   m: 'great_wave',     w: 82, h: 106, wind: -0.030 },
-        { name: 'Orbiting Satellites',cat:'Space', m: 'default',        w: 50, h: 12,  grav: 0.48, motion: 'orbit' },
-        { name: 'Trash Bin',         cat: 'Meta',  m: 'trash_bin',      w: 64, h: 102, obs: 'wall' },
-        { name: 'Pizza Box Stack',   cat: 'Foods', m: 'pizza_boxes',    w: 78, h: 92,  obs: 'gate' },
-        { name: 'Oscar Trophy',      cat: 'Art',   m: 'oscar_trophy',   w: 50, h: 128, mat: 'metal' },
-        { name: 'Hot Air Balloon',   cat: 'Space', m: 'hot_air_balloon',w: 56, h: 20,  motion: 'elev', updraft: { x: 210, w: 66, strength: -0.06 } },
-        { name: 'Keyboard ESC Key',  cat: 'Meta',  m: 'keyboard_key',   w: 68, h: 72,  mat: 'bouncy', obs: 'ceiling' },
-        { name: 'Milk Carton',       cat: 'Foods', m: 'milk_carton',    w: 56, h: 118, obs: 'spinner_gate' },
-        { name: 'Polaroid Photo',    cat: 'Art',   m: 'polaroid',       w: 72, h: 98,  obs: 'bumper' },
-        { name: 'White Hole Repulsor',cat:'Space', m: 'default',        w: 74, h: 18,  grav: 0.48, bh: { x: 222, y: 492, strength: -0.13 } },
-        { name: 'Heavy Anvil',       cat: 'Meta',  m: 'anvil',          w: 68, h: 86,  grav: 1.36, mat: 'metal' },
-        { name: 'Teapot',            cat: 'Foods', m: 'teapot',         w: 72, h: 92,  updraft: { x: 266, w: 72, strength: -0.05 } },
-        { name: 'Retro TV',          cat: 'Art',   m: 'retro_tv',       w: 78, h: 94,  obs: 'wall' },
-        { name: 'Pagoda',            cat: 'Space', m: 'pagoda',         w: 74, h: 126, obs: 'gate' },
-        { name: 'Trampoline Park',   cat: 'Meta',  m: 'trampoline',     w: 82, h: 64,  mat: 'bouncy', motion: 'slide' },
+      function buildModelPolys(m, w, h) {
+        const l = -w / 2, r = w / 2, t = -h / 2, b = h / 2;
+        switch (m) {
+          case 'donut_tower': {
+            const out = [];
+            for (let i = 0; i < 4; i++) {
+              const dy = b - 14 - i * 24, dw = Math.max(24, w - i * 6);
+              out.push(box(-dw / 2 + 2, dy - 10, dw - 4, 22));
+            }
+            return out;
+          }
+          case 'balloon_dog': return [
+            box(-26, t + 28, 46, 18), box(10, t + 4, 16, 30), box(18, t + 2, 18, 12),
+            box(-22, t + 42, 12, b - (t + 42)), box(8, t + 42, 12, b - (t + 42))
+          ];
+          case 'torii_gate': return [
+            box(l + 8, t + 12, 10, h - 12), box(r - 18, t + 12, 10, h - 12),
+            box(l, t + 22, w, 9), box(l - 6, t, w + 12, 12)
+          ];
+          case 'big_ben': return [
+            box(l + 6, t + 22, w - 12, h - 22), [[l + 4, t + 22], [0, t], [r - 4, t + 22]]
+          ];
+          case 'boba_tea': return [
+            [[l + 4, t + 14], [r - 4, t + 14], [r - 12, b], [l + 12, b]],
+            box(l, t + 10, w, 8), box(-4, t - 16, 8, 28)
+          ];
+          case 'rubber_duck': return [
+            ovalPoly(0, b - 26, w * 0.47, 25, 8), ovalPoly(12, t + 20, 17, 17, 8), box(20, t + 17, 18, 10)
+          ];
+          case 'rocket': return [
+            [[-18, t + 26], [0, t], [18, t + 26]], box(-18, t + 24, 36, h - 34),
+            [[-18, b - 26], [-18, b - 10], [-30, b - 6]], [[18, b - 26], [30, b - 6], [18, b - 10]]
+          ];
+          case 'grand_piano': return [
+            [[l + 4, t + 18], [r - 6, t], [r - 4, t + 18]], box(l, t + 16, w, 34),
+            box(l + 6, t + 46, 8, b - (t + 46)), box(r - 14, t + 46, 8, b - (t + 46))
+          ];
+          case 'crown': return [
+            box(l, t + 24, w, h - 24), [[l, t + 26], [l - 4, t + 8], [-14, t + 26]],
+            [[-14, t + 26], [0, t], [14, t + 26]], [[14, t + 26], [r + 4, t + 8], [r, t + 26]]
+          ];
+          case 'golden_gate': return [
+            box(l + 8, t, 10, h), box(r - 18, t, 10, h), box(l - 8, t + h * 0.45, w + 16, 10)
+          ];
+          case 'stonehenge': return [
+            box(l + 6, t + 16, 16, h - 16), box(r - 22, t + 16, 16, h - 16), box(l, t, w, 18)
+          ];
+          case 'bar_chart': {
+            const bars = [0.42, 0.68, 0.90, 0.58], bw = (w - 18) / 4, out = [box(l, b - 8, w, 8)];
+            bars.forEach((p, i) => { const bh = (h - 10) * p; out.push(box(l + 5 + i * (bw + 2.5), b - 8 - bh, bw, bh)); });
+            return out;
+          }
+          case 'ramen': return [
+            box(l + 4, t + 14, w - 8, 16),
+            [[l, t + 24], [r, t + 24], [w * 0.34, b - 10], [-w * 0.34, b - 10]],
+            box(-w * 0.25, b - 12, w * 0.5, 12)
+          ];
+          case 'coffee_mug': return [box(l, t, w, h), box(r - 2, t + h * 0.28, 14, h * 0.36)];
+          case 'toaster': return [box(l, t + 18, w, h - 18), box(-22, t, 18, 22), box(4, t, 18, 22)];
+          case 'birthday_cake': return [
+            box(l - 2, t + 24, w + 4, h - 24), box(-19, t + 4, 6, 22), box(-3, t + 4, 6, 22), box(13, t + 4, 6, 22)
+          ];
+          case 'popcorn': return [
+            [[l, t + 18], [r, t + 18], [r - 10, b], [l + 10, b]], domePoly(0, t + 20, w * 0.44, 16, 6)
+          ];
+          case 'gumball': return [
+            [[-18, t + 46], [18, t + 46], [28, b], [-28, b]], ovalPoly(0, t + 26, 27, 27, 8), box(-12, t - 4, 24, 7)
+          ];
+          case 'wine_glass': return [
+            box(-22, b - 8, 44, 8), box(-3, t + 52, 6, h - 60),
+            [[l + 4, t], [r - 4, t], [r - 2, t + 30], [12, t + 54], [-12, t + 54], [l + 2, t + 30]]
+          ];
+          case 'champagne_tower': return [
+            box(-40, b - 28, 80, 28), box(-27, b - 56, 54, 28), box(-15, b - 84, 30, 28)
+          ];
+          case 'taco_truck': return [box(l, t + 12, w, h - 18), domePoly(0, t + 13, 16, 15, 6)];
+          case 'milk_carton': return [
+            box(l, t + 24, w, h - 24), [[l, t + 24], [0, t + 4], [r, t + 24]], box(l + 6, t, w - 12, 8)
+          ];
+          case 'teapot': return [ovalPoly(0, t + h * 0.62, w * 0.45, h * 0.36, 8), box(-18, t + 12, 36, 12), ovalPoly(0, t + 8, 6, 6, 6)];
+          case 'jelly_mold': return [domePoly(0, b - 4, w * 0.48, h - 4, 8), box(l - 6, b - 8, w + 12, 8)];
+          case 'honey_jar': return [box(l + 4, t + 16, w - 8, h - 16), box(l + 10, t, w - 20, 16)];
+          case 'ketchup': return [box(l + 8, t + 26, w - 16, h - 26), box(-8, t + 8, 16, 18), box(-10, t, 20, 10)];
+          case 'watermelon_giant': return [domePoly(0, b, w * 0.5, w * 0.5, 8)];
+          case 'sushi_conveyor': return [box(l, t + 6, w, h - 6), box(-22, t - 4, 44, 12), box(-16, t - 10, 32, 8)];
+          case 'melting_clock': return [box(l, t + 12, w, h - 12), ovalPoly(0, t + 14, 28, 12, 8)];
+          case 'great_wave': return [[[l, b], [l + 6, t + 16], [10, t + 4], [r - 4, t + 26], [r, b]]];
+          case 'boombox': return [box(l, t + 14, w, h - 14), box(l + 10, t + 2, w - 20, 6)];
+          case 'clapperboard': return [box(l, t + 16, w, h - 16), box(l, t + 2, w, 14)];
+          case 'oscar_trophy': return [box(-22, b - 22, 44, 22), box(-8, t + 26, 16, h - 48), ovalPoly(0, t + 14, 12, 12, 8)];
+          case 'retro_tv': return [box(l, t + 16, w, h - 16)];
+          case 'chess_queen': return [
+            box(-22, b - 14, 44, 14), [[-10, t + 22], [10, t + 22], [16, b - 14], [-16, b - 14]],
+            [[-18, t + 6], [0, t + 2], [18, t + 6], [16, t + 22], [-16, t + 22]]
+          ];
+          case 'snow_globe': return [box(-24, b - 20, 48, 20), ovalPoly(0, b - 44, 30, 30, 10)];
+          case 'lava_lamp': return [
+            [[-12, b - 24], [12, b - 24], [20, b], [-20, b]],
+            [[-10, t + 16], [10, t + 16], [16, b - 24], [-16, b - 24]], box(-10, t, 20, 16)
+          ];
+          case 'pyramid': return [[[-12, t], [12, t], [r + 12, b], [l - 12, b]]];
+          case 'volcano': return [[[-16, t], [16, t], [r + 14, b], [l - 14, b]]];
+          case 'mount_fuji': return [[[-16, t], [16, t], [r + 18, b], [l - 18, b]]];
+          case 'iceberg': return [[[l - 8, b], [l + 8, t + 16], [-8, t], [14, t + 6], [r + 8, b]]];
+          case 'taj_mahal': return [
+            box(l, t + 32, w, h - 32), domePoly(0, t + 32, 22, 22, 8),
+            box(l - 6, t + 20, 8, h - 20), box(r - 2, t + 20, 8, h - 20)
+          ];
+          case 'mars_rover': return [box(l + 8, t + 20, w - 16, 28), box(-10, t, 20, 14), box(-3, t + 10, 6, 12)];
+          case 'ufo': return [ovalPoly(0, t + 22, w * 0.52, 12, 8), domePoly(0, t + 18, 16, 16, 6)];
+          case 'lighthouse': return [
+            [[-14, t + 22], [14, t + 22], [24, b], [-24, b]], box(-10, t + 10, 20, 12), [[-14, t + 10], [0, t], [14, t + 10]]
+          ];
+          case 'pagoda': {
+            const out = [];
+            for (let i = 0; i < 3; i++) {
+              const py = b - 28 - i * 30, pw = Math.max(24, w - i * 12);
+              out.push(box(-pw * 0.36, py, pw * 0.72, 24));
+              out.push([[-pw * 0.56, py + 2], [0, py - 10], [pw * 0.56, py + 2]]);
+            }
+            return out;
+          }
+          case 'sailboat': return [
+            [[l, t + 6], [r, t + 6], [r - 10, b], [l + 10, b]],
+            [[0, t + 6], [0, t - 46], [26, t + 2]], [[-2, t + 6], [-20, t + 2], [-2, t - 36]]
+          ];
+          case 'hot_air_balloon': return [ovalPoly(0, t - 22, 28, 28, 10), box(-14, t + 4, 28, 16)];
+          case 'submarine': return [box(l, t + 18, w, 32), box(-10, t + 2, 20, 18)];
+          case 'jupiter': return [ovalPoly(0, 0, w * 0.5, w * 0.5, 10)];
+          case 'trampoline': return [box(l, t, w, 14), box(l + 6, t + 12, 6, h - 12), box(r - 12, t + 12, 6, h - 12)];
+          case 'anvil': return [
+            [[l - 14, t + 10], [r + 6, t], [r, t + 24], [l, t + 22]], box(-14, t + 22, 28, h - 38), box(-22, b - 18, 44, 18)
+          ];
+          case 'battery': return [box(-12, t, 24, 8), box(l, t + 8, w, h - 8)];
+          case 'hourglass': return [
+            box(l, t, w, 9), box(l, b - 9, w, 9),
+            [[l + 6, t + 8], [r - 6, t + 8], [4, 0], [-4, 0]], [[-4, 0], [4, 0], [r - 6, b - 8], [l + 6, b - 8]]
+          ];
+          case 'folder': return [box(l, t, w * 0.44, 14), box(l, t + 10, w, h - 10)];
+          case 'trash_bin': return [
+            [[l + 4, t + 12], [r - 4, t + 12], [r - 10, b], [l + 10, b]], box(l, t + 4, w, 10), box(-10, t, 20, 6)
+          ];
+          case 'final_boss': return [
+            box(l, t + 14, w, h - 14), [[l + 6, t + 16], [l + 12, t], [0, t + 12]], [[0, t + 12], [r - 12, t], [r - 6, t + 16]]
+          ];
+          case 'wedding_cake': return [
+            box(l, b - 34, w, 34), box(l + 10, b - 64, w - 20, 30),
+            box(l + 20, b - 90, Math.max(24, w - 40), 26), box(-8, b - 102, 16, 12)
+          ];
+          case 'espresso': return [box(l, t, w, 24), box(l, t + 24, 18, h - 38), box(l, b - 16, w, 16), box(2, b - 36, 20, 20)];
+          case 'fondue': return [ovalPoly(0, t + 24, w * 0.46, 22, 8), box(-w * 0.34, t + 40, w * 0.68, b - (t + 40))];
+          case 'gingerbread': return [box(l + 6, t + 32, w - 12, h - 32), [[l - 4, t + 34], [0, t], [r + 4, t + 34]]];
+          case 'chocolate_fountain': return [
+            box(l, b - 24, w, 24), box(l + 8, b - 52, w - 16, 14),
+            box(l + 16, b - 78, Math.max(22, w - 32), 12), box(-8, t, 16, h - 20)
+          ];
+          case 'macaron_spire': {
+            const out = [];
+            for (let i = 0; i < 4; i++) {
+              const my = b - 12 - i * 24, mw = Math.max(22, w - i * 8);
+              out.push(box(-mw / 2, my - 10, mw, 20));
+            }
+            return out;
+          }
+          case 'pineapple': return [
+            ovalPoly(0, b - h * 0.34, w * 0.44, h * 0.34, 8),
+            [[-14, t + 28], [0, t], [14, t + 28]], [[-20, t + 34], [-18, t + 8], [-4, t + 30]], [[4, t + 30], [18, t + 8], [20, t + 34]]
+          ];
+          case 'dim_sum': return [
+            box(l, b - 26, w, 26), box(l + 2, b - 52, w - 4, 26), box(l + 4, b - 76, w - 8, 24), domePoly(0, b - 76, w * 0.42, 16, 6)
+          ];
+          case 'sushi_boat': return [
+            [[l - 6, t + 14], [r + 6, t + 14], [r - 12, b], [l + 12, b]], box(-22, t + 2, 18, 12), box(4, t, 20, 14)
+          ];
+          case 'sundae': return [
+            box(-20, b - 10, 40, 10), [[l + 4, t + 26], [r - 4, t + 26], [12, b - 10], [-12, b - 10]],
+            ovalPoly(0, t + 20, w * 0.38, 18, 8), ovalPoly(0, t + 4, 7, 7, 6)
+          ];
+          case 'cocktail_shaker': return [
+            [[l + 6, t + 26], [r - 6, t + 26], [r - 12, b], [l + 12, b]],
+            [[-10, t + 10], [10, t + 10], [r - 6, t + 26], [l + 6, t + 26]], box(-8, t, 16, 10)
+          ];
+          case 'french_press': return [box(l + 6, t + 18, w - 12, h - 18), box(l + 4, t + 12, w - 8, 8), box(-6, t, 12, 12)];
+          case 'cotton_candy': return [[[-7, t + 48], [7, t + 48], [3, b], [-3, b]], ovalPoly(0, t + 28, w * 0.46, 26, 8)];
+          case 'knife_block': return [
+            [[l + 8, t + 24], [r, t + 32], [r - 6, b], [l, b]], box(l + 14, t + 2, 10, 24), box(2, t + 8, 10, 22)
+          ];
+          case 'whisk_tower': return [box(-8, b - 42, 16, 42), ovalPoly(0, t + 28, w * 0.42, 28, 8)];
+          case 'champagne_cork': return [box(-11, t + 22, 22, h - 22), ovalPoly(0, t + 14, w * 0.44, 14, 8)];
+          case 'sydney_opera': return [
+            box(l - 4, b - 14, w + 8, 14),
+            [[l + 2, b - 14], [l + 14, t + 14], [l + 32, b - 14]],
+            [[-14, b - 14], [4, t], [24, b - 14]],
+            [[14, b - 14], [r - 12, t + 18], [r, b - 14]]
+          ];
+          case 'colosseum': return [box(l, t + 16, w, h - 16), [[l, t + 16], [l, t], [10, t + 4], [r, t + 16]]];
+          case 'mayan_temple': return [
+            box(l - 6, b - 22, w + 12, 22), box(l + 4, b - 44, w - 8, 22),
+            box(l + 14, b - 66, Math.max(24, w - 28), 22), box(-14, t, 28, Math.max(16, b - 66 - t))
+          ];
+          case 'castle_turret': return [box(l + 6, t + 14, w - 12, h - 14), box(l + 2, t, 14, 16), box(-7, t, 14, 16), box(r - 16, t, 14, 16)];
+          case 'empire_state': return [
+            box(l + 4, b - 34, w - 8, 34), box(l + 12, t + 38, Math.max(22, w - 24), h - 72),
+            box(-10, t + 18, 20, 22), box(-3, t, 6, 20)
+          ];
+          case 'burj_khalifa': return [
+            box(l + 4, b - 24, w - 8, 24), box(-14, b - 58, 28, 34),
+            box(-9, t + 28, 18, h - 86), [[-6, t + 28], [0, t], [6, t + 28]]
+          ];
+          case 'space_needle': return [
+            [[-14, b], [-6, t + 28], [6, t + 28], [14, b]], ovalPoly(0, t + 22, w * 0.52, 9, 8), box(-3, t, 6, 16)
+          ];
+          case 'water_tower': return [
+            box(l + 12, b - 36, 6, 36), box(r - 18, b - 36, 6, 36),
+            box(l + 6, t + 20, w - 12, h - 54), [[l + 2, t + 20], [0, t], [r - 2, t + 20]]
+          ];
+          case 'igloo': return [domePoly(0, b, w * 0.5, h * 0.88, 8)];
+          case 'snowman': return [
+            ovalPoly(0, b - 22, w * 0.44, 22, 8), ovalPoly(0, b - 54, w * 0.34, 17, 8),
+            ovalPoly(0, t + 26, 13, 13, 8), box(-11, t, 22, 15)
+          ];
+          case 'guitar': return [ovalPoly(0, b - 26, w * 0.46, 26, 8), box(-7, t + 10, 14, h - 52), box(-10, t, 20, 12)];
+          case 'drum_kit': return [ovalPoly(0, b - 22, 24, 22, 8), box(l, t + 18, 22, 10), box(r - 22, t + 14, 22, 10), box(-14, t + 28, 28, 14)];
+          case 'saxophone': return [
+            box(l + 8, t + 10, 16, h - 22), ovalPoly(4, b - 18, 20, 18, 8),
+            [[4, t + 26], [r, t + 16], [r - 4, b - 22], [6, b - 22]]
+          ];
+          case 'bowling_pin': return [ovalPoly(0, b - 26, 17, 26, 8), box(-7, t + 20, 14, h - 62), ovalPoly(0, t + 11, 10, 11, 8)];
+          case 'origami_crane': return [
+            [[l, t + 22], [0, t + 30], [r, t + 14], [0, b - 6]], [[-12, t + 32], [-6, t], [6, t + 32]]
+          ];
+          case 'chess_knight': return [
+            box(-20, b - 14, 40, 14), [[-14, b - 14], [-12, t + 18], [4, t], [18, t + 18], [12, b - 14]]
+          ];
+          case 'microscope': return [
+            box(l + 4, b - 14, w - 8, 14), box(r - 18, t + 24, 12, h - 38),
+            box(l + 6, t + h * 0.56, w * 0.55, 8), [[-10, t], [6, t], [14, t + 36], [-2, t + 36]]
+          ];
+          case 'tesla_coil': return [box(-20, b - 18, 40, 18), box(-8, t + 24, 16, h - 42), ovalPoly(0, t + 12, w * 0.44, 12, 8)];
+          case 'satellite_dish': return [
+            box(-14, b - 16, 28, 16), box(-5, t + 38, 10, h - 54), [[l, t + 12], [r, t + 26], [10, t + 44], [-14, t + 34]]
+          ];
+          case 'crescent_moon': return [[[-6, t], [14, t + 12], [-4, 0], [14, b - 12], [-6, b], [l + 4, b - 18], [l + 4, t + 18]]];
+          case 'flask': return [[[-10, t + 28], [10, t + 28], [r - 2, b], [l + 2, b]], box(-10, t, 20, 30)];
+          case 'crystal_prism': return [[[0, t], [r, b], [l, b]]];
+          case 'obelisk':
+          case 'needle_boss': return [
+            box(l + 2, t + 18, Math.max(12, w - 4), h - 18), [[l + 2, t + 18], [0, t], [r - 2, t + 18]]
+          ];
+          case 'metronome': return [[[-12, t + 14], [12, t + 14], [r - 4, b], [l + 4, b]], box(-6, t, 12, 18)];
+          case 'camera': return [box(l, t + 12, w, h - 12), box(-14, t, 28, 14)];
+          case 'ski_jump': return [[[l, t + 10], [l + 18, t + 14], [r, b - 16], [r, b], [l, b]]];
+          case 'dna_helix': return [
+            box(l + 6, t, w - 12, 12), box(l + 12, t + h * 0.25, Math.max(18, w - 24), 10),
+            box(l + 6, t + h * 0.5, w - 12, 10), box(l + 12, t + h * 0.75, Math.max(18, w - 24), 10), box(l + 6, b - 10, w - 12, 10)
+          ];
+          case 'knife_edge': return [[[l + 4, b], [0, t], [r - 4, b]]];
+          case 'ferris_wheel': return [ovalPoly(0, 0, w * 0.48, w * 0.48, 10)];
+          default: return [box(l, t, w, h)];
+        }
+      }
 
-        // 81–100
-        { name: 'Champagne Tower',   cat: 'Foods', m: 'champagne_tower',w: 76, h: 92,  mat: 'glass' },
-        { name: 'Rubik Cube',        cat: 'Art',   m: 'rubik_cube',     w: 64, h: 74,  motion: 'pendulum' },
-        { name: 'Volcano Rim',       cat: 'Space', m: 'volcano',        w: 62, h: 126, updraft: { x: 274, w: 62, strength: -0.072 }, wind: -0.025 },
-        { name: 'Bento Box',         cat: 'Foods', m: 'bento',          w: 78, h: 86,  obs: 'spinner_gate' },
-        { name: 'Snow Globe',        cat: 'Art',   m: 'snow_globe',     w: 62, h: 108, mat: 'ice', obs: 'ceiling' },
-        { name: 'Stormy Lighthouse', cat: 'Space', m: 'lighthouse',     w: 52, h: 146, wind: -0.042 },
-        { name: 'Cheese Wheel',      cat: 'Foods', m: 'cheese_wheel',   w: 68, h: 88,  motion: 'seesaw' },
-        { name: 'Chess Queen',       cat: 'Art',   m: 'chess_queen',    w: 48, h: 136, obs: 'wall' },
-        { name: 'Golden Gate Bridge',cat: 'Space', m: 'golden_gate',    w: 88, h: 134, wind: -0.036, obs: 'ceiling' },
-        { name: 'Honey Jar',         cat: 'Foods', m: 'honey_jar',      w: 58, h: 102, obs: 'bumper' },
-        { name: 'Lava Lamp',         cat: 'Art',   m: 'lava_lamp',      w: 48, h: 136, mat: 'glass' },
-        { name: 'Mount Fuji',        cat: 'Space', m: 'mount_fuji',     w: 64, h: 124, mat: 'ice', wind: -0.030 },
-        { name: 'Ketchup Bottle',    cat: 'Foods', m: 'ketchup',        w: 48, h: 128, obs: 'gate' },
-        { name: 'Disco Ball',        cat: 'Art',   m: 'disco_ball',     w: 58, h: 14,  motion: 'spin', mat: 'glass' },
-        { name: 'Submarine',         cat: 'Space', m: 'submarine',      w: 76, h: 56,  motion: 'elev', obs: 'ceiling' },
-        { name: 'Giant Watermelon',  cat: 'Foods', m: 'watermelon_giant',w:84, h: 52,  mat: 'bouncy', obs: 'twin_bounce' },
-        { name: 'Stonehenge',        cat: 'Space', m: 'stonehenge',     w: 76, h: 122, obs: 'spinner_gate' },
-        { name: 'Wormhole',          cat: 'Space', m: 'default',        w: 68, h: 18,  grav: 0.44, bh: { x: 224, y: 446, strength: 0.14 } },
-        { name: 'The Golden Crown',  cat: 'Space', m: 'crown',          w: 66, h: 84,  mat: 'metal', motion: 'pendulum' },
-        { name: 'The Final Boss',    cat: 'Meta',  m: 'final_boss',     w: 64, h: 112, grav: 1.22, wind: -0.030, motion: 'slide', obs: 'bumper' }
+      // 23 Custom Per-Level Themed Backgrounds
+      function levelBgGradientColors(lvl, userTheme) {
+        const bg = (lvl && lvl.bgTheme) || 'diner';
+        const palette = {
+          diner:    ['#FFF7ED', '#FED7AA', false],
+          bakery:   ['#FDF2F8', '#FCE7F3', false],
+          cafe:     ['#FEF3C7', '#FDE68A', false],
+          gallery:  ['#FAF5FF', '#E9D5FF', false],
+          paris:    ['#E0E7FF', '#FCE7F3', false],
+          london:   ['#E2E8F0', '#CBD5E1', false],
+          egypt:    ['#FEF9C3', '#FDBA74', false],
+          japan:    ['#FFF1F2', '#FECDD3', false],
+          tropical: ['#E0F2FE', '#BAE6FD', false],
+          ocean:    ['#DBEAFE', '#93C5FD', false],
+          arctic:   ['#ECFEFF', '#CFFAFE', false],
+          volcano:  ['#431407', '#7C2D12', true],
+          space:    ['#09091A', '#1E1B4B', true],
+          nebula:   ['#1E1038', '#3B0764', true],
+          mars:     ['#7C2D12', '#EA580C', true],
+          concert:  ['#1E1B4B', '#312E81', true],
+          arcade:   ['#0F172A', '#3B0764', true],
+          desktop:  ['#EFF6FF', '#DBEAFE', false],
+          medieval: ['#F5F5F4', '#D6D3D1', false],
+          lab:      ['#ECFDF5', '#D1FAE5', false],
+          carnival: ['#FFFBEB', '#FECACA', false],
+          mountain: ['#F0F9FF', '#BAE6FD', false],
+          olympus:  ['#09091A', '#451A03', true]
+        };
+        const [topCol, botCol, darkBg] = palette[bg] || ['#FAFAFA', '#F4F4F5', false];
+        if (userTheme === 'night') return ['#0F172A', '#1E293B', true];
+        if (userTheme === 'blueprint') return ['#1E3A8A', '#1D4ED8', true];
+        return [topCol, botCol, darkBg];
+      }
+
+      function nameSeedHash(str) {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = Math.imul(31, h) + str.charCodeAt(i) | 0;
+        return Math.abs(h);
+      }
+
+      function drawLevelBackground(ctx, lvl, t, userTheme) {
+        const bg = (lvl && lvl.bgTheme) || 'diner';
+        const seed = nameSeedHash((lvl && lvl.name) || 'level');
+        const [topCol, botCol, isDark] = levelBgGradientColors(lvl, userTheme);
+        const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+        grad.addColorStop(0, topCol); grad.addColorStop(1, botCol);
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        ctx.save();
+        switch (bg) {
+          case 'diner': {
+            const tileY = FLOOR_Y - 26;
+            for (let i = 0; i < 14; i++) {
+              ctx.fillStyle = (i % 2 === 0) ? 'rgba(239,68,68,0.14)' : 'rgba(255,255,255,0.08)';
+              ctx.fillRect(i * 30, tileY, 30, 26);
+            }
+            ctx.fillStyle = 'rgba(251,191,36,0.16)'; ctx.beginPath(); ctx.arc(100 + (seed % 80), 130, 70, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(249,115,22,0.13)'; ctx.beginPath(); ctx.arc(310, 150, 55, 0, Math.PI * 2); ctx.fill();
+            break;
+          }
+          case 'bakery': {
+            for (let i = 0; i < 11; i++) {
+              ctx.fillStyle = (i % 2 === 0) ? 'rgba(244,114,182,0.18)' : 'rgba(255,255,255,0.14)';
+              roundRect(ctx, i * 40, 74, 40, 34, 12); ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(244,114,182,0.14)'; ctx.beginPath(); ctx.arc(80, 240 + (seed % 50), 44, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(251,191,36,0.14)'; ctx.beginPath(); ctx.arc(340, 220, 36, 0, Math.PI * 2); ctx.fill();
+            break;
+          }
+          case 'cafe': {
+            ctx.fillStyle = 'rgba(217,119,6,0.16)'; ctx.beginPath(); ctx.arc(120, 150, 65, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(245,158,11,0.14)'; ctx.beginPath(); ctx.arc(320, 170, 55, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(120,53,15,0.14)'; ctx.lineWidth = 4;
+            for (let i = 0; i < 3; i++) {
+              const sx = 90 + i * 115, sway = Math.sin(t * 1.4 + i) * 8;
+              ctx.beginPath(); ctx.moveTo(sx, FLOOR_Y - 120); ctx.lineTo(sx + sway, FLOOR_Y - 210); ctx.stroke();
+            }
+            break;
+          }
+          case 'gallery': {
+            ctx.strokeStyle = 'rgba(124,58,237,0.09)'; ctx.lineWidth = 4;
+            ctx.strokeRect(34, 160, 72, 92); ctx.strokeRect(164, 145, 86, 70); ctx.strokeRect(312, 168, 74, 88);
+            ctx.fillStyle = 'rgba(254,240,138,0.09)';
+            ctx.beginPath(); ctx.moveTo(WORLD_W * 0.5, 80); ctx.lineTo(WORLD_W * 0.2, FLOOR_Y); ctx.lineTo(WORLD_W * 0.8, FLOOR_Y); ctx.closePath(); ctx.fill();
+            break;
+          }
+          case 'paris': {
+            ctx.fillStyle = 'rgba(251,113,133,0.22)'; ctx.beginPath(); ctx.arc(210, 210, 52, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(67,56,202,0.10)';
+            ctx.beginPath(); ctx.moveTo(0, FLOOR_Y); ctx.lineTo(0, 540); ctx.lineTo(60, 540); ctx.lineTo(60, 510);
+            ctx.lineTo(130, 510); ctx.lineTo(130, 550); ctx.lineTo(240, 550); ctx.lineTo(240, 520);
+            ctx.lineTo(350, 520); ctx.lineTo(350, 548); ctx.lineTo(WORLD_W, 548); ctx.lineTo(WORLD_W, FLOOR_Y); ctx.closePath(); ctx.fill();
+            break;
+          }
+          case 'london': {
+            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+            ctx.beginPath(); ctx.ellipse(100 + Math.sin(t * 0.25) * 14, 158, 70, 18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(300 - Math.sin(t * 0.2) * 12, 200, 80, 20, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(51,65,85,0.10)'; ctx.fillRect(0, FLOOR_Y - 40, WORLD_W, 40);
+            break;
+          }
+          case 'egypt': {
+            ctx.fillStyle = 'rgba(250,204,21,0.20)'; ctx.beginPath(); ctx.arc(320, 175, 82, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(245,158,11,0.30)'; ctx.beginPath(); ctx.arc(320, 175, 56, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(217,119,6,0.18)';
+            ctx.beginPath(); ctx.moveTo(0, FLOOR_Y); ctx.quadraticCurveTo(120, FLOOR_Y - 95, 260, FLOOR_Y - 35);
+            ctx.quadraticCurveTo(350, FLOOR_Y - 75, WORLD_W, FLOOR_Y - 25); ctx.lineTo(WORLD_W, FLOOR_Y); ctx.closePath(); ctx.fill();
+            break;
+          }
+          case 'japan': {
+            ctx.fillStyle = 'rgba(239,68,68,0.18)'; ctx.beginPath(); ctx.arc(210, 225, 68, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(251,113,133,0.35)';
+            for (let i = 0; i < 8; i++) {
+              const px = ((i * 57 + t * 24 + seed % 40) % (WORLD_W + 20)) - 10;
+              const py = 120 + ((i * 68 + t * 18) % 420);
+              ctx.beginPath(); ctx.ellipse(px, py, 4, 2.5, 0.4, 0, Math.PI * 2); ctx.fill();
+            }
+            break;
+          }
+          case 'tropical': {
+            ctx.fillStyle = 'rgba(250,204,21,0.28)'; ctx.beginPath(); ctx.arc(95, 155, 48, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(2,132,199,0.16)'; ctx.fillRect(0, FLOOR_Y - 54, WORLD_W, 54);
+            ctx.fillStyle = 'rgba(255,255,255,0.30)'; ctx.beginPath(); ctx.ellipse(240 + Math.sin(t * 0.3) * 18, 145, 60, 15, 0, 0, Math.PI * 2); ctx.fill();
+            break;
+          }
+          case 'ocean': {
+            ctx.fillStyle = 'rgba(255,255,255,0.10)';
+            for (let i = 0; i < 3; i++) {
+              const rx = 65 + i * 130;
+              ctx.beginPath(); ctx.moveTo(rx, 80); ctx.lineTo(rx + 42, 80); ctx.lineTo(rx + 80, FLOOR_Y); ctx.lineTo(rx - 12, FLOOR_Y); ctx.closePath(); ctx.fill();
+            }
+            ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.5;
+            for (let i = 0; i < 10; i++) {
+              const bx = (35 + i * 38 + Math.sin(t * 2 + i) * 6) % WORLD_W;
+              const by = FLOOR_Y - ((t * 36 + i * 54) % 480);
+              ctx.beginPath(); ctx.arc(bx, by, 4 + (i % 3) * 2, 0, Math.PI * 2); ctx.stroke();
+            }
+            break;
+          }
+          case 'arctic': {
+            ctx.strokeStyle = 'rgba(16,185,129,0.18)'; ctx.lineWidth = 24;
+            ctx.beginPath(); ctx.moveTo(0, 190); ctx.quadraticCurveTo(140, 140 + Math.sin(t) * 14, 280, 185); ctx.quadraticCurveTo(360, 210, WORLD_W, 165); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            for (let i = 0; i < 14; i++) {
+              const sx = (i * 33 + Math.sin(t + i) * 12 + seed % 25) % WORLD_W;
+              const sy = 100 + ((t * 28 + i * 44) % 520);
+              ctx.beginPath(); ctx.arc(sx, sy, 2.5 + (i % 2), 0, Math.PI * 2); ctx.fill();
+            }
+            break;
+          }
+          case 'volcano': {
+            const g = ctx.createLinearGradient(0, FLOOR_Y - 140, 0, FLOOR_Y);
+            g.addColorStop(0, 'rgba(239,68,68,0)'); g.addColorStop(1, 'rgba(239,68,68,0.28)');
+            ctx.fillStyle = g; ctx.fillRect(0, FLOOR_Y - 140, WORLD_W, 140);
+            ctx.fillStyle = 'rgba(250,204,21,0.55)';
+            for (let i = 0; i < 12; i++) {
+              const ex = (24 + i * 34 + Math.sin(t * 2.5 + i) * 9) % WORLD_W;
+              const ey = FLOOR_Y - ((t * 48 + i * 49) % 500);
+              ctx.beginPath(); ctx.arc(ex, ey, 2.6, 0, Math.PI * 2); ctx.fill();
+            }
+            break;
+          }
+          case 'space':
+          case 'nebula':
+          case 'olympus': {
+            if (bg === 'nebula') {
+              ctx.fillStyle = 'rgba(236,72,153,0.16)'; ctx.beginPath(); ctx.arc(110, 220, 110, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = 'rgba(56,189,248,0.14)'; ctx.beginPath(); ctx.arc(320, 300, 100, 0, Math.PI * 2); ctx.fill();
+            } else if (bg === 'olympus') {
+              ctx.fillStyle = 'rgba(250,204,21,0.20)'; ctx.beginPath(); ctx.arc(WORLD_W * 0.5, 250, 115, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = 'rgba(56,189,248,0.14)'; ctx.beginPath(); ctx.arc(WORLD_W * 0.5, 250, 75, 0, Math.PI * 2); ctx.fill();
+            }
+            for (let i = 0; i < 24; i++) {
+              const sx = ((i * 73 + seed * 11) % 396) + 12;
+              const sy = ((i * 59 + seed * 7) % 490) + 90;
+              const tw = 0.35 + 0.55 * Math.abs(Math.sin(t * 2.2 + i));
+              ctx.fillStyle = `rgba(255,255,255,${tw.toFixed(2)})`;
+              ctx.beginPath(); ctx.arc(sx, sy, (i % 5 === 0) ? 2.4 : 1.4, 0, Math.PI * 2); ctx.fill();
+            }
+            break;
+          }
+          case 'mars': {
+            ctx.fillStyle = 'rgba(253,230,138,0.22)'; ctx.beginPath(); ctx.arc(330, 165, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(67,20,7,0.24)';
+            ctx.beginPath(); ctx.moveTo(0, FLOOR_Y); ctx.lineTo(0, 560); ctx.lineTo(90, 520); ctx.lineTo(180, 555);
+            ctx.lineTo(290, 512); ctx.lineTo(WORLD_W, 548); ctx.lineTo(WORLD_W, FLOOR_Y); ctx.closePath(); ctx.fill();
+            break;
+          }
+          case 'concert': {
+            ctx.fillStyle = 'rgba(153,27,27,0.22)'; ctx.fillRect(0, 80, 38, FLOOR_Y - 80); ctx.fillRect(WORLD_W - 38, 80, 38, FLOOR_Y - 80);
+            ctx.fillStyle = 'rgba(250,204,21,0.11)';
+            ctx.beginPath(); ctx.moveTo(120, 80); ctx.lineTo(260, FLOOR_Y); ctx.lineTo(380, FLOOR_Y); ctx.closePath(); ctx.fill();
+            break;
+          }
+          case 'arcade': {
+            ctx.fillStyle = 'rgba(236,72,153,0.20)'; ctx.beginPath(); ctx.arc(210, 230, 58, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(34,211,238,0.12)'; ctx.lineWidth = 1;
+            for (let gx = 30; gx < WORLD_W; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 420); ctx.lineTo(gx, FLOOR_Y); ctx.stroke(); }
+            ctx.strokeStyle = 'rgba(236,72,153,0.12)';
+            for (let gy = 430; gy < FLOOR_Y; gy += 28) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke(); }
+            break;
+          }
+          case 'desktop': {
+            ctx.strokeStyle = 'rgba(59,130,246,0.09)'; ctx.lineWidth = 1;
+            for (let gx = 36; gx < WORLD_W; gx += 36) { ctx.beginPath(); ctx.moveTo(gx, 96); ctx.lineTo(gx, FLOOR_Y); ctx.stroke(); }
+            for (let gy = 112; gy < FLOOR_Y; gy += 36) { ctx.beginPath(); ctx.moveTo(18, gy); ctx.lineTo(WORLD_W - 18, gy); ctx.stroke(); }
+            break;
+          }
+          case 'medieval': {
+            ctx.fillStyle = 'rgba(87,83,78,0.11)';
+            ctx.beginPath(); ctx.moveTo(0, FLOOR_Y); ctx.lineTo(0, 540);
+            for (let x = 0; x < WORLD_W; x += 60) { ctx.lineTo(x + 22, 540); ctx.lineTo(x + 22, 520); ctx.lineTo(x + 44, 520); ctx.lineTo(x + 44, 540); }
+            ctx.lineTo(WORLD_W, FLOOR_Y); ctx.closePath(); ctx.fill();
+            break;
+          }
+          case 'lab': {
+            ctx.strokeStyle = 'rgba(16,185,129,0.11)'; ctx.lineWidth = 1;
+            for (let gx = 40; gx < WORLD_W; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 95); ctx.lineTo(gx, FLOOR_Y); ctx.stroke(); }
+            ctx.fillStyle = 'rgba(16,185,129,0.10)'; ctx.beginPath(); ctx.arc(320, 200, 62, 0, Math.PI * 2); ctx.fill();
+            break;
+          }
+          case 'carnival': {
+            const pCols = ['rgba(239,68,68,0.28)', 'rgba(250,204,21,0.28)', 'rgba(59,130,246,0.28)', 'rgba(236,72,153,0.28)'];
+            for (let i = 0; i < 9; i++) {
+              const px = 16 + i * 44;
+              ctx.fillStyle = pCols[i % pCols.length];
+              ctx.beginPath(); ctx.moveTo(px, 108); ctx.lineTo(px + 34, 108); ctx.lineTo(px + 17, 134); ctx.closePath(); ctx.fill();
+            }
+            break;
+          }
+          case 'mountain': {
+            ctx.fillStyle = 'rgba(2,132,199,0.12)';
+            ctx.beginPath(); ctx.moveTo(-20, FLOOR_Y); ctx.lineTo(110, 440); ctx.lineTo(240, FLOOR_Y); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(3,105,161,0.09)';
+            ctx.beginPath(); ctx.moveTo(170, FLOOR_Y); ctx.lineTo(310, 420); ctx.lineTo(WORLD_W + 20, FLOOR_Y); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.34)';
+            ctx.beginPath(); ctx.ellipse(115 + Math.sin(t * 0.3) * 14, 164, 55, 14, 0, 0, Math.PI * 2); ctx.fill();
+            break;
+          }
+        }
+        // Subtle per-level unique ambient orb
+        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(245,158,11,0.06)';
+        ctx.beginPath(); ctx.arc(60 + (seed % 280), 160 + (seed % 120), 48 + (seed % 28), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // ALL 200 HANDCRAFTED LEVELS — Easiest (Level 1) to Virtually Impossible (Level 200)
+      // Zero random obstacles; exact model-fitting silhouette colliders & unique themed backgrounds!
+      const ALL_200_SPECS = [
+        // TIER 1 (1-25): WARM-UP KITCHEN
+        { name: 'Cheeseburger', cat: 'Foods', bg: 'diner', sigIdx: 0 },
+        { name: 'Pancake Stack', cat: 'Foods', bg: 'diner', sigIdx: 1 },
+        { name: 'Pizza Box Stack', cat: 'Foods', bg: 'diner', m: 'pizza_boxes', w: 92, h: 88, cx: 286 },
+        { name: 'Bento Box', cat: 'Foods', bg: 'japan', m: 'bento', w: 94, h: 86, cx: 304 },
+        { name: 'Sticky Note', cat: 'Meta', bg: 'desktop', m: 'sticky_note', w: 88, h: 86, cx: 278 },
+        { name: 'Folder Icon', cat: 'Meta', bg: 'desktop', m: 'folder', w: 92, h: 88, cx: 312 },
+        { name: 'Coffee Mug', cat: 'Foods', bg: 'cafe', m: 'coffee_mug', w: 76, h: 88, cx: 294 },
+        { name: 'Birthday Cake', cat: 'Foods', bg: 'bakery', m: 'birthday_cake', w: 92, h: 102, cx: 310 },
+        { name: 'Cheese Wheel', cat: 'Foods', bg: 'diner', m: 'cheese_wheel', w: 84, h: 86, cx: 282 },
+        { name: 'Donut Tower', cat: 'Foods', bg: 'bakery', m: 'donut_tower', w: 82, h: 108, cx: 308 },
+        { name: 'French Fries', cat: 'Foods', bg: 'diner', sigIdx: 2 },
+        { name: 'Polaroid Photo', cat: 'Art', bg: 'gallery', m: 'polaroid', w: 84, h: 96, cx: 318 },
+        { name: 'Calendar Page', cat: 'Meta', bg: 'desktop', m: 'calendar', w: 86, h: 98, cx: 290 },
+        { name: 'Mona Lisa', cat: 'Art', bg: 'gallery', sigIdx: 4 },
+        { name: "Whistler's Mother", cat: 'Art', bg: 'gallery', sigIdx: 10 },
+        { name: 'Starry Night', cat: 'Art', bg: 'gallery', m: 'starry_night', w: 88, h: 120, cx: 316 },
+        { name: 'The Scream', cat: 'Art', bg: 'gallery', m: 'the_scream', w: 86, h: 124, cx: 286 },
+        { name: 'Kevin Bacon', cat: 'Art', bg: 'gallery', sigIdx: 14 },
+        { name: 'Stamp Collection', cat: 'Meta', bg: 'gallery', sigIdx: 13 },
+        { name: 'The Bill', cat: 'Meta', bg: 'diner', sigIdx: 11 },
+        { name: 'QR Code', cat: 'Meta', bg: 'desktop', m: 'qr_code', w: 82, h: 92, cx: 320 },
+        { name: '404 Error Sign', cat: 'Meta', bg: 'desktop', m: 'error_404', w: 86, h: 94, cx: 276 },
+        { name: 'Bar Graph', cat: 'Meta', bg: 'desktop', m: 'bar_chart', w: 94, h: 108, cx: 306 },
+        { name: 'Retro TV', cat: 'Art', bg: 'arcade', m: 'retro_tv', w: 86, h: 92, cx: 324 },
+        { name: 'Ramen Bowl', cat: 'Foods', bg: 'japan', m: 'ramen', w: 88, h: 78, cx: 296, updraft: { x: 252, w: 88, strength: -0.042 } },
+
+        // TIER 2 (26-50): SCULPTED SILHOUETTES
+        { name: 'Ice Cream Cone', cat: 'Foods', bg: 'bakery', sigIdx: 6 },
+        { name: 'Popcorn Bucket', cat: 'Foods', bg: 'carnival', m: 'popcorn', w: 78, h: 102, cx: 286 },
+        { name: 'Taco Truck', cat: 'Foods', bg: 'diner', m: 'taco_truck', w: 98, h: 90, cx: 314 },
+        { name: 'Teapot', cat: 'Foods', bg: 'cafe', m: 'teapot', w: 78, h: 90, cx: 278, updraft: { x: 240, w: 78, strength: -0.044 } },
+        { name: 'Gingerbread House', cat: 'Foods', bg: 'bakery', m: 'gingerbread', w: 84, h: 102, cx: 320 },
+        { name: 'Espresso Machine', cat: 'Foods', bg: 'cafe', m: 'espresso', w: 78, h: 96, cx: 290 },
+        { name: 'Fondue Pot', cat: 'Foods', bg: 'cafe', m: 'fondue', w: 82, h: 84, cx: 316 },
+        { name: 'Wedding Cake', cat: 'Foods', bg: 'bakery', m: 'wedding_cake', w: 88, h: 114, cx: 300 },
+        { name: 'Dim Sum Steamer', cat: 'Foods', bg: 'japan', m: 'dim_sum', w: 80, h: 98, cx: 276, updraft: { x: 236, w: 80, strength: -0.046 } },
+        { name: 'Sushi Boat', cat: 'Foods', bg: 'japan', m: 'sushi_boat', w: 94, h: 54, cx: 322 },
+        { name: 'Chocolate Fountain', cat: 'Foods', bg: 'bakery', m: 'chocolate_fountain', w: 84, h: 108, cx: 292 },
+        { name: 'Macaron Spire', cat: 'Foods', bg: 'bakery', m: 'macaron_spire', w: 76, h: 108, cx: 326 },
+        { name: 'Pineapple Crown', cat: 'Foods', bg: 'tropical', m: 'pineapple', w: 70, h: 108, cx: 282 },
+        { name: 'Pop Art Soup Can', cat: 'Art', bg: 'gallery', m: 'soup_can', w: 68, h: 110, cx: 318 },
+        { name: 'Milk Carton', cat: 'Foods', bg: 'diner', m: 'milk_carton', w: 64, h: 114, cx: 294 },
+        { name: 'Honey Jar', cat: 'Foods', bg: 'cafe', m: 'honey_jar', w: 66, h: 100, cx: 330 },
+        { name: 'Ketchup Bottle', cat: 'Foods', bg: 'diner', m: 'ketchup', w: 56, h: 124, cx: 288 },
+        { name: 'Trash Bin', cat: 'Meta', bg: 'desktop', m: 'trash_bin', w: 68, h: 100, cx: 322 },
+        { name: 'Battery Icon', cat: 'Meta', bg: 'desktop', m: 'battery', w: 68, h: 106, cx: 274 },
+        { name: 'Pause Button', cat: 'Meta', bg: 'arcade', m: 'pause_btn', w: 74, h: 98, cx: 328 },
+        { name: 'Cassette Tape', cat: 'Art', bg: 'arcade', m: 'cassette', w: 86, h: 62, cx: 296, elevY: 540 },
+        { name: 'Vintage Camera', cat: 'Art', bg: 'gallery', m: 'camera', w: 82, h: 76, cx: 318 },
+        { name: 'Floppy Disk', cat: 'Meta', bg: 'desktop', m: 'floppy_disk', w: 78, h: 82, cx: 280 },
+        { name: 'Film Clapperboard', cat: 'Art', bg: 'concert', m: 'clapperboard', w: 80, h: 90, cx: 324 },
+        { name: 'Arcade Cabinet', cat: 'Art', bg: 'arcade', m: 'arcade', w: 70, h: 130, cx: 304 },
+
+        // TIER 3 (51-75): PRECISION LANDMARKS & HEIGHTS
+        { name: "Van Gogh's Ear", cat: 'Art', bg: 'gallery', sigIdx: 8 },
+        { name: 'Moai Statue', cat: 'Space', bg: 'tropical', sigIdx: 5 },
+        { name: 'Great Pyramid', cat: 'Space', bg: 'egypt', m: 'pyramid', w: 80, h: 106, cx: 302 },
+        { name: 'Torii Gate', cat: 'Space', bg: 'japan', m: 'torii_gate', w: 90, h: 126, cx: 312 },
+        { name: 'Pagoda', cat: 'Space', bg: 'japan', m: 'pagoda', w: 78, h: 126, cx: 284 },
+        { name: 'Stonehenge', cat: 'Space', bg: 'medieval', m: 'stonehenge', w: 82, h: 122, cx: 322 },
+        { name: 'Taj Mahal', cat: 'Space', bg: 'egypt', m: 'taj_mahal', w: 90, h: 114, cx: 296 },
+        { name: 'Colosseum Arch', cat: 'Space', bg: 'medieval', m: 'colosseum', w: 92, h: 96, cx: 326 },
+        { name: 'Mayan Temple', cat: 'Space', bg: 'tropical', m: 'mayan_temple', w: 86, h: 108, cx: 282 },
+        { name: 'Sydney Opera House', cat: 'Space', bg: 'ocean', m: 'sydney_opera', w: 94, h: 86, cx: 318 },
+        { name: 'Castle Turret', cat: 'Space', bg: 'medieval', m: 'castle_turret', w: 76, h: 130, cx: 290 },
+        { name: 'Water Tower', cat: 'Space', bg: 'london', m: 'water_tower', w: 72, h: 128, cx: 330 },
+        { name: 'Wi-Fi Signal', cat: 'Meta', bg: 'desktop', sigIdx: 19 },
+        { name: 'Leaning Tower', cat: 'Space', bg: 'medieval', sigIdx: 17 },
+        { name: 'Statue of Liberty', cat: 'Space', bg: 'paris', sigIdx: 7 },
+        { name: 'Big Ben', cat: 'Space', bg: 'london', m: 'big_ben', w: 62, h: 148, cx: 314 },
+        { name: 'Eiffel Tower', cat: 'Space', bg: 'paris', sigIdx: 16 },
+        { name: 'Golden Gate Bridge', cat: 'Space', bg: 'ocean', m: 'golden_gate', w: 94, h: 134, cx: 304, wind: -0.022 },
+        { name: 'Empire State', cat: 'Space', bg: 'london', m: 'empire_state', w: 66, h: 152, cx: 332 },
+        { name: 'Space Needle', cat: 'Space', bg: 'mountain', m: 'space_needle', w: 70, h: 148, cx: 284 },
+        { name: 'Acoustic Guitar', cat: 'Art', bg: 'concert', m: 'guitar', w: 64, h: 132, cx: 320 },
+        { name: 'Drum Kit', cat: 'Art', bg: 'concert', m: 'drum_kit', w: 84, h: 92, cx: 294, mat: 'bouncy' },
+        { name: 'Saxophone Bell', cat: 'Art', bg: 'concert', m: 'saxophone', w: 68, h: 118, cx: 328, mat: 'metal' },
+        { name: 'Grand Piano', cat: 'Art', bg: 'concert', m: 'grand_piano', w: 90, h: 102, cx: 300 },
+        { name: 'Melting Clock', cat: 'Art', bg: 'gallery', m: 'melting_clock', w: 72, h: 114, cx: 334 },
+
+        // TIER 4 (76-100): GLASS, BOUNCE & MOTION
+        { name: 'Piña Colada', cat: 'Foods', bg: 'tropical', sigIdx: 3 },
+        { name: 'Boba Tea', cat: 'Foods', bg: 'bakery', m: 'boba_tea', w: 62, h: 114, cx: 294, mat: 'glass' },
+        { name: 'Wine Glass', cat: 'Foods', bg: 'paris', m: 'wine_glass', w: 58, h: 122, cx: 324, mat: 'glass' },
+        { name: 'Credit Card', cat: 'Meta', bg: 'desktop', m: 'credit_card', w: 84, h: 62, cx: 282, elevY: 532, mat: 'glass' },
+        { name: 'Gumball Machine', cat: 'Foods', bg: 'carnival', m: 'gumball', w: 64, h: 122, cx: 318, mat: 'glass' },
+        { name: 'Hourglass', cat: 'Meta', bg: 'egypt', m: 'hourglass', w: 64, h: 118, cx: 292, mat: 'glass' },
+        { name: 'Lava Lamp', cat: 'Art', bg: 'arcade', m: 'lava_lamp', w: 52, h: 136, cx: 330, mat: 'glass' },
+        { name: 'Champagne Tower', cat: 'Foods', bg: 'paris', m: 'champagne_tower', w: 82, h: 92, cx: 304, mat: 'glass' },
+        { name: 'Glass Prism', cat: 'Art', bg: 'lab', m: 'crystal_prism', w: 68, h: 88, cx: 326, mat: 'glass' },
+        { name: 'Lab Flask', cat: 'Meta', bg: 'lab', m: 'flask', w: 64, h: 108, cx: 284, mat: 'glass' },
+        { name: 'Rubber Duck', cat: 'Art', bg: 'ocean', m: 'rubber_duck', w: 78, h: 84, cx: 312, mat: 'bouncy' },
+        { name: 'Balloon Dog', cat: 'Art', bg: 'carnival', m: 'balloon_dog', w: 80, h: 94, cx: 286, mat: 'bouncy' },
+        { name: 'Jelly Mold', cat: 'Foods', bg: 'bakery', m: 'jelly_mold', w: 80, h: 82, cx: 324, mat: 'bouncy' },
+        { name: 'Boombox', cat: 'Art', bg: 'arcade', m: 'boombox', w: 88, h: 84, cx: 298, mat: 'bouncy' },
+        { name: 'Keyboard ESC Key', cat: 'Meta', bg: 'desktop', m: 'keyboard_key', w: 70, h: 70, cx: 332, mat: 'bouncy' },
+        { name: 'Toaster', cat: 'Foods', bg: 'diner', m: 'toaster', w: 78, h: 88, cx: 284, mat: 'bouncy', updraft: { x: 244, w: 78, strength: -0.052 } },
+        { name: 'Giant Watermelon', cat: 'Foods', bg: 'tropical', m: 'watermelon_giant', w: 84, h: 52, cx: 316, mat: 'bouncy' },
+        { name: 'Trampoline Park', cat: 'Meta', bg: 'carnival', m: 'trampoline', w: 82, h: 62, cx: 302, mat: 'bouncy', motion: 'slide', spd: 1.15, amp: 34 },
+        { name: 'Bowling Pin', cat: 'Art', bg: 'carnival', m: 'bowling_pin', w: 48, h: 126, cx: 326 },
+        { name: 'Jenga Tower', cat: 'Art', bg: 'cafe', m: 'jenga_tower', w: 62, h: 114, cx: 290 },
+        { name: 'Loading Bar', cat: 'Meta', bg: 'desktop', sigIdx: 18 },
+        { name: 'Volume Slider', cat: 'Meta', bg: 'desktop', m: 'default', w: 68, h: 16, cx: 308, elevY: 524, motion: 'elev', spd: 1.25, amp: 44 },
+        { name: 'Sushi Conveyor', cat: 'Foods', bg: 'japan', m: 'sushi_conveyor', w: 74, h: 22, cx: 304, elevY: 548, motion: 'slide', spd: 1.25, amp: 42 },
+        { name: 'Sailboat', cat: 'Space', bg: 'ocean', m: 'sailboat', w: 80, h: 26, cx: 312, elevY: 556, motion: 'seesaw', spd: 1.25, amp: 0.22, wind: -0.022 },
+        { name: 'Tipping Cheese Wheel', cat: 'Foods', bg: 'diner', m: 'cheese_wheel', w: 70, h: 84, cx: 304, elevY: 520, motion: 'seesaw', spd: 1.3, amp: 0.24 },
+
+        // TIER 5 (101-125): SPACE, ICE, WIND & ELEVATION
+        { name: 'The Moon', cat: 'Space', bg: 'space', sigIdx: 9 },
+        { name: 'Mars Rover', cat: 'Space', bg: 'mars', m: 'mars_rover', w: 82, h: 74, cx: 320, grav: 0.56 },
+        { name: 'Rocket Ship', cat: 'Space', bg: 'space', m: 'rocket', w: 60, h: 138, cx: 306, grav: 0.52 },
+        { name: 'Saturn', cat: 'Space', bg: 'space', sigIdx: 12 },
+        { name: 'UFO Saucer', cat: 'Space', bg: 'space', m: 'ufo', w: 76, h: 96, cx: 308, elevY: 486, grav: 0.46, motion: 'slide', spd: 1.35, amp: 44 },
+        { name: 'Jupiter Storm', cat: 'Space', bg: 'nebula', m: 'jupiter', w: 78, h: 96, cx: 318, grav: 1.30, wind: -0.028 },
+        { name: 'Crescent Moon', cat: 'Space', bg: 'space', m: 'crescent_moon', w: 62, h: 108, cx: 326, elevY: 456, grav: 0.46 },
+        { name: 'Satellite Dish', cat: 'Space', bg: 'space', m: 'satellite_dish', w: 74, h: 102, cx: 290, grav: 0.58 },
+        { name: 'Iceberg', cat: 'Space', bg: 'arctic', m: 'iceberg', w: 78, h: 108, cx: 314, mat: 'ice' },
+        { name: 'Snow Globe', cat: 'Art', bg: 'arctic', m: 'snow_globe', w: 64, h: 108, cx: 286, mat: 'ice' },
+        { name: 'Mount Fuji', cat: 'Space', bg: 'japan', m: 'mount_fuji', w: 70, h: 126, cx: 324, mat: 'ice', wind: -0.028 },
+        { name: 'Igloo Dome', cat: 'Space', bg: 'arctic', m: 'igloo', w: 82, h: 72, cx: 336, mat: 'ice' },
+        { name: 'Frosty Snowman', cat: 'Art', bg: 'arctic', m: 'snowman', w: 62, h: 118, cx: 294, mat: 'ice' },
+        { name: 'Ski Jump Ramp', cat: 'Space', bg: 'mountain', m: 'ski_jump', w: 84, h: 92, cx: 320, mat: 'ice', wind: -0.024 },
+        { name: 'Volcano Rim', cat: 'Space', bg: 'volcano', m: 'volcano', w: 64, h: 128, cx: 312, updraft: { x: 278, w: 64, strength: -0.068 }, wind: -0.024 },
+        { name: 'Stormy Lighthouse', cat: 'Space', bg: 'ocean', m: 'lighthouse', w: 54, h: 148, cx: 336, wind: -0.038 },
+        { name: 'Great Wave', cat: 'Art', bg: 'ocean', m: 'great_wave', w: 84, h: 104, cx: 304, wind: -0.030 },
+        { name: 'Hot Air Balloon', cat: 'Space', bg: 'mountain', m: 'hot_air_balloon', w: 58, h: 24, cx: 308, elevY: 504, motion: 'elev', spd: 1.35, amp: 46, updraft: { x: 220, w: 66, strength: -0.055 } },
+        { name: 'Submarine', cat: 'Space', bg: 'ocean', m: 'submarine', w: 78, h: 56, cx: 314, elevY: 508, motion: 'elev', spd: 1.4, amp: 44 },
+        { name: 'Windmill', cat: 'Space', bg: 'mountain', m: 'default', w: 64, h: 14, cx: 310, elevY: 514, motion: 'spin', spd: 0.72, wind: -0.028 },
+        { name: 'Cotton Candy Cloud', cat: 'Foods', bg: 'carnival', m: 'cotton_candy', w: 64, h: 108, cx: 338, elevY: 472, grav: 0.62, wind: -0.022 },
+        { name: 'Ice Cream Sundae', cat: 'Foods', bg: 'bakery', m: 'sundae', w: 66, h: 112, cx: 282, mat: 'ice' },
+        { name: 'Cocktail Shaker', cat: 'Foods', bg: 'concert', m: 'cocktail_shaker', w: 54, h: 116, cx: 332, mat: 'metal', motion: 'tilt', tilt: 0.14 },
+        { name: 'French Press', cat: 'Foods', bg: 'cafe', m: 'french_press', w: 58, h: 114, cx: 300, mat: 'glass' },
+        { name: 'Neon Diner Sign', cat: 'Meta', bg: 'arcade', m: 'neon_sign', w: 78, h: 58, cx: 338, elevY: 468, motion: 'slide', spd: 1.35, amp: 34 },
+
+        // TIER 6 (126-150): DYNAMIC MOTION & NARROW PERCHES
+        { name: 'Vinyl Turntable', cat: 'Art', bg: 'concert', m: 'vinyl_spin', w: 72, h: 14, cx: 308, elevY: 516, motion: 'spin', spd: 0.80 },
+        { name: 'Disco Ball', cat: 'Art', bg: 'arcade', m: 'disco_ball', w: 58, h: 14, cx: 314, elevY: 504, mat: 'glass', motion: 'spin', spd: 0.86 },
+        { name: 'Rubik Cube', cat: 'Art', bg: 'arcade', m: 'rubik_cube', w: 64, h: 70, cx: 310, elevY: 492, motion: 'pendulum', spd: 1.4, amp: 0.34 },
+        { name: 'Ferris Wheel', cat: 'Space', bg: 'carnival', m: 'ferris_wheel', w: 82, h: 82, cx: 316, elevY: 476, motion: 'seesaw', spd: 1.25, amp: 0.25 },
+        { name: 'Metronome', cat: 'Art', bg: 'concert', m: 'metronome', w: 56, h: 116, cx: 310, elevY: 508, motion: 'seesaw', spd: 1.65, amp: 0.28 },
+        { name: 'Origami Crane', cat: 'Art', bg: 'japan', m: 'origami_crane', w: 72, h: 82, cx: 326, elevY: 464, grav: 0.56, motion: 'slide', spd: 1.45, amp: 42 },
+        { name: 'Chess Queen', cat: 'Art', bg: 'medieval', m: 'chess_queen', w: 48, h: 136, cx: 324 },
+        { name: 'Chess Knight', cat: 'Art', bg: 'medieval', m: 'chess_knight', w: 52, h: 124, cx: 286, motion: 'tilt', tilt: -0.10 },
+        { name: 'Oscar Trophy', cat: 'Art', bg: 'concert', m: 'oscar_trophy', w: 50, h: 130, cx: 334, mat: 'metal' },
+        { name: 'Heavy Anvil', cat: 'Meta', bg: 'medieval', m: 'anvil', w: 68, h: 86, cx: 322, grav: 1.36, mat: 'metal' },
+        { name: 'A Black Hole', cat: 'Space', bg: 'space', sigIdx: 15 },
+        { name: 'White Hole Repulsor', cat: 'Space', bg: 'nebula', m: 'default', w: 72, h: 18, cx: 316, elevY: 532, grav: 0.48, bh: { x: 228, y: 492, strength: -0.13 } },
+        { name: 'Wormhole', cat: 'Space', bg: 'nebula', m: 'default', w: 66, h: 18, cx: 320, elevY: 524, grav: 0.44, bh: { x: 224, y: 448, strength: 0.14 } },
+        { name: 'Orbiting Satellites', cat: 'Space', bg: 'space', m: 'default', w: 50, h: 12, cx: 310, elevY: 516, grav: 0.48, motion: 'orbit', spd: 0.80, amp: 52 },
+        { name: 'The Golden Crown', cat: 'Space', bg: 'medieval', m: 'crown', w: 66, h: 82, cx: 312, elevY: 486, mat: 'metal', motion: 'pendulum', spd: 1.45, amp: 0.34 },
+        { name: 'Knife Block', cat: 'Foods', bg: 'diner', m: 'knife_block', w: 64, h: 108, cx: 336, motion: 'tilt', tilt: 0.12 },
+        { name: 'Whisk Tower', cat: 'Foods', bg: 'bakery', m: 'whisk_tower', w: 50, h: 126, cx: 304, mat: 'metal' },
+        { name: 'Champagne Cork', cat: 'Foods', bg: 'paris', m: 'champagne_cork', w: 48, h: 118, cx: 332, mat: 'bouncy' },
+        { name: 'Microscope', cat: 'Meta', bg: 'lab', m: 'microscope', w: 64, h: 118, cx: 294, mat: 'metal' },
+        { name: 'Tesla Coil', cat: 'Meta', bg: 'lab', m: 'tesla_coil', w: 58, h: 128, cx: 324, mat: 'metal', updraft: { x: 294, w: 60, strength: -0.056 } },
+        { name: 'DNA Helix', cat: 'Meta', bg: 'lab', m: 'dna_helix', w: 54, h: 134, cx: 316, elevY: 468, motion: 'elev', spd: 1.45, amp: 42 },
+        { name: 'Burj Khalifa', cat: 'Space', bg: 'egypt', m: 'burj_khalifa', w: 46, h: 168, cx: 334, wind: -0.030 },
+        { name: 'Desert Obelisk', cat: 'Space', bg: 'egypt', m: 'obelisk', w: 42, h: 152, cx: 328 },
+        { name: 'High-Altitude UFO', cat: 'Space', bg: 'space', m: 'ufo', w: 64, h: 78, cx: 326, elevY: 418, grav: 0.45, motion: 'slide', spd: 1.55, amp: 48 },
+        { name: 'The Final Boss', cat: 'Meta', bg: 'olympus', m: 'final_boss', w: 64, h: 112, cx: 312, grav: 1.24, wind: -0.030, motion: 'slide', spd: 1.55, amp: 42 },
+
+        // TIER 7 (151-175): MASTER CHEF GAUNTLET
+        { name: 'Tilted Wine Glass', cat: 'Foods', bg: 'paris', m: 'wine_glass', w: 50, h: 122, cx: 332, mat: 'glass', motion: 'tilt', tilt: -0.15 },
+        { name: 'Swinging Tea Cup', cat: 'Foods', bg: 'cafe', m: 'coffee_mug', w: 54, h: 76, cx: 318, elevY: 472, motion: 'pendulum', spd: 1.60, amp: 0.36 },
+        { name: 'Windy Eiffel Tip', cat: 'Space', bg: 'paris', m: 'burj_khalifa', w: 44, h: 164, cx: 342, mat: 'metal', wind: -0.042 },
+        { name: 'Icy Champagne Tower', cat: 'Foods', bg: 'arctic', m: 'champagne_tower', w: 72, h: 88, cx: 328, mat: 'ice', motion: 'slide', spd: 1.5, amp: 36 },
+        { name: 'Glacier Pyramid', cat: 'Space', bg: 'arctic', m: 'pyramid', w: 60, h: 114, cx: 338, mat: 'ice', wind: -0.036 },
+        { name: 'Bouncing Balloon Dog', cat: 'Art', bg: 'carnival', m: 'balloon_dog', w: 66, h: 84, cx: 314, elevY: 492, mat: 'bouncy', motion: 'slide', spd: 1.65, amp: 44 },
+        { name: 'Swinging Bowling Pin', cat: 'Art', bg: 'carnival', m: 'bowling_pin', w: 42, h: 118, cx: 322, elevY: 478, motion: 'pendulum', spd: 1.62, amp: 0.38 },
+        { name: 'Gravity Well Flask', cat: 'Meta', bg: 'lab', m: 'flask', w: 52, h: 102, cx: 328, mat: 'glass', grav: 0.46, bh: { x: 234, y: 468, strength: 0.15 } },
+        { name: 'High-Wind Pagoda', cat: 'Space', bg: 'japan', m: 'pagoda', w: 64, h: 134, cx: 344, wind: -0.044 },
+        { name: 'Slick Crystal Prism', cat: 'Art', bg: 'lab', m: 'crystal_prism', w: 56, h: 82, cx: 326, elevY: 484, mat: 'ice', motion: 'seesaw', spd: 1.65, amp: 0.24 },
+        { name: 'Orbiting Crowns', cat: 'Space', bg: 'medieval', m: 'crown', w: 48, h: 54, cx: 314, elevY: 496, mat: 'metal', grav: 0.50, motion: 'orbit', spd: 0.90, amp: 56 },
+        { name: 'Swinging Grand Piano', cat: 'Art', bg: 'concert', m: 'grand_piano', w: 74, h: 84, cx: 312, elevY: 468, motion: 'pendulum', spd: 1.65, amp: 0.38 },
+        { name: 'Submarine Depth Run', cat: 'Space', bg: 'ocean', m: 'submarine', w: 64, h: 48, cx: 336, elevY: 472, motion: 'elev', spd: 1.75, amp: 56 },
+        { name: 'Volcano Thermal Spire', cat: 'Space', bg: 'volcano', m: 'obelisk', w: 38, h: 144, cx: 334, updraft: { x: 296, w: 64, strength: -0.075 }, wind: -0.036 },
+        { name: 'Fast Sushi Express', cat: 'Foods', bg: 'japan', m: 'sushi_boat', w: 68, h: 42, cx: 314, elevY: 510, motion: 'slide', spd: 1.95, amp: 52 },
+        { name: 'Turbo Disco Spin', cat: 'Art', bg: 'arcade', m: 'disco_ball', w: 48, h: 12, cx: 322, elevY: 486, mat: 'glass', motion: 'spin', spd: 1.15 },
+        { name: 'Razor Knife Edge', cat: 'Foods', bg: 'diner', m: 'knife_edge', w: 46, h: 104, cx: 336, mat: 'metal' },
+        { name: 'Solar Space Needle', cat: 'Space', bg: 'space', m: 'space_needle', w: 56, h: 146, cx: 342, grav: 0.44, wind: -0.038 },
+        { name: 'Tesla Storm Coil', cat: 'Meta', bg: 'lab', m: 'tesla_coil', w: 48, h: 126, cx: 330, mat: 'metal', motion: 'slide', spd: 1.75, amp: 42, wind: -0.034 },
+        { name: 'Swinging Anvil', cat: 'Meta', bg: 'medieval', m: 'anvil', w: 56, h: 74, cx: 320, elevY: 482, grav: 1.32, mat: 'metal', motion: 'pendulum', spd: 1.72, amp: 0.36 },
+        { name: 'Elevated Macaron', cat: 'Foods', bg: 'bakery', m: 'macaron_spire', w: 54, h: 96, cx: 346, elevY: 452, motion: 'elev', spd: 1.75, amp: 48 },
+        { name: 'Arctic Lighthouse', cat: 'Space', bg: 'arctic', m: 'lighthouse', w: 46, h: 152, cx: 348, mat: 'ice', wind: -0.046 },
+        { name: 'Bouncy Champagne Cork', cat: 'Foods', bg: 'paris', m: 'champagne_cork', w: 40, h: 114, cx: 336, mat: 'bouncy', motion: 'seesaw', elevY: 502, spd: 1.75, amp: 0.24 },
+        { name: 'Martian Rocket', cat: 'Space', bg: 'mars', m: 'rocket', w: 46, h: 134, cx: 344, grav: 0.48, wind: -0.040, motion: 'slide', spd: 1.75, amp: 38 },
+        { name: 'Orbiting Ice Crystals', cat: 'Space', bg: 'arctic', m: 'crystal_prism', w: 40, h: 44, cx: 318, elevY: 492, mat: 'ice', grav: 0.48, motion: 'orbit', spd: 0.96, amp: 58 },
+
+        // TIER 8 (176-200): GRANDMASTER TO VIRTUALLY IMPOSSIBLE
+        { name: 'Ice Wine Glass', cat: 'Foods', bg: 'arctic', m: 'wine_glass', w: 42, h: 118, cx: 344, elevY: 456, mat: 'ice', wind: -0.040 },
+        { name: 'Swinging Rocket Spire', cat: 'Space', bg: 'space', m: 'rocket', w: 42, h: 112, cx: 326, elevY: 468, grav: 0.46, motion: 'pendulum', spd: 1.85, amp: 0.40 },
+        { name: 'Orbiting Flutes', cat: 'Foods', bg: 'paris', m: 'champagne_cork', w: 34, h: 64, cx: 322, elevY: 482, mat: 'glass', grav: 0.48, motion: 'orbit', spd: 1.05, amp: 60 },
+        { name: 'Gale Force Obelisk', cat: 'Space', bg: 'egypt', m: 'obelisk', w: 34, h: 152, cx: 352, mat: 'glass', wind: -0.052 },
+        { name: 'Black Hole Crown', cat: 'Space', bg: 'nebula', m: 'crown', w: 50, h: 68, cx: 338, elevY: 462, mat: 'metal', grav: 0.42, bh: { x: 236, y: 464, strength: 0.16 } },
+        { name: 'Tornado Windmill', cat: 'Space', bg: 'mountain', m: 'default', w: 46, h: 12, cx: 328, elevY: 482, mat: 'ice', motion: 'spin', spd: 1.32, wind: -0.048 },
+        { name: 'Slippery Space Needle', cat: 'Space', bg: 'arctic', m: 'space_needle', w: 48, h: 152, cx: 350, mat: 'ice', wind: -0.046 },
+        { name: 'Hyper Metronome', cat: 'Art', bg: 'concert', m: 'metronome', w: 42, h: 114, cx: 332, elevY: 488, mat: 'glass', motion: 'seesaw', spd: 2.15, amp: 0.34 },
+        { name: 'Orbital Disco Crystal', cat: 'Art', bg: 'arcade', m: 'disco_ball', w: 38, h: 10, cx: 328, elevY: 474, mat: 'ice', motion: 'spin', spd: 1.42 },
+        { name: 'Volcano Pendulum', cat: 'Space', bg: 'volcano', m: 'obelisk', w: 34, h: 110, cx: 330, elevY: 462, motion: 'pendulum', spd: 1.95, amp: 0.42, updraft: { x: 294, w: 68, strength: -0.078 } },
+        { name: 'Gravity Well Anvil', cat: 'Meta', bg: 'nebula', m: 'anvil', w: 48, h: 68, cx: 342, elevY: 480, grav: 1.42, mat: 'metal', bh: { x: 232, y: 476, strength: -0.15 } },
+        { name: 'Razor Chess Queen', cat: 'Art', bg: 'medieval', m: 'chess_queen', w: 36, h: 138, cx: 352, mat: 'ice', wind: -0.048 },
+        { name: 'Comet Tail Perch', cat: 'Space', bg: 'space', m: 'crescent_moon', w: 44, h: 86, cx: 336, elevY: 432, grav: 0.42, mat: 'ice', motion: 'slide', spd: 2.05, amp: 46 },
+        { name: 'Supersonic UFO', cat: 'Space', bg: 'nebula', m: 'ufo', w: 48, h: 64, cx: 326, elevY: 420, grav: 0.44, mat: 'glass', motion: 'slide', spd: 2.25, amp: 56 },
+        { name: 'Frozen Burj Khalifa', cat: 'Space', bg: 'arctic', m: 'burj_khalifa', w: 34, h: 174, cx: 356, mat: 'ice', wind: -0.054 },
+        { name: 'Quantum DNA Helix', cat: 'Meta', bg: 'lab', m: 'dna_helix', w: 38, h: 126, cx: 340, elevY: 446, mat: 'glass', motion: 'elev', spd: 2.15, amp: 58, wind: -0.044 },
+        { name: 'Tempest Lighthouse', cat: 'Space', bg: 'ocean', m: 'lighthouse', w: 36, h: 158, cx: 356, mat: 'ice', wind: -0.058, motion: 'tilt', tilt: 0.14 },
+        { name: 'Zero-G Crystal Prism', cat: 'Art', bg: 'nebula', m: 'crystal_prism', w: 38, h: 68, cx: 344, elevY: 438, grav: 0.40, mat: 'ice', motion: 'pendulum', spd: 2.05, amp: 0.42 },
+        { name: 'Phantom Knife Edge', cat: 'Foods', bg: 'olympus', m: 'knife_edge', w: 32, h: 108, cx: 352, mat: 'ice', motion: 'slide', spd: 2.10, amp: 44, wind: -0.050 },
+        { name: 'Stormy Golden Crown', cat: 'Space', bg: 'olympus', m: 'crown', w: 42, h: 66, cx: 338, elevY: 446, mat: 'ice', motion: 'pendulum', spd: 2.15, amp: 0.44, wind: -0.052 },
+        { name: 'Twin Vortex Pendulum', cat: 'Space', bg: 'nebula', m: 'hourglass', w: 36, h: 94, cx: 342, elevY: 440, grav: 0.42, mat: 'ice', motion: 'pendulum', spd: 2.22, amp: 0.44, bh: { x: 228, y: 456, strength: 0.17 } },
+        { name: 'Tesla Singularity', cat: 'Meta', bg: 'olympus', m: 'tesla_coil', w: 34, h: 102, cx: 344, elevY: 446, grav: 0.44, mat: 'ice', motion: 'orbit', spd: 1.24, amp: 58, bh: { x: 232, y: 470, strength: -0.16 } },
+        { name: 'Quantum Metronome', cat: 'Art', bg: 'olympus', m: 'metronome', w: 30, h: 108, cx: 350, elevY: 456, mat: 'ice', motion: 'seesaw', spd: 2.45, amp: 0.38, wind: -0.058 },
+        { name: 'The Final Boss EX', cat: 'Meta', bg: 'olympus', m: 'final_boss', w: 42, h: 96, cx: 344, elevY: 468, grav: 1.38, mat: 'bouncy', motion: 'slide', spd: 2.38, amp: 54, wind: -0.058 },
+        // LEVEL 200 — VIRTUALLY IMPOSSIBLE!
+        { name: 'The Impossible Needle', cat: 'Meta', bg: 'olympus', m: 'needle_boss', w: 18, h: 112, cx: 354, elevY: 434, mat: 'ice', grav: 0.50, motion: 'pendulum', spd: 2.48, amp: 0.46, tilt: 0.12, wind: -0.062, bh: { x: 236, y: 452, strength: 0.18 } }
       ];
 
-      function buildHandcraftedLevel(spec, idx) {
-        const cx = 308;
+      function buildHandcraftedLevel(spec) {
+        if (typeof spec.sigIdx === 'number') {
+          return Object.assign({}, SIGNATURE_LEVELS[spec.sigIdx], { bgTheme: spec.bg || 'diner', cat: spec.cat });
+        }
+        const cx = spec.cx || 308;
         const w = spec.w;
         const h = spec.h;
-        const topY = FLOOR_Y - h;
+        const topY = (typeof spec.elevY === 'number') ? spec.elevY : (FLOOR_Y - h);
+        const cy = topY + h / 2;
         const mat = spec.mat || 'normal';
-        const fMul = mat === 'ice' ? 0.45 : (mat === 'glass' ? 0.56 : 0.94);
+        const fMul = mat === 'ice' ? 0.42 : (mat === 'glass' ? 0.56 : 0.94);
         const bMul = mat === 'bouncy' ? 2.15 : 1.0;
         const grav = spec.grav || 1.0;
         const bh = spec.bh || null;
         const updraft = spec.updraft || null;
-        const wind = spec.wind ? (t => spec.wind + Math.sin(t * 2.2) * 0.01) : null;
+        const wind = spec.wind ? (t => spec.wind + Math.sin(t * 2.2) * 0.012) : null;
         const motion = spec.motion || 'static';
-        const obs = spec.obs || null;
-        const spd = 1.05 + (idx / 100) * 0.65;
+        const spd = spec.spd || 1.2;
+        const amp = (typeof spec.amp === 'number') ? spec.amp : 38;
+        const tilt = spec.tilt || 0;
 
+        const localPolys = buildModelPolys(spec.m, w, h);
         const colliders = [];
-        const obsDrawers = [];
-
-        if (obs === 'wall') {
-          const wh = 128 + (idx % 3) * 16;
-          colliders.push(staticCol(box(208, FLOOR_Y - wh, 16, wh), 0.72, 1.1, 'stone'));
-          obsDrawers.push((ctx) => {
-            ctx.fillStyle = '#64748B'; roundRect(ctx, 208, FLOOR_Y - wh, 16, wh, [5, 5, 0, 0]); ctx.fill();
-            ctx.fillStyle = '#F59E0B';
-            for (let y = FLOOR_Y - wh + 8; y < FLOOR_Y - 8; y += 22) ctx.fillRect(208, y, 16, 6);
-          });
-        } else if (obs === 'ceiling') {
-          colliders.push(staticCol(box(170, 290, 118, 16), 0.7, 1.15, 'wood'));
-          obsDrawers.push((ctx) => {
-            ctx.fillStyle = '#334155'; roundRect(ctx, 170, 290, 118, 16, 6); ctx.fill();
-            ctx.fillStyle = '#EF4444'; ctx.fillRect(178, 302, 102, 4);
-          });
-        } else if (obs === 'bumper') {
-          const bx = 216, by = 456, br = 18;
-          const oct = [];
-          for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; oct.push([bx + Math.cos(a) * br, by + Math.sin(a) * br]); }
-          colliders.push(staticCol(oct, 0.5, 2.35, 'bouncy'));
-          obsDrawers.push((ctx, t) => {
-            const pulse = 1 + Math.sin(t * 5) * 0.06;
-            ctx.save(); ctx.translate(bx, by); ctx.scale(pulse, pulse);
-            ctx.fillStyle = '#EC4899'; ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, br - 4, 0, Math.PI * 2); ctx.stroke();
-            ctx.restore();
-          });
-        } else if (obs === 'gate') {
-          colliders.push(dynamicCol(box(-7, -38, 14, 76), t => ({ x: 214, y: 486 + Math.sin(t * 1.8) * 56, angle: 0 }), 0.7, 1.1, 'metal_hollow'));
-          obsDrawers.push((ctx, t) => {
-            const gy = 486 + Math.sin(t * 1.8) * 56;
-            ctx.strokeStyle = '#E4E4E7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(214, 390); ctx.lineTo(214, 580); ctx.stroke();
-            ctx.fillStyle = '#475569'; roundRect(ctx, 207, gy - 38, 14, 76, 5); ctx.fill();
-            ctx.fillStyle = '#38BDF8'; ctx.fillRect(211, gy - 26, 6, 52);
-          });
-        } else if (obs === 'spinner_gate') {
-          colliders.push(dynamicCol(box(-36, -6, 72, 12), t => ({ x: 216, y: 488, angle: t * 1.45 }), 0.7, 1.2, 'metal_hollow'));
-          obsDrawers.push((ctx, t) => {
-            ctx.save(); ctx.translate(216, 488); ctx.rotate(t * 1.45);
-            ctx.fillStyle = '#DC2626'; roundRect(ctx, -36, -6, 72, 12, 5); ctx.fill();
-            ctx.fillStyle = '#FEF08A'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-          });
-        } else if (obs === 'twin_bounce') {
-          colliders.push(staticCol(box(196, FLOOR_Y - 22, 54, 22), 0.55, 2.45, 'bouncy'));
-          obsDrawers.push((ctx) => {
-            ctx.fillStyle = '#2563EB'; roundRect(ctx, 196, FLOOR_Y - 22, 54, 14, 6); ctx.fill();
-            ctx.fillStyle = '#1E293B'; ctx.fillRect(202, FLOOR_Y - 8, 6, 8); ctx.fillRect(238, FLOOR_Y - 8, 6, 8);
-            ctx.fillStyle = '#FACC15'; ctx.fillRect(204, FLOOR_Y - 20, 38, 4);
-          });
-        }
-
         let drawFn = null;
 
         if (motion === 'static') {
-          if (bh) {
-            const padY = 538;
-            colliders.push(staticCol(box(cx - w / 2, padY, w, h), fMul, bMul));
-            drawFn = (ctx, t) => {
-              const isRepulsor = bh.strength < 0;
-              ctx.save(); ctx.translate(bh.x, bh.y);
-              for (let r = 3; r >= 1; r--) {
-                ctx.strokeStyle = isRepulsor ? `rgba(56, 189, 248, ${0.18 * r})` : `rgba(168, 85, 247, ${0.18 * r})`;
-                ctx.lineWidth = 4;
-                ctx.beginPath(); ctx.arc(0, 0, 16 + r * 11 + Math.sin(t * 3.5 + r) * 3, 0, Math.PI * 2); ctx.stroke();
-              }
-              ctx.fillStyle = isRepulsor ? '#E0F2FE' : '#09090B';
-              ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
-              ctx.strokeStyle = isRepulsor ? '#0284C7' : '#FACC15'; ctx.lineWidth = 3;
-              ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.stroke();
-              ctx.restore();
-              ctx.fillStyle = isRepulsor ? '#0369A1' : '#4C1D95';
-              roundRect(ctx, cx - w / 2, padY, w, h, 6); ctx.fill();
-              ctx.fillStyle = '#FACC15'; ctx.fillRect(cx - w / 2 + 4, padY, w - 8, 4);
-            };
-          } else {
-            colliders.push(staticCol(box(cx - w / 2, topY, w, h), fMul, bMul));
-            drawFn = (ctx, t) => drawDetailedModel(ctx, spec.m, cx, topY, w, h, t);
-          }
-        } else if (motion === 'slide') {
-          const baseY = h < 40 ? 548 : FLOOR_Y - h;
-          colliders.push(dynamicCol(box(-w / 2, -h / 2, w, h), t => ({ x: cx + Math.sin(t * spd) * 38, y: baseY + h / 2, angle: 0 }), fMul, bMul));
+          for (const lp of localPolys) colliders.push(staticCol(offsetPoly(lp, cx, cy), fMul, bMul));
           drawFn = (ctx, t) => {
-            const sx = cx + Math.sin(t * spd) * 38;
-            if (h < 40) {
-              ctx.strokeStyle = '#E4E4E7'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 56, baseY + h / 2); ctx.lineTo(cx + 56, baseY + h / 2); ctx.stroke();
+            if (spec.m === 'default' && bh) {
+              const isRep = bh.strength < 0;
+              ctx.fillStyle = isRep ? '#0369A1' : '#4C1D95';
+              roundRect(ctx, cx - w / 2, topY, w, h, 6); ctx.fill();
+              ctx.fillStyle = '#FACC15'; ctx.fillRect(cx - w / 2 + 4, topY, w - 8, 4);
+            } else {
+              drawDetailedModel(ctx, spec.m, cx, topY, w, h, t);
             }
-            drawDetailedModel(ctx, spec.m, sx, baseY, w, h, t);
+          };
+        } else if (motion === 'tilt') {
+          const c = Math.cos(tilt), s = Math.sin(tilt);
+          for (const lp of localPolys) {
+            colliders.push(staticCol(lp.map(([px, py]) => [cx + px * c - py * s, cy + px * s + py * c]), fMul, bMul));
+          }
+          drawFn = (ctx, t) => {
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(tilt);
+            drawDetailedModel(ctx, spec.m, 0, -h / 2, w, h, t);
+            ctx.restore();
+          };
+        } else if (motion === 'slide') {
+          const tf = t => ({ x: cx + Math.sin(t * spd) * amp, y: cy, angle: 0 });
+          for (const lp of localPolys) colliders.push(dynamicCol(lp, tf, fMul, bMul));
+          drawFn = (ctx, t) => {
+            const sx = cx + Math.sin(t * spd) * amp;
+            if (topY + h < FLOOR_Y - 10) {
+              ctx.strokeStyle = 'rgba(148,163,184,0.42)'; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.moveTo(cx - amp - 16, cy); ctx.lineTo(cx + amp + 16, cy); ctx.stroke();
+            }
+            drawDetailedModel(ctx, spec.m, sx, topY, w, h, t);
           };
         } else if (motion === 'elev') {
-          const midY = 532;
-          colliders.push(dynamicCol(box(-w / 2, -h / 2, w, h), t => ({ x: cx, y: midY + Math.sin(t * spd) * 44, angle: 0 }), fMul, bMul));
+          const tf = t => ({ x: cx, y: cy + Math.sin(t * spd) * amp, angle: 0 });
+          for (const lp of localPolys) colliders.push(dynamicCol(lp, tf, fMul, bMul));
           drawFn = (ctx, t) => {
-            const py = midY + Math.sin(t * spd) * 44;
-            ctx.strokeStyle = '#E4E4E7'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, 440); ctx.lineTo(cx, FLOOR_Y); ctx.stroke();
+            const py = cy + Math.sin(t * spd) * amp;
+            ctx.strokeStyle = 'rgba(148,163,184,0.42)'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(cx, Math.max(180, topY - amp)); ctx.lineTo(cx, FLOOR_Y); ctx.stroke();
             drawDetailedModel(ctx, spec.m, cx, py - h / 2, w, h, t);
           };
         } else if (motion === 'seesaw') {
-          const py = 564;
-          colliders.push(dynamicCol(box(-w / 2, -h / 2, w, h), t => ({ x: cx, y: py, angle: Math.sin(t * spd) * 0.22 }), fMul, bMul));
+          const tf = t => ({ x: cx, y: cy, angle: Math.sin(t * spd) * amp });
+          for (const lp of localPolys) colliders.push(dynamicCol(lp, tf, fMul, bMul));
           drawFn = (ctx, t) => {
-            ctx.fillStyle = '#94A3B8'; ctx.beginPath(); ctx.moveTo(cx - 18, FLOOR_Y); ctx.lineTo(cx, py); ctx.lineTo(cx + 18, FLOOR_Y); ctx.closePath(); ctx.fill();
-            ctx.save(); ctx.translate(cx, py); ctx.rotate(Math.sin(t * spd) * 0.22);
+            ctx.fillStyle = '#94A3B8';
+            ctx.beginPath(); ctx.moveTo(cx - 16, FLOOR_Y); ctx.lineTo(cx, cy); ctx.lineTo(cx + 16, FLOOR_Y); ctx.closePath(); ctx.fill();
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(t * spd) * amp);
             drawDetailedModel(ctx, spec.m, 0, -h / 2, w, h, t);
             ctx.restore();
           };
         } else if (motion === 'spin') {
-          const py = 520;
-          const rSpd = 0.62 + (idx / 100) * 0.3;
-          colliders.push(dynamicCol(box(-w, -h / 2, w * 2, h), t => ({ x: cx, y: py, angle: t * rSpd }), fMul, bMul));
-          colliders.push(dynamicCol(box(-h / 2, -w, h, w * 2), t => ({ x: cx, y: py, angle: t * rSpd }), fMul, bMul));
+          const tf = t => ({ x: cx, y: cy, angle: t * spd });
+          colliders.push(dynamicCol(box(-w, -h / 2, w * 2, h), tf, fMul, bMul));
+          colliders.push(dynamicCol(box(-h / 2, -w, h, w * 2), tf, fMul, bMul));
           drawFn = (ctx, t) => {
-            ctx.fillStyle = '#CBD5E1'; ctx.fillRect(cx - 4, py, 8, FLOOR_Y - py);
-            ctx.save(); ctx.translate(cx, py); ctx.rotate(t * rSpd);
+            ctx.fillStyle = '#CBD5E1'; ctx.fillRect(cx - 4, cy, 8, FLOOR_Y - cy);
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * spd);
             drawDetailedModel(ctx, spec.m, 0, -h / 2, w * 2, h, t);
             ctx.rotate(Math.PI / 2);
             drawDetailedModel(ctx, spec.m, 0, -h / 2, w * 2, h, t);
@@ -2886,34 +4153,42 @@
             ctx.restore();
           };
         } else if (motion === 'pendulum') {
-          const pivotY = 368, arm = 148;
-          colliders.push(dynamicCol(box(-w / 2, -h / 2, w, h), t => {
-            const a = Math.sin(t * spd) * 0.34;
-            return { x: cx + Math.sin(a) * arm, y: pivotY + Math.cos(a) * arm, angle: -a * 0.35 };
-          }, fMul, bMul));
+          const pivotY = Math.max(220, topY - 120), arm = cy - pivotY;
+          const tf = t => {
+            const a = Math.sin(t * spd) * amp;
+            return { x: cx + Math.sin(a) * arm, y: pivotY + Math.cos(a) * arm, angle: -a * 0.42 + tilt };
+          };
+          for (const lp of localPolys) colliders.push(dynamicCol(lp, tf, fMul, bMul));
           drawFn = (ctx, t) => {
-            const a = Math.sin(t * spd) * 0.34, px = cx + Math.sin(a) * arm, py = pivotY + Math.cos(a) * arm;
-            ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, pivotY); ctx.lineTo(px, py); ctx.stroke();
-            ctx.save(); ctx.translate(px, py); ctx.rotate(-a * 0.35);
+            const a = Math.sin(t * spd) * amp, px = cx + Math.sin(a) * arm, py = pivotY + Math.cos(a) * arm;
+            ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(cx, pivotY); ctx.lineTo(px, py); ctx.stroke();
+            ctx.fillStyle = '#64748B'; ctx.beginPath(); ctx.arc(cx, pivotY, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.save(); ctx.translate(px, py); ctx.rotate(-a * 0.42 + tilt);
             drawDetailedModel(ctx, spec.m, 0, -h / 2, w, h, t);
             ctx.restore();
           };
         } else if (motion === 'orbit') {
-          const rad = 52, py = 524;
           for (let i = 0; i < 3; i++) {
-            colliders.push(dynamicCol(box(-w / 2, -h / 2, w, h), t => {
-              const a = t * 0.78 + i * (Math.PI * 2 / 3);
-              return { x: cx + Math.cos(a) * rad, y: py + Math.sin(a) * rad, angle: 0 };
-            }, fMul, bMul));
+            const tf = t => {
+              const a = t * spd + i * (Math.PI * 2 / 3);
+              return { x: cx + Math.cos(a) * amp, y: cy + Math.sin(a) * amp, angle: 0 };
+            };
+            for (const lp of localPolys) colliders.push(dynamicCol(lp, tf, fMul, bMul));
           }
           drawFn = (ctx, t) => {
-            ctx.strokeStyle = '#E4E4E7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, py, rad, 0, Math.PI * 2); ctx.stroke();
-            ctx.fillStyle = '#3B82F6'; ctx.beginPath(); ctx.arc(cx, py, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, amp, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#3B82F6'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
             for (let i = 0; i < 3; i++) {
-              const a = t * 0.78 + i * (Math.PI * 2 / 3);
-              const px = cx + Math.cos(a) * rad, py2 = py + Math.sin(a) * rad;
-              ctx.fillStyle = '#38BDF8'; roundRect(ctx, px - w / 2, py2 - h / 2, w, h, 4); ctx.fill();
-              ctx.fillStyle = '#1E3A8A'; ctx.fillRect(px - 6, py2 - h / 2, 12, h);
+              const a = t * spd + i * (Math.PI * 2 / 3);
+              const px = cx + Math.cos(a) * amp, py2 = cy + Math.sin(a) * amp;
+              if (spec.m === 'default') {
+                ctx.fillStyle = '#38BDF8'; roundRect(ctx, px - w / 2, py2 - h / 2, w, h, 4); ctx.fill();
+                ctx.fillStyle = '#1E3A8A'; ctx.fillRect(px - 6, py2 - h / 2, 12, h);
+              } else {
+                drawDetailedModel(ctx, spec.m, px, py2 - h / 2, w, h, t);
+              }
             }
           };
         }
@@ -2931,17 +4206,27 @@
             }
             ctx.restore();
           }
-          obsDrawers.forEach(fn => fn(ctx, t));
+          if (bh) {
+            const isRepulsor = bh.strength < 0;
+            ctx.save(); ctx.translate(bh.x, bh.y);
+            for (let r = 3; r >= 1; r--) {
+              ctx.strokeStyle = isRepulsor ? `rgba(56, 189, 248, ${0.18 * r})` : `rgba(168, 85, 247, ${0.18 * r})`;
+              ctx.lineWidth = 4;
+              ctx.beginPath(); ctx.arc(0, 0, 16 + r * 11 + Math.sin(t * 3.5 + r) * 3, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.fillStyle = isRepulsor ? '#E0F2FE' : '#09090B';
+            ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = isRepulsor ? '#0284C7' : '#FACC15'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
           if (drawFn) drawFn(ctx, t);
         };
 
-        return makeLevel({ name: spec.name, cat: spec.cat, model: spec.m || null, material: mat, gravityMul: grav, blackHole: bh, updraft, wind, colliders, draw: combinedDraw });
+        return makeLevel({ name: spec.name, cat: spec.cat, bgTheme: spec.bg || 'diner', model: spec.m || null, material: mat, gravityMul: grav, blackHole: bh, updraft, wind, colliders, draw: combinedDraw });
       }
 
-      const LEVELS = [...SIGNATURE_LEVELS];
-      for (let i = 0; i < HANDCRAFTED_80.length; i++) {
-        LEVELS.push(buildHandcraftedLevel(HANDCRAFTED_80[i], 20 + i));
-      }
+      const LEVELS = ALL_200_SPECS.map(spec => buildHandcraftedLevel(spec));
 
       function getTodayKey() {
         const d = new Date();
@@ -3476,6 +4761,7 @@
         if (lvl.blackHole) save.blackHoleWins++;
 
         checkAchievements();
+        persistSave();
         updateDropBoxBadges();
 
         document.getElementById('winLevelTitle').textContent = lvl.name;
@@ -3744,16 +5030,34 @@
         const rect = phoneScreen.getBoundingClientRect();
         const theme = (save.opts && save.opts.theme) || 'clean';
         const bgMap = { clean: '#FAFAFA', warm: '#FFFBEB', mint: '#ECFDF5', sky: '#F0F9FF', blueprint: '#1E3A8A', night: '#18181B' };
-        const isDark = theme === 'night' || theme === 'blueprint';
+        let outerTop, outerBot, isDark;
+        if (mode === 'creator') {
+          outerTop = outerBot = bgMap[theme] || '#FAFAFA';
+          isDark = theme === 'night' || theme === 'blueprint';
+        } else {
+          [outerTop, outerBot, isDark] = levelBgGradientColors(activeLevel, theme);
+        }
 
-        ctx.fillStyle = bgMap[theme] || '#FAFAFA';
+        const outerGrad = ctx.createLinearGradient(0, 0, 0, rect.height);
+        outerGrad.addColorStop(0, outerTop); outerGrad.addColorStop(1, outerBot);
+        ctx.fillStyle = outerGrad;
         ctx.fillRect(0, 0, rect.width, rect.height);
+
+        const hintEl = document.getElementById('gameHintText');
+        if (hintEl) {
+          hintEl.style.background = isDark ? 'rgba(0,0,0,0.34)' : 'rgba(24,24,27,0.08)';
+          hintEl.style.color = isDark ? 'rgba(255,255,255,0.88)' : '#71717a';
+        }
 
         ctx.save();
         const sx = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
         const sy = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
         ctx.translate(viewOffsetX + sx, viewOffsetY + sy);
         ctx.scale(viewScale, viewScale);
+
+        if (mode !== 'creator') {
+          drawLevelBackground(ctx, activeLevel, simTime, theme);
+        }
 
         if (theme === 'mint' || theme === 'blueprint') {
           ctx.strokeStyle = theme === 'blueprint' ? 'rgba(147, 197, 253, 0.16)' : 'rgba(16, 185, 129, 0.12)'; ctx.lineWidth = 1;
@@ -4169,6 +5473,12 @@
 
       function renderOptionsModal() {
         const opts = save.opts;
+        document.querySelectorAll('#optHomeSkyRow .opt-chip').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-sky') === (opts.homeTimeMode || 'auto'));
+        });
+        document.querySelectorAll('#optHomeSceneRow .opt-chip').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-scene') === (opts.homeScene || 'kitchen'));
+        });
         document.querySelectorAll('#optThemeRow .opt-chip').forEach(btn => {
           btn.classList.toggle('active', btn.getAttribute('data-theme') === (opts.theme || 'clean'));
         });
@@ -4228,7 +5538,14 @@
       }
 
       function renderLevelsModal() {
-        document.getElementById('levelsProgressSub').textContent = `${countCompleted(save)} / ${LEVELS.length} Cleared`;
+        const tierLabels = [
+          'Tier 1 • Warmup', 'Tier 2 • Precision', 'Tier 3 • Narrow & Elevated',
+          'Tier 4 • Glass & Motion', 'Tier 5 • Wind & Gravity', 'Tier 6 • Multi-Hazard',
+          'Tier 7 • Expert Landmarks', 'Tier 8 • Master Trials', 'Tier 9 • Cosmic Gauntlet',
+          'Tier 10 • Virtually Impossible'
+        ];
+        const tierLabel = tierLabels[Math.min(currentLevelPage, tierLabels.length - 1)];
+        document.getElementById('levelsProgressSub').textContent = `${countCompleted(save)} / ${LEVELS.length} Cleared • ${tierLabel}`;
         document.getElementById('btnUnlockAll').textContent = save.unlockAll ? 'All Unlocked' : 'Unlock All';
 
         const filterRow = document.getElementById('levelFilterRow');
@@ -4325,6 +5642,7 @@
             btn.addEventListener('click', e => {
               e.stopPropagation();
               if (isFood) save.equippedFood = item.id; else save.equippedPan = item.id;
+              persistSave();
               if (foodState === 'on_pan') resetFoodToPan();
               renderSkinsModal();
             });
@@ -4397,24 +5715,39 @@
       bindBtn('optParticles', () => {
         const order = ['high', 'normal', 'off'];
         save.opts.particles = order[(order.indexOf(save.opts.particles || 'high') + 1) % order.length];
-        renderOptionsModal();
+        persistSave(); renderOptionsModal();
       });
-      bindBtn('optShake', () => { save.opts.shake = !save.opts.shake; renderOptionsModal(); });
-      bindBtn('optTrail', () => { save.opts.trail = !save.opts.trail; renderOptionsModal(); });
-      bindBtn('optHighContrast', () => { save.opts.highContrast = !save.opts.highContrast; applyFrameStyle(); renderOptionsModal(); });
-      bindBtn('optLargeHud', () => { save.opts.largeHud = !save.opts.largeHud; applyFrameStyle(); renderOptionsModal(); });
-      bindBtn('optSlowMo', () => { save.opts.slowMo = !save.opts.slowMo; renderOptionsModal(); });
+      bindBtn('optShake', () => { save.opts.shake = !save.opts.shake; persistSave(); renderOptionsModal(); });
+      bindBtn('optTrail', () => { save.opts.trail = !save.opts.trail; persistSave(); renderOptionsModal(); });
+      bindBtn('optHighContrast', () => { save.opts.highContrast = !save.opts.highContrast; persistSave(); applyFrameStyle(); renderOptionsModal(); });
+      bindBtn('optLargeHud', () => { save.opts.largeHud = !save.opts.largeHud; persistSave(); applyFrameStyle(); renderOptionsModal(); });
+      bindBtn('optSlowMo', () => { save.opts.slowMo = !save.opts.slowMo; persistSave(); renderOptionsModal(); });
       bindBtn('optToggleSound', () => {
         save.muted = !save.muted;
-        updateMuteIcon();
-        renderOptionsModal();
+        persistSave(); updateMuteIcon(); renderOptionsModal();
+      });
+      document.querySelectorAll('#optHomeSkyRow .opt-chip').forEach(btn => {
+        btn.addEventListener('pointerdown', e => e.stopPropagation());
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          save.opts.homeTimeMode = btn.getAttribute('data-sky') || 'auto';
+          persistSave(); updateHomeCustomUI(); renderOptionsModal();
+        });
+      });
+      document.querySelectorAll('#optHomeSceneRow .opt-chip').forEach(btn => {
+        btn.addEventListener('pointerdown', e => e.stopPropagation());
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          save.opts.homeScene = btn.getAttribute('data-scene') || 'kitchen';
+          persistSave(); updateHomeCustomUI(); renderOptionsModal();
+        });
       });
       document.querySelectorAll('#optThemeRow .opt-chip').forEach(btn => {
         btn.addEventListener('pointerdown', e => e.stopPropagation());
         btn.addEventListener('click', e => {
           e.stopPropagation();
           save.opts.theme = btn.getAttribute('data-theme') || 'clean';
-          renderOptionsModal();
+          persistSave(); renderOptionsModal();
         });
       });
       document.querySelectorAll('#optBezelRow .opt-chip').forEach(btn => {
@@ -4422,8 +5755,7 @@
         btn.addEventListener('click', e => {
           e.stopPropagation();
           save.opts.bezel = btn.getAttribute('data-bezel') || 'titanium';
-          applyFrameStyle();
-          renderOptionsModal();
+          persistSave(); applyFrameStyle(); renderOptionsModal();
         });
       });
       document.querySelectorAll('#optPowerRow .opt-chip').forEach(btn => {
@@ -4431,7 +5763,7 @@
         btn.addEventListener('click', e => {
           e.stopPropagation();
           save.opts.powerScale = parseFloat(btn.getAttribute('data-pow')) || 1.0;
-          renderOptionsModal();
+          persistSave(); renderOptionsModal();
         });
       });
       document.querySelectorAll('#optChargeRow .opt-chip').forEach(btn => {
@@ -4439,7 +5771,7 @@
         btn.addEventListener('click', e => {
           e.stopPropagation();
           save.opts.chargeSpeed = parseFloat(btn.getAttribute('data-chg')) || 1.0;
-          renderOptionsModal();
+          persistSave(); renderOptionsModal();
         });
       });
       document.querySelectorAll('#optAimRow .opt-chip').forEach(btn => {
@@ -4447,16 +5779,56 @@
         btn.addEventListener('click', e => {
           e.stopPropagation();
           save.opts.aimMode = btn.getAttribute('data-aim') || 'short';
-          renderOptionsModal();
+          persistSave(); renderOptionsModal();
         });
+      });
+
+      // Home Screen Customizer + In-App Account & Data Deletion Controls
+      bindBtn('btnToggleHomeCustom', () => {
+        const panel = document.getElementById('homeCustomPanel');
+        const btn = document.getElementById('btnToggleHomeCustom');
+        const opening = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !opening);
+        btn.innerHTML = opening ? '&#10003; Done' : '&#127912; Customize Home';
+      });
+      document.querySelectorAll('#homeSkyRow .hc-chip').forEach(btn => {
+        btn.addEventListener('pointerdown', e => e.stopPropagation());
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          save.opts.homeTimeMode = btn.getAttribute('data-sky') || 'auto';
+          persistSave(); updateHomeCustomUI(); renderOptionsModal();
+        });
+      });
+      document.querySelectorAll('#homeSceneRow .hc-chip').forEach(btn => {
+        btn.addEventListener('pointerdown', e => e.stopPropagation());
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          save.opts.homeScene = btn.getAttribute('data-scene') || 'kitchen';
+          persistSave(); updateHomeCustomUI(); renderOptionsModal();
+        });
+      });
+      bindBtn('btnHomeGlow', () => {
+        save.opts.homeFloating = !save.opts.homeFloating;
+        persistSave(); updateHomeCustomUI();
+      });
+      bindBtn('btnDeleteDataStart', () => {
+        const box = document.getElementById('deleteConfirmBox');
+        if (box) box.classList.remove('hidden');
+      });
+      bindBtn('btnDeleteDataCancel', () => {
+        const box = document.getElementById('deleteConfirmBox');
+        if (box) box.classList.add('hidden');
+      });
+      bindBtn('btnDeleteDataConfirm', () => {
+        deleteAllUserData();
       });
 
       bindBtn('btnHudMenu', () => returnToMainMenu());
       bindBtn('btnQuickRetry', () => { if (mode === 'playing') resetFoodToPan(); });
-      bindBtn('btnMute', () => { save.muted = !save.muted; updateMuteIcon(); renderOptionsModal(); });
+      bindBtn('btnMute', () => { save.muted = !save.muted; persistSave(); updateMuteIcon(); renderOptionsModal(); });
       bindBtn('btnHudLevelCard', () => { currentLevelPage = Math.floor(currentLevelIdx / 20); renderLevelsModal(); document.getElementById('levelsModal').classList.remove('hidden'); });
       bindBtn('btnOpenLevels', () => { currentLevelPage = Math.floor(currentLevelIdx / 20); renderLevelsModal(); document.getElementById('levelsModal').classList.remove('hidden'); });
-      bindBtn('btnUnlockAll', () => { save.unlockAll = !save.unlockAll; renderLevelsModal(); });
+      bindBtn('btnUnlockAll', () => { save.unlockAll = !save.unlockAll; persistSave(); renderLevelsModal(); });
       bindBtn('btnOpenSkins', () => { renderSkinsModal(); document.getElementById('skinsModal').classList.remove('hidden'); });
       bindBtn('btnHudSkins', () => { renderSkinsModal(); document.getElementById('skinsModal').classList.remove('hidden'); });
       bindBtn('btnOpenAchievements', () => { renderAchievementsModal(); document.getElementById('achievementsModal').classList.remove('hidden'); });
@@ -4539,7 +5911,205 @@
       });
 
       // =========================================================================
-      // 15. MAIN GAME LOOP
+      // 14B. DYNAMIC TIME-OF-DAY HOME SCREEN CANVAS
+      // =========================================================================
+      function resolveHomeSkyPeriod() {
+        const modeVal = (save.opts && save.opts.homeTimeMode) || 'auto';
+        if (modeVal === 'day') return { key: 'day', label: '\u2600\uFE0F Sunny Day', isDark: false };
+        if (modeVal === 'sunset') return { key: 'sunset', label: '\uD83C\uDF07 Golden Hour', isDark: true };
+        if (modeVal === 'night') return { key: 'night', label: '\uD83C\uDF19 Starry Night', isDark: true };
+        const hr = new Date().getHours();
+        if (hr >= 5 && hr <= 7) return { key: 'dawn', label: '\uD83C\uDF05 Morning Glow', isDark: false };
+        if (hr >= 8 && hr <= 16) return { key: 'day', label: '\u2600\uFE0F Sunny Day', isDark: false };
+        if (hr >= 17 && hr <= 19) return { key: 'sunset', label: '\uD83C\uDF07 Golden Hour', isDark: true };
+        return { key: 'night', label: '\uD83C\uDF19 Starry Night', isDark: true };
+      }
+
+      function updateHomeCustomUI() {
+        const period = resolveHomeSkyPeriod();
+        const menuEl = document.getElementById('startMenu');
+        if (menuEl) menuEl.classList.toggle('dark-sky', period.isDark);
+        const badge = document.getElementById('homeTimeBadge');
+        if (badge) badge.textContent = period.label;
+        const skyMode = (save.opts && save.opts.homeTimeMode) || 'auto';
+        const scene = (save.opts && save.opts.homeScene) || 'kitchen';
+        const glowOn = !save.opts || save.opts.homeFloating !== false;
+        document.querySelectorAll('#homeSkyRow .hc-chip').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-sky') === skyMode);
+        });
+        document.querySelectorAll('#homeSceneRow .hc-chip').forEach(btn => {
+          btn.classList.toggle('scene-active', btn.getAttribute('data-scene') === scene);
+        });
+        const gBtn = document.getElementById('btnHomeGlow');
+        if (gBtn) {
+          gBtn.textContent = `Ambient Glow Particles: ${glowOn ? 'ON' : 'OFF'}`;
+          gBtn.classList.toggle('glow-active', glowOn);
+        }
+      }
+
+      function drawSkyCloud(c, cx, cy, w, col) {
+        const h = w * 0.36;
+        c.fillStyle = col;
+        c.beginPath(); c.ellipse(cx, cy, w * 0.5, h * 0.35, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(cx - w * 0.16, cy - h * 0.25, w * 0.22, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(cx + w * 0.10, cy - h * 0.32, w * 0.26, 0, Math.PI * 2); c.fill();
+      }
+
+      function drawHomeSky(t) {
+        const hc = document.getElementById('homeSkyCanvas');
+        if (!hc) return;
+        const rect = hc.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tw = Math.round(rect.width * dpr), th = Math.round(rect.height * dpr);
+        if (hc.width !== tw || hc.height !== th) { hc.width = tw; hc.height = th; }
+        const c = hc.getContext('2d');
+        c.save(); c.scale(dpr, dpr);
+        const w = rect.width, h = rect.height;
+        const period = resolveHomeSkyPeriod();
+        const scene = (save.opts && save.opts.homeScene) || 'kitchen';
+        const showFloating = !save.opts || save.opts.homeFloating !== false;
+        const phase = (t * 0.4) % (Math.PI * 2);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 1.7);
+
+        // 1. Sky gradient
+        const g = c.createLinearGradient(0, 0, 0, h);
+        if (period.key === 'dawn') {
+          g.addColorStop(0, '#6366F1'); g.addColorStop(0.35, '#F472B6'); g.addColorStop(0.7, '#FDE68A'); g.addColorStop(1, '#FFF7ED');
+        } else if (period.key === 'day') {
+          g.addColorStop(0, '#0284C7'); g.addColorStop(0.35, '#38BDF8'); g.addColorStop(0.75, '#BAE6FD'); g.addColorStop(1, '#F0F9FF');
+        } else if (period.key === 'sunset') {
+          g.addColorStop(0, '#1E1B4B'); g.addColorStop(0.38, '#7C2D12'); g.addColorStop(0.72, '#EA580C'); g.addColorStop(1, '#FBBF24');
+        } else {
+          g.addColorStop(0, '#030712'); g.addColorStop(0.35, '#0F172A'); g.addColorStop(0.72, '#1E1B4B'); g.addColorStop(1, '#312E81');
+        }
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+
+        // 2. Celestial body (glowing sun or starry moon)
+        if (period.key === 'day' || period.key === 'dawn') {
+          const sx = period.key === 'day' ? w * 0.80 : w * 0.24;
+          const sy = period.key === 'day' ? h * 0.14 : h * 0.22;
+          const br = Math.min(w, h) * 0.085, hr = br * (2.6 + pulse * 0.45);
+          const rg = c.createRadialGradient(sx, sy, br * 0.2, sx, sy, hr);
+          rg.addColorStop(0, 'rgba(254,240,138,0.55)'); rg.addColorStop(0.5, 'rgba(251,191,36,0.22)'); rg.addColorStop(1, 'rgba(251,191,36,0)');
+          c.fillStyle = rg; c.beginPath(); c.arc(sx, sy, hr, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = 'rgba(254,240,138,0.45)'; c.lineWidth = 3.5; c.lineCap = 'round';
+          for (let i = 0; i < 12; i++) {
+            const ang = phase * 0.35 + i * (Math.PI / 6);
+            const r1 = br * 1.18, r2 = br * (1.58 + (i % 2) * 0.22 + pulse * 0.12);
+            c.beginPath(); c.moveTo(sx + Math.cos(ang) * r1, sy + Math.sin(ang) * r1); c.lineTo(sx + Math.cos(ang) * r2, sy + Math.sin(ang) * r2); c.stroke();
+          }
+          c.fillStyle = '#FDE047'; c.beginPath(); c.arc(sx, sy, br, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FFFEF0'; c.beginPath(); c.arc(sx - br * 0.1, sy - br * 0.1, br * 0.72, 0, Math.PI * 2); c.fill();
+          const d1 = Math.sin(phase) * w * 0.06, d2 = Math.cos(phase * 0.7) * w * 0.05;
+          drawSkyCloud(c, w * 0.18 + d1, h * 0.16, w * 0.28, 'rgba(255,255,255,0.66)');
+          drawSkyCloud(c, w * 0.68 + d2, h * 0.27, w * 0.24, 'rgba(255,255,255,0.55)');
+          drawSkyCloud(c, w * 0.36 - d1 * 0.7, h * 0.34, w * 0.20, 'rgba(255,255,255,0.44)');
+        } else if (period.key === 'sunset') {
+          const sx = w * 0.5, sy = h * 0.26, br = Math.min(w, h) * 0.10, hr = br * (3.1 + pulse * 0.4);
+          const rg = c.createRadialGradient(sx, sy, br * 0.2, sx, sy, hr);
+          rg.addColorStop(0, 'rgba(253,224,71,0.6)'); rg.addColorStop(0.5, 'rgba(251,146,60,0.28)'); rg.addColorStop(1, 'rgba(251,146,60,0)');
+          c.fillStyle = rg; c.beginPath(); c.arc(sx, sy, hr, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FBBF24'; c.beginPath(); c.arc(sx, sy, br, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FEF08A'; c.beginPath(); c.arc(sx, sy, br * 0.7, 0, Math.PI * 2); c.fill();
+          for (let i = 0; i < 22; i++) {
+            const stx = ((i * 89 + 29) % 100) / 100 * w, sty = ((i * 53 + 11) % 24) / 100 * h;
+            const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(phase * 2 + i * 1.4));
+            c.fillStyle = `rgba(255,255,255,${tw.toFixed(2)})`;
+            c.beginPath(); c.arc(stx, sty, 1.8 + (i % 2), 0, Math.PI * 2); c.fill();
+          }
+          const d = Math.sin(phase) * w * 0.05;
+          drawSkyCloud(c, w * 0.20 + d, h * 0.21, w * 0.30, 'rgba(253,186,116,0.28)');
+          drawSkyCloud(c, w * 0.78 - d, h * 0.25, w * 0.26, 'rgba(251,113,133,0.22)');
+        } else {
+          for (let i = 0; i < 54; i++) {
+            const stx = ((i * 97 + 19) % 100) / 100 * w, sty = ((i * 67 + 7) % 68) / 100 * h;
+            const tw = 0.22 + 0.72 * (0.5 + 0.5 * Math.sin(phase * 3 + i * 1.1));
+            c.fillStyle = `rgba(248,250,252,${tw.toFixed(2)})`;
+            c.beginPath(); c.arc(stx, sty, (i % 7 === 0) ? 2.6 : 1.5, 0, Math.PI * 2); c.fill();
+          }
+          const shootT = phase / (Math.PI * 2);
+          if (shootT < 0.22) {
+            const p = shootT / 0.22, sx = w * (0.12 + p * 0.45), sy = h * (0.08 + p * 0.16);
+            const sg = c.createLinearGradient(sx - 52, sy - 18, sx, sy);
+            sg.addColorStop(0, 'rgba(254,240,138,0)'); sg.addColorStop(1, 'rgba(254,240,138,0.85)');
+            c.strokeStyle = sg; c.lineWidth = 2.4; c.beginPath(); c.moveTo(sx - 52, sy - 18); c.lineTo(sx, sy); c.stroke();
+          }
+          const mx = w * 0.80, my = h * 0.14, mr = Math.min(w, h) * 0.078, mh = mr * (2.8 + pulse * 0.35);
+          const mg = c.createRadialGradient(mx, my, mr * 0.3, mx, my, mh);
+          mg.addColorStop(0, 'rgba(224,242,254,0.42)'); mg.addColorStop(0.5, 'rgba(147,197,253,0.14)'); mg.addColorStop(1, 'rgba(147,197,253,0)');
+          c.fillStyle = mg; c.beginPath(); c.arc(mx, my, mh, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FEF9C3'; c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#0F172A'; c.beginPath(); c.arc(mx + mr * 0.36, my - mr * 0.14, mr * 0.86, 0, Math.PI * 2); c.fill();
+        }
+
+        // 3. Customizable Home Scene silhouette
+        if (scene === 'rooftop') {
+          const col = period.isDark ? '#0B1120' : 'rgba(30,41,59,0.25)';
+          const win = period.isDark ? 'rgba(253,224,71,0.6)' : 'rgba(255,255,255,0.34)';
+          const bars = [[0, 0.16], [0.14, 0.23], [0.28, 0.18], [0.44, 0.26], [0.62, 0.19], [0.78, 0.24], [0.90, 0.17]];
+          bars.forEach(([fx, fh], i) => {
+            const bx = w * fx, bw = w * 0.16, bh = h * fh;
+            c.fillStyle = col; c.fillRect(bx, h - bh, bw, bh);
+            c.fillStyle = win;
+            for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) {
+              if ((i + r + k) % 2 === 0) c.fillRect(bx + bw * (0.2 + k * 0.4), h - bh + 16 + r * 22, bw * 0.18, 10);
+            }
+          });
+        } else if (scene === 'cafe') {
+          const sw = w / 10;
+          for (let i = 0; i < 10; i++) {
+            c.fillStyle = (i % 2 === 0) ? 'rgba(225,29,72,0.16)' : 'rgba(255,255,255,0.12)';
+            roundRect(c, i * sw, 0, sw, h * 0.055, 10); c.fill();
+          }
+          c.fillStyle = period.isDark ? 'rgba(28,25,23,0.6)' : 'rgba(120,53,15,0.16)';
+          c.fillRect(0, h * 0.87, w, h * 0.13);
+          for (let i = 0; i < 7; i++) {
+            const lx = w * (0.08 + i * 0.14), ly = h * (0.075 + Math.sin(i * 0.9) * 0.015);
+            c.fillStyle = 'rgba(253,224,71,0.32)'; c.beginPath(); c.arc(lx, ly, 12, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FDE047'; c.beginPath(); c.arc(lx, ly, 4.5, 0, Math.PI * 2); c.fill();
+          }
+        } else if (scene === 'arcade') {
+          c.strokeStyle = period.isDark ? 'rgba(236,72,153,0.28)' : 'rgba(124,58,237,0.20)';
+          c.lineWidth = 1.6;
+          const horizY = h * 0.76;
+          c.beginPath(); c.moveTo(0, horizY); c.lineTo(w, horizY); c.stroke();
+          for (let i = 1; i <= 6; i++) {
+            const gy = horizY + (h - horizY) * (i * i / 36);
+            c.beginPath(); c.moveTo(0, gy); c.lineTo(w, gy); c.stroke();
+          }
+          for (let i = -4; i <= 4; i++) {
+            c.beginPath(); c.moveTo(w * 0.5 + i * w * 0.07, horizY); c.lineTo(w * 0.5 + i * w * 0.26, h); c.stroke();
+          }
+        } else if (scene === 'starlight') {
+          const ag = c.createLinearGradient(0, 0, w, 0);
+          ag.addColorStop(0, 'rgba(52,211,153,0.18)'); ag.addColorStop(0.5, 'rgba(56,189,248,0.22)'); ag.addColorStop(1, 'rgba(168,85,247,0.18)');
+          c.fillStyle = ag;
+          c.beginPath(); c.moveTo(0, h * 0.45);
+          c.bezierCurveTo(w * 0.3, h * (0.35 + Math.sin(phase) * 0.05), w * 0.7, h * (0.55 - Math.sin(phase) * 0.05), w, h * 0.40);
+          c.lineTo(w, h * 0.55); c.bezierCurveTo(w * 0.7, h * 0.66, w * 0.3, h * 0.48, 0, h * 0.60); c.closePath(); c.fill();
+        } else {
+          c.fillStyle = period.isDark ? 'rgba(15,23,42,0.34)' : 'rgba(255,255,255,0.18)';
+          c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * 0.84);
+          c.bezierCurveTo(w * 0.30, h * 0.78, w * 0.65, h * 0.90, w, h * 0.82); c.lineTo(w, h); c.closePath(); c.fill();
+          c.fillStyle = period.isDark ? 'rgba(9,13,26,0.54)' : 'rgba(255,255,255,0.26)';
+          c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * 0.90);
+          c.bezierCurveTo(w * 0.38, h * 0.84, w * 0.72, h * 0.94, w, h * 0.88); c.lineTo(w, h); c.closePath(); c.fill();
+        }
+
+        // 4. Optional floating ambient bokeh
+        if (showFloating) {
+          c.fillStyle = period.isDark ? 'rgba(253,224,71,0.22)' : 'rgba(255,255,255,0.26)';
+          for (let i = 0; i < 9; i++) {
+            const fx = w * (0.08 + ((i * 23) % 86) / 100) + Math.sin(phase + i) * 14;
+            const fy = h * (0.18 + ((i * 31) % 68) / 100) + Math.cos(phase * 0.8 + i * 1.3) * 18;
+            const r = 5 + (i % 3) * 4;
+            c.beginPath(); c.arc(fx, fy, r, 0, Math.PI * 2); c.fill();
+          }
+        }
+        c.restore();
+      }
+
       // =========================================================================
       // 15. MAIN GAME LOOP & SAFE INITIALIZATION
       // =========================================================================
@@ -4554,6 +6124,7 @@
           accumulator -= FRAME_DT;
         }
         render();
+        if (mode === 'menu') drawHomeSky(ts * 0.001);
         requestAnimationFrame(gameLoop);
       }
 
@@ -4565,6 +6136,7 @@
           applyFrameStyle();
           updateMuteIcon();
           updateMenuStats();
+          updateHomeCustomUI();
           loadCampaignLevel(0);
         } catch {}
         requestAnimationFrame(gameLoop);

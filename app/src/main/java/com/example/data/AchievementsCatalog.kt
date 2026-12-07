@@ -15,7 +15,10 @@ object AchievementsCatalog {
         AchievementDef("a_lvl5", false, "", "Line Cook", "Clear 5 campaign levels", "food", "pancake_stack", "Pancake Stack") { s -> AchievementProgress(min(s.completedCount, 5), 5) },
         AchievementDef("a_sniper1", false, "", "First-Try Sniper", "Clear any level in 1 flip", "food", "pizza_slice", "Pepperoni Pizza") { s -> AchievementProgress(min(s.firstTryWins, 1), 1) },
         AchievementDef("a_lvl10", false, "", "Sous Chef", "Clear 10 campaign levels", "pan", "copper", "Copper Chef Pan") { s -> AchievementProgress(min(s.completedCount, 10), 10) },
-        AchievementDef("a_liberty", false, "", "Lady Liberty", "Clear Statue of Liberty (Lvl 8)", "pan", "steel", "Stainless Steel") { s -> AchievementProgress(if (s.cleared[7] == true) 1 else 0, 1) },
+        AchievementDef("a_liberty", false, "", "Lady Liberty", "Clear Statue of Liberty", "pan", "steel", "Stainless Steel") { s ->
+            val i = LevelsCatalog.indexOfName("Statue of Liberty")
+            AchievementProgress(if (i >= 0 && s.cleared[i] == true) 1 else 0, 1)
+        },
         AchievementDef("a_flips25", false, "", "Wrist Flicker", "Flip 25 times total", "food", "waffle", "Belgian Waffle") { s -> AchievementProgress(min(s.totalFlips, 25), 25) },
         AchievementDef("a_moving", false, "", "Motion Rider", "Clear a moving/rotating level", "pan", "teal", "Non-Stick Teal") { s -> AchievementProgress(min(s.movingWins, 1), 1) },
         AchievementDef("a_lvl15", false, "", "Grill Master", "Clear 15 campaign levels", "food", "steak", "Sizzling Steak") { s -> AchievementProgress(min(s.completedCount, 15), 15) },
@@ -36,9 +39,9 @@ object AchievementsCatalog {
         AchievementDef("a_bh", false, "", "Event Horizon", "Beat A Black Hole level", "food", "galaxy_egg", "Galaxy Egg") { s -> AchievementProgress(min(s.blackHoleWins, 1), 1) },
         AchievementDef("a_wheel1", false, "", "Lucky Spinner", "Spin a Drop Box Wheel", "none", "", "Spinner Badge") { s -> AchievementProgress(min(s.wheelSpins, 1), 1) },
         AchievementDef("a_wheel10", false, "", "High Roller", "Spin 10 Drop Box Wheels", "none", "", "VIP Badge") { s -> AchievementProgress(min(s.wheelSpins, 10), 10) },
-        AchievementDef("a_lvl120", false, "", "Void Walker", "Clear 70 campaign levels", "pan", "cosmic_void", "Cosmic Void Pan") { s -> AchievementProgress(min(s.completedCount, 70), 70) },
-        AchievementDef("a_lvl150", false, "", "Diamond Grill", "Clear 85 campaign levels", "food", "diamond_steak", "Diamond Steak") { s -> AchievementProgress(min(s.completedCount, 85), 85) },
-        AchievementDef("a_lvl200", false, "", "Centurion Chef", "Clear all 100 campaign levels", "food", "golden_bacon", "24K Golden Bacon") { s -> AchievementProgress(min(s.completedCount, 100), 100) },
+        AchievementDef("a_lvl120", false, "", "Void Walker", "Clear 120 campaign levels", "pan", "cosmic_void", "Cosmic Void Pan") { s -> AchievementProgress(min(s.completedCount, 120), 120) },
+        AchievementDef("a_lvl150", false, "", "Diamond Grill", "Clear 150 campaign levels", "food", "diamond_steak", "Diamond Steak") { s -> AchievementProgress(min(s.completedCount, 150), 150) },
+        AchievementDef("a_lvl200", false, "", "Grandmaster 200", "Clear all 200 campaign levels", "food", "golden_bacon", "24K Golden Bacon") { s -> AchievementProgress(min(s.completedCount, 200), 200) },
         AchievementDef("a_col20", false, "", "Trophy Collector", "Unlock 20 achievements", "pan", "diamond", "Royal Diamond") { s ->
             AchievementProgress(min(s.unlockedAchievements.count { it != "a_col20" && it != "a_col35" }, 20), 20)
         },
@@ -54,9 +57,18 @@ object AchievementsCatalog {
         AchievementDef("s_flips500", true, "Your wrist must be made of steel.", "Five Hundred Flips", "Flip 500 times total", "none", "", "Iron Wrist Badge") { s -> AchievementProgress(min(s.totalFlips, 500), 500) },
         AchievementDef("s_daily3", true, "Come back three days in a row.", "Daily Devotee", "Reach a 3-day Daily streak", "none", "", "Calendar Badge") { s -> AchievementProgress(min(s.dailyStreak, 3), 3) },
         AchievementDef("s_photo", true, "Bring your own photo into the kitchen.", "Photo Finish", "Upload a photo in Level Creator", "none", "", "Camera Badge") { s -> AchievementProgress(min(s.photoUploads, 1), 1) },
-        AchievementDef("s_monalisa", true, "Put breakfast on a Renaissance smile.", "Fine Dining Art", "Clear the Mona Lisa level", "none", "", "Louvre Badge") { s -> AchievementProgress(if (s.cleared[4] == true) 1 else 0, 1) },
-        AchievementDef("s_bill", true, "Check, please!", "Tip Included", "Clear The Bill level", "none", "", "Receipt Badge") { s -> AchievementProgress(if (s.cleared[11] == true) 1 else 0, 1) },
-        AchievementDef("s_kevin", true, "Six degrees of crispy breakfast.", "Six Degrees", "Clear the Kevin Bacon level", "none", "", "Hollywood Badge") { s -> AchievementProgress(if (s.cleared[14] == true) 1 else 0, 1) },
+        AchievementDef("s_monalisa", true, "Put breakfast on a Renaissance smile.", "Fine Dining Art", "Clear the Mona Lisa level", "none", "", "Louvre Badge") { s ->
+            val i = LevelsCatalog.indexOfName("Mona Lisa")
+            AchievementProgress(if (i >= 0 && s.cleared[i] == true) 1 else 0, 1)
+        },
+        AchievementDef("s_bill", true, "Check, please!", "Tip Included", "Clear The Bill level", "none", "", "Receipt Badge") { s ->
+            val i = LevelsCatalog.indexOfName("The Bill")
+            AchievementProgress(if (i >= 0 && s.cleared[i] == true) 1 else 0, 1)
+        },
+        AchievementDef("s_kevin", true, "Six degrees of crispy breakfast.", "Six Degrees", "Clear the Kevin Bacon level", "none", "", "Hollywood Badge") { s ->
+            val i = LevelsCatalog.indexOfName("Kevin Bacon")
+            AchievementProgress(if (i >= 0 && s.cleared[i] == true) 1 else 0, 1)
+        },
         AchievementDef("s_lowg", true, "One small flip for a chef...", "Lunar Landing", "Clear a Low-Gravity space level", "none", "", "Moon Badge") { s -> AchievementProgress(min(s.lowGWins, 1), 1) },
         AchievementDef("s_foodie", true, "Fill your pantry with 20 foods.", "Full Pantry", "Unlock 20 different foods", "none", "", "Pantry Badge") { s -> AchievementProgress(min(s.unlockedFood.size, 20), 20) }
     )

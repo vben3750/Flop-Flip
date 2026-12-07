@@ -36,6 +36,16 @@ class SaveRepository(private val context: Context) {
         }
     }
 
+    suspend fun clearAll() {
+        try {
+            context.flopFlipStore.edit { prefs ->
+                prefs.clear()
+            }
+        } catch (_: Throwable) {
+            // Ignore clear failure gracefully
+        }
+    }
+
     private fun encode(s: GameSaveState): String {
         val root = JSONObject()
         val clearedObj = JSONObject()
@@ -106,6 +116,9 @@ class SaveRepository(private val context: Context) {
             put("slowMo", s.opts.slowMo)
             put("highContrast", s.opts.highContrast)
             put("largeHud", s.opts.largeHud)
+            put("homeTimeMode", s.opts.homeTimeMode)
+            put("homeScene", s.opts.homeScene)
+            put("homeFloating", s.opts.homeFloating)
         }
         root.put("opts", opts)
         return root.toString()
@@ -157,7 +170,10 @@ class SaveRepository(private val context: Context) {
             aimMode = o?.optString("aimMode", "short") ?: "short",
             slowMo = o?.optBoolean("slowMo", false) ?: false,
             highContrast = o?.optBoolean("highContrast", false) ?: false,
-            largeHud = o?.optBoolean("largeHud", false) ?: false
+            largeHud = o?.optBoolean("largeHud", false) ?: false,
+            homeTimeMode = o?.optString("homeTimeMode", "auto") ?: "auto",
+            homeScene = o?.optString("homeScene", "kitchen") ?: "kitchen",
+            homeFloating = o?.optBoolean("homeFloating", true) ?: true
         )
 
         return GameSaveState(

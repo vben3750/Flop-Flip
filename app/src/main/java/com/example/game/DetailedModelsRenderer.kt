@@ -561,14 +561,13 @@ fun DrawScope.drawDetailedModel(m: String, cx: Float, topY: Float, w: Float, h: 
             drawRect(Color(0xFFA16207), Offset(left + 10f, topY + 50f), Size(w - 24f, 4f))
         }
         "bar_chart" -> {
-            drawRoundRect(Color.White, Offset(left, topY), Size(w, h), CornerRadius(6f, 6f))
-            drawRoundRect(Color(0xFFCBD5E1), Offset(left, topY), Size(w, h), CornerRadius(6f, 6f), style = Stroke(2f))
-            val bars = listOf(0.42f, 0.68f, 0.85f, 0.56f)
+            val bars = listOf(0.42f, 0.68f, 0.90f, 0.58f)
             val cols = listOf(Color(0xFF3B82F6), Color(0xFF10B981), Color(0xFFF59E0B), Color(0xFFEC4899))
-            val bw = (w - 22f) / 4f
+            val bw = (w - 18f) / 4f
+            drawRoundRect(Color(0xFF334155), Offset(left, bot - 8f), Size(w, 8f), CornerRadius(3f, 3f))
             bars.forEachIndexed { idx, p ->
-                val bh = (h - 22f) * p
-                drawRoundRect(cols[idx], Offset(left + 8f + idx * (bw + 2f), bot - 10f - bh), Size(bw, bh), CornerRadius(3f, 3f))
+                val bh = (h - 10f) * p
+                drawRoundRect(cols[idx], Offset(left + 5f + idx * (bw + 2.5f), bot - 8f - bh), Size(bw, bh), CornerRadius(3f, 3f))
             }
         }
         "folder" -> {
@@ -620,8 +619,10 @@ fun DrawScope.drawDetailedModel(m: String, cx: Float, topY: Float, w: Float, h: 
             drawRect(Color.White, Offset(cx - 16f, topY + 58f), Size(32f, 6f))
         }
         else -> {
-            drawRoundRect(Color(0xFF334155), Offset(left, topY), Size(w, h), CornerRadius(7f, 7f))
-            drawRect(Color(0xFF38BDF8), Offset(left + 4f, topY), Size(w - 8f, 5f))
+            if (!drawNewHandcraftedModel(m, cx, topY, w, h, t)) {
+                drawRoundRect(Color(0xFF334155), Offset(left, topY), Size(w, h), CornerRadius(7f, 7f))
+                drawRect(Color(0xFF38BDF8), Offset(left + 4f, topY), Size(w - 8f, 5f))
+            }
         }
     }
 }

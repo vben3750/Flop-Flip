@@ -572,6 +572,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persistAsync()
     }
 
+    fun deleteAllUserData() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                repo.clearAll()
+            }
+            sound.muted = false
+            physics.clearEffects()
+            val fresh = GameSaveState()
+            physics.resetFoodToPan(SkinsCatalog.foodById(fresh.equippedFood))
+            val tid = toastIdCounter++
+            val confirmToast = ToastItem(tid, false, "All App Data Deleted", "Fresh start ready")
+            _uiState.update {
+                GameUiState(
+                    mode = GameMode.MENU,
+                    playSource = PlaySource.CAMPAIGN,
+                    activeLevel = LevelsCatalog.LEVELS.first(),
+                    currentLevelIdx = 0,
+                    levelFlips = 0,
+                    save = fresh,
+                    activeModal = ActiveModal.NONE,
+                    toasts = listOf(confirmToast)
+                )
+            }
+            drawTick.longValue++
+            delay(3200L)
+            _uiState.update { st -> st.copy(toasts = st.toasts.filterNot { t -> t.id == tid }) }
+        }
+    }
+
     // ---- Custom Level Creator ----
 
     fun setCreatorTool(tool: CreatorTool) {

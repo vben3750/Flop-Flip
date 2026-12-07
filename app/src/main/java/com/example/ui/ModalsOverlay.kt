@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,8 +39,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -453,9 +457,21 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
             .clickable(enabled = false) {}
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            val tierLabel = when (page) {
+                0 -> "Tier 1 • Warmup"
+                1 -> "Tier 2 • Precision"
+                2 -> "Tier 3 • Narrow & Elevated"
+                3 -> "Tier 4 • Glass & Motion"
+                4 -> "Tier 5 • Wind & Gravity"
+                5 -> "Tier 6 • Multi-Hazard"
+                6 -> "Tier 7 • Expert Landmarks"
+                7 -> "Tier 8 • Master Trials"
+                8 -> "Tier 9 • Cosmic Gauntlet"
+                else -> "Tier 10 • Virtually Impossible"
+            }
             ModalHeader(
-                title = "100 Levels",
-                subtitle = "${uiState.save.completedCount} / ${LevelsCatalog.LEVELS.size} Cleared",
+                title = "200 Levels",
+                subtitle = "${uiState.save.completedCount} / ${LevelsCatalog.LEVELS.size} Cleared • $tierLabel",
                 onClose = { viewModel.closeModals() },
                 extraAction = {
                     Surface(
@@ -479,8 +495,9 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 for (p in 0 until totalPages) {
                     val active = page == p
@@ -488,17 +505,16 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                         shape = RoundedCornerShape(9.dp),
                         color = if (active) InkPrimary else SurfaceSubtle,
                         modifier = Modifier
-                            .weight(1f)
                             .clip(RoundedCornerShape(9.dp))
                             .clickable { page = p }
                             .testTag("level_page_tab_$p")
                     ) {
                         Text(
-                            text = "${p * 20 + 1}-${(p + 1) * 20}",
+                            text = "${p * 20 + 1}-${minOf(LevelsCatalog.LEVELS.size, (p + 1) * 20)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (active) Color.White else InkSecondary,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
                         )
                     }
                 }
@@ -867,8 +883,41 @@ private fun AchievementsModalCard(uiState: GameUiState, viewModel: GameViewModel
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
-    var tab by remember { mutableIntStateOf(0) } // 0 Visuals, 1 Gameplay, 2 Access
+    var tab by remember { mutableIntStateOf(0) } // 0 Visuals, 1 Gameplay, 2 Access & Data
+    var confirmDeleteDialog by remember { mutableStateOf(false) }
     val opts = uiState.save.opts
+
+    if (confirmDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteDialog = false },
+            title = { Text("Delete Account & App Data?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "This permanently erases all local progress, cleared levels, unlocked foods and pans, achievements, custom levels, and preferences from this device. Flop & Flip does not require an online account, so deleting local data removes all stored user data immediately."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmDeleteDialog = false
+                        viewModel.deleteAllUserData()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = Color.White),
+                    modifier = Modifier.testTag("confirm_delete_data_button")
+                ) {
+                    Text("Delete Everything")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmDeleteDialog = false },
+                    modifier = Modifier.testTag("cancel_delete_data_button")
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -878,13 +927,13 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 460.dp)
-            .fillMaxHeight(0.76f)
+            .fillMaxHeight(0.80f)
             .clickable(enabled = false) {}
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             ModalHeader(
-                title = "Options & Customization",
-                subtitle = "Visuals, physics feel & accessibility",
+                title = "Options & Privacy",
+                subtitle = "Home sky, gameplay feel, accessibility & data",
                 onClose = { viewModel.closeModals() }
             )
             Row(
@@ -895,7 +944,7 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
             ) {
                 TabChip("Visuals", tab == 0, { tab = 0 }, Modifier.weight(1f).testTag("opt_tab_visuals"))
                 TabChip("Gameplay", tab == 1, { tab = 1 }, Modifier.weight(1f).testTag("opt_tab_gameplay"))
-                TabChip("Access", tab == 2, { tab = 2 }, Modifier.weight(1f).testTag("opt_tab_access"))
+                TabChip("Access & Data", tab == 2, { tab = 2 }, Modifier.weight(1f).testTag("opt_tab_access"))
             }
 
             Column(
@@ -907,15 +956,45 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
             ) {
                 when (tab) {
                     0 -> {
-                        OptionSection("Kitchen Backdrop") {
+                        OptionSection("Home Screen Sky (Time of Day)") {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(
-                                    "clean" to "Crisp White",
-                                    "warm" to "Warm Cream",
+                                    "auto" to "Auto (Live Clock)",
+                                    "day" to "Sunny Day",
+                                    "sunset" to "Golden Sunset",
+                                    "night" to "Starry Night"
+                                ).forEach { (key, label) ->
+                                    OptionChip(label, opts.homeTimeMode == key) {
+                                        viewModel.updateOptions { it.copy(homeTimeMode = key) }
+                                    }
+                                }
+                            }
+                        }
+                        OptionSection("Home Backdrop Scene") {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(
+                                    "kitchen" to "Rolling Hills",
+                                    "rooftop" to "City Rooftop",
+                                    "cafe" to "Bistro Cafe",
+                                    "arcade" to "Neon Grid",
+                                    "starlight" to "Aurora Glow"
+                                ).forEach { (key, label) ->
+                                    OptionChip(label, opts.homeScene == key) {
+                                        viewModel.updateOptions { it.copy(homeScene = key) }
+                                    }
+                                }
+                                OptionChip("Ambient Glow: ${if (opts.homeFloating) "ON" else "OFF"}", opts.homeFloating) {
+                                    viewModel.updateOptions { it.copy(homeFloating = !it.homeFloating) }
+                                }
+                            }
+                        }
+                        OptionSection("Level Backdrop Style") {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(
+                                    "clean" to "Level-Matched",
                                     "mint" to "Mint Grid",
-                                    "sky" to "Pastel Sky",
                                     "blueprint" to "Blueprint",
-                                    "night" to "Night Diner"
+                                    "night" to "Night Override"
                                 ).forEach { (key, label) ->
                                     OptionChip(label, opts.theme == key) {
                                         viewModel.updateOptions { it.copy(theme = key) }
@@ -996,6 +1075,30 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                                 OptionChip("Main Menu", false) {
                                     viewModel.returnToMainMenu()
                                 }
+                            }
+                        }
+                        OptionSection("Privacy & Account Data") {
+                            Text(
+                                text = "Flop & Flip stores progress locally on your device with no login required. You can permanently erase all saved progress, unlocked items, and settings at any time.",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
+                                color = InkMuted
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Button(
+                                onClick = { confirmDeleteDialog = true },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFDC2626),
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("delete_account_data_button")
+                            ) {
+                                Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Delete Account & All App Data", style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
