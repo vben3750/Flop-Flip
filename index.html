@@ -24,6 +24,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
+      -webkit-text-size-adjust: 100%;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background-color: #e2e8f0;
       color: #18181b;
@@ -37,6 +40,7 @@
       justify-content: center;
       background: radial-gradient(circle at 50% 30%, #f8fafc 0%, #cbd5e1 100%);
       padding: 12px;
+      overscroll-behavior: none;
     }
 
     /* Large, Sleek Dark-Titanium Smartphone Frame */
@@ -95,6 +99,8 @@
       isolation: isolate;
       display: flex;
       flex-direction: column;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
     }
     #phoneBezel.frameless #phoneScreen {
       border-radius: 18px;
@@ -138,35 +144,48 @@
       pointer-events: none;
     }
 
-    @media (max-width: 520px), (display-mode: standalone) {
+    @media (max-width: 768px), (hover: none) and (pointer: coarse), (display-mode: standalone) {
       html, body {
-        height: 100dvh;
-        height: -webkit-fill-available;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        height: var(--app-h, 100dvh);
         background: #fafafa;
       }
       #studioShell {
-        padding: 0;
-        background: #fafafa;
-        width: 100vw;
-        height: 100dvh;
-        height: -webkit-fill-available;
+        position: fixed;
+        inset: 0;
+        padding: 0 !important;
+        background: #fafafa !important;
+        width: 100% !important;
+        height: 100% !important;
+        height: var(--app-h, 100dvh) !important;
       }
-      #phoneBezel {
-        width: 100vw;
-        height: 100dvh;
-        height: -webkit-fill-available;
-        min-width: 0;
-        max-width: none;
-        aspect-ratio: auto;
-        border-radius: 0;
-        padding: 0;
-        box-shadow: none;
-        background: #fafafa;
+      #phoneBezel,
+      #phoneBezel.frameless,
+      #phoneBezel.bezel-silver,
+      #phoneBezel.bezel-rose {
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        aspect-ratio: auto !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        background: #fafafa !important;
       }
-      #phoneScreen { border-radius: 0; width: 100%; height: 100%; }
+      #phoneScreen,
+      #phoneBezel.frameless #phoneScreen {
+        border-radius: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
       .side-btn, #dynamicIsland, #homeIndicator { display: none !important; }
       #gameHud {
-        padding-top: max(12px, env(safe-area-inset-top)) !important;
+        padding-top: max(10px, env(safe-area-inset-top)) !important;
         padding-left: max(10px, env(safe-area-inset-left)) !important;
         padding-right: max(10px, env(safe-area-inset-right)) !important;
       }
@@ -174,27 +193,78 @@
         top: max(14px, env(safe-area-inset-top)) !important;
       }
       .overlay {
-        padding-top: max(18px, calc(env(safe-area-inset-top) + 10px)) !important;
-        padding-bottom: max(22px, calc(env(safe-area-inset-bottom) + 18px)) !important;
+        padding-top: max(16px, calc(env(safe-area-inset-top) + 8px)) !important;
+        padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 16px)) !important;
         padding-left: max(12px, env(safe-area-inset-left)) !important;
         padding-right: max(12px, env(safe-area-inset-right)) !important;
       }
       #startMenu {
-        padding-top: max(14px, calc(env(safe-area-inset-top) + 8px)) !important;
+        padding-top: max(12px, calc(env(safe-area-inset-top) + 8px)) !important;
         padding-bottom: max(18px, calc(env(safe-area-inset-bottom) + 14px)) !important;
+        padding-left: max(12px, env(safe-area-inset-left)) !important;
+        padding-right: max(12px, env(safe-area-inset-right)) !important;
       }
     }
+
+    html.is-mobile-full,
+    html.is-mobile-full body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: var(--app-h, 100dvh);
+      background: #fafafa;
+    }
+    html.is-mobile-full #studioShell {
+      position: fixed;
+      inset: 0;
+      padding: 0 !important;
+      background: #fafafa !important;
+      width: 100% !important;
+      height: var(--app-h, 100dvh) !important;
+    }
+    html.is-mobile-full #phoneBezel,
+    html.is-mobile-full #phoneBezel.frameless,
+    html.is-mobile-full #phoneBezel.bezel-silver,
+    html.is-mobile-full #phoneBezel.bezel-rose {
+      width: 100% !important;
+      height: 100% !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      box-shadow: none !important;
+      background: #fafafa !important;
+    }
+    html.is-mobile-full #phoneScreen,
+    html.is-mobile-full #phoneBezel.frameless #phoneScreen {
+      border-radius: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    html.is-mobile-full .side-btn,
+    html.is-mobile-full #dynamicIsland,
+    html.is-mobile-full #homeIndicator { display: none !important; }
 
     #gameCanvas {
       display: block;
       width: 100%;
       height: 100%;
       touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      overscroll-behavior: none;
       cursor: pointer;
     }
 
     .hidden { display: none !important; }
 
+    .btn-pill, button {
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
+    }
     .btn-pill {
       border: none;
       cursor: pointer;
@@ -226,8 +296,9 @@
       pointer-events: auto;
       cursor: pointer;
       text-align: left;
+      flex: 0 1 auto;
       min-width: 0;
-      max-width: 164px;
+      max-width: min(176px, calc(100% - 144px));
     }
     .hud-meta {
       display: flex;
@@ -275,9 +346,12 @@
     .hud-actions {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
       gap: 4px;
       pointer-events: auto;
       flex-shrink: 0;
+      max-width: 140px;
     }
     .icon-btn {
       width: 30px;
@@ -6388,8 +6462,9 @@
       let foodSquashY = 1;
       let isCharging = false;
       let chargePower = 0;
-      let activePointerId = null;
-      const activePointers = new Set();
+      let activeInputKey = null;
+      const activeInputKeys = new Set();
+      let touchCanceledUntilAllUp = false;
       let dragStartPt = null;
       let dragCurPt = null;
       let dragAimAngle = -1.16;
@@ -6509,8 +6584,9 @@
         hasDraggedInAim = false;
         pendingModelHit = null;
         if (!keepPointerState) {
-          activePointerId = null;
-          activePointers.clear();
+          activeInputKey = null;
+          activeInputKeys.clear();
+          touchCanceledUntilAllUp = false;
           bufferedPressPt = null;
         }
         panAngle = -0.07;
@@ -6928,7 +7004,7 @@
         if (foodState === 'respawning') {
           respawnTimer -= subDt;
           if (respawnTimer <= 0) {
-            const hadBuffered = bufferedPressPt && activePointerId !== null;
+            const hadBuffered = bufferedPressPt && activeInputKey !== null;
             const bpt = bufferedPressPt;
             resetFoodToPan(hadBuffered);
             if (hadBuffered && bpt) {
@@ -7578,21 +7654,66 @@
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       let viewScale = 1, viewOffsetX = 0, viewOffsetY = 0;
+      let lastCanvasCssW = 0, lastCanvasCssH = 0, lastCanvasDpr = 0;
 
-      function resizeCanvas() {
-        const rect = phoneScreen.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        viewScale = Math.min(rect.width / WORLD_W, rect.height / WORLD_H);
-        viewOffsetX = (rect.width - WORLD_W * viewScale) / 2;
-        viewOffsetY = (rect.height - WORLD_H * viewScale) / 2;
+      function detectMobileFullMode() {
+        const vv = window.visualViewport;
+        const vw = (vv && vv.width) || window.innerWidth || 0;
+        const vh = (vv && vv.height) || window.innerHeight || 0;
+        const standalone = (window.navigator && window.navigator.standalone === true) ||
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        const coarseTouch = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+        const isMobile = standalone || vw <= 768 || (coarseTouch && Math.min(vw, vh) <= 820);
+        if (document.documentElement) {
+          document.documentElement.classList.toggle('is-mobile-full', !!isMobile);
+        }
+        return !!isMobile;
       }
-      window.addEventListener('resize', resizeCanvas);
+
+      function syncViewportLayout() {
+        detectMobileFullMode();
+        const vv = window.visualViewport;
+        const vh = (vv && vv.height > 80) ? vv.height : window.innerHeight;
+        if (document.documentElement && vh > 80) {
+          document.documentElement.style.setProperty('--app-h', `${Math.round(vh)}px`);
+        }
+        resizeCanvas(true);
+      }
+
+      function resizeCanvas(force = false) {
+        const rect = phoneScreen.getBoundingClientRect();
+        const cssW = Math.max(1, rect.width || window.innerWidth || WORLD_W);
+        const cssH = Math.max(1, rect.height || window.innerHeight || WORLD_H);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (!force && Math.abs(cssW - lastCanvasCssW) < 0.5 && Math.abs(cssH - lastCanvasCssH) < 0.5 && dpr === lastCanvasDpr && viewScale > 0) {
+          return;
+        }
+        lastCanvasCssW = cssW;
+        lastCanvasCssH = cssH;
+        lastCanvasDpr = dpr;
+        canvas.width = Math.max(1, Math.round(cssW * dpr));
+        canvas.height = Math.max(1, Math.round(cssH * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        viewScale = Math.max(0.1, Math.min(cssW / WORLD_W, cssH / WORLD_H));
+        viewOffsetX = (cssW - WORLD_W * viewScale) / 2;
+        viewOffsetY = (cssH - WORLD_H * viewScale) / 2;
+      }
+      window.addEventListener('resize', syncViewportLayout);
+      window.addEventListener('orientationchange', () => {
+        syncViewportLayout();
+        setTimeout(syncViewportLayout, 120);
+        setTimeout(syncViewportLayout, 320);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportLayout);
+        window.visualViewport.addEventListener('scroll', syncViewportLayout);
+      }
 
       function screenToWorld(clientX, clientY) {
         const rect = phoneScreen.getBoundingClientRect();
+        if (viewScale <= 0 || Math.abs(rect.width - lastCanvasCssW) > 1 || Math.abs(rect.height - lastCanvasCssH) > 1) {
+          resizeCanvas(true);
+        }
         return {
           x: (clientX - rect.left - viewOffsetX) / viewScale,
           y: (clientY - rect.top - viewOffsetY) / viewScale
@@ -7690,6 +7811,10 @@
 
       function render() {
         const rect = phoneScreen.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (rect.width > 10 && rect.height > 10 && (Math.abs(rect.width - lastCanvasCssW) > 0.5 || Math.abs(rect.height - lastCanvasCssH) > 0.5 || dpr !== lastCanvasDpr)) {
+          resizeCanvas(true);
+        }
         const theme = (save.opts && save.opts.theme) || 'clean';
         const bgMap = { clean: '#FAFAFA', warm: '#FFFBEB', mint: '#ECFDF5', sky: '#F0F9FF', blueprint: '#1E3A8A', night: '#18181B' };
         let outerTop, outerBot, isDark;
@@ -8059,7 +8184,7 @@
       function cancelActiveCharge(notifyUser = true) {
         const wasCharging = isCharging;
         clearChargeVisualState();
-        activePointerId = null;
+        activeInputKey = null;
         if (wasCharging && notifyUser) {
           SoundFX.playCancelCharge();
           Haptics.cancel();
@@ -8067,19 +8192,18 @@
         }
       }
 
-      canvas.addEventListener('pointerdown', (e) => {
-        SoundFX.init();
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
+      function handleCanvasDown(inputKey, clientX, clientY) {
+        try { SoundFX.init(); } catch {}
 
         // 2nd finger tap while charging immediately cancels flip cleanly!
-        if (isCharging && activePointerId !== null && e.pointerId !== activePointerId) {
-          activePointers.add(e.pointerId);
+        if (isCharging && activeInputKey !== null && inputKey !== activeInputKey) {
+          activeInputKeys.add(inputKey);
           cancelActiveCharge(true);
-          return;
+          return false;
         }
 
         if (mode === 'creator') {
-          const pt = screenToWorld(e.clientX, e.clientY);
+          const pt = screenToWorld(clientX, clientY);
           if (creatorTool === 'erase') {
             creatorShapes = creatorShapes.filter(s => {
               const xs = s.poly.map(p => p[0]), ys = s.poly.map(p => p[1]);
@@ -8088,48 +8212,47 @@
             creatorPortals = creatorPortals.filter(p => Math.hypot(pt.x - p.x1, pt.y - p.y1) > 26 && Math.hypot(pt.x - p.x2, pt.y - p.y2) > 26);
             save.customLevel = { shapes: creatorShapes, portals: creatorPortals, env: creatorEnv };
             persistSave();
-            return;
+            return false;
           }
           creatorDrag = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
-          activePointers.add(e.pointerId);
-          try { canvas.setPointerCapture(e.pointerId); } catch {}
-          return;
+          activeInputKey = inputKey;
+          activeInputKeys.add(inputKey);
+          return true;
         }
 
-        if (mode !== 'playing') return;
+        if (mode !== 'playing') return false;
 
-        // Recover gracefully if an old pointer ID somehow got orphaned
-        if (activePointerId !== null && !activePointers.has(activePointerId)) {
-          activePointerId = null;
+        // Recover gracefully if an old input key somehow got orphaned
+        if (activeInputKey !== null && !activeInputKeys.has(activeInputKey)) {
+          activeInputKey = null;
         }
-        if (activePointerId !== null) return;
+        if (activeInputKey !== null) return false;
 
-        const pt = screenToWorld(e.clientX, e.clientY);
+        const pt = screenToWorld(clientX, clientY);
         if (foodState === 'respawning') {
-          activePointerId = e.pointerId;
-          activePointers.add(e.pointerId);
+          activeInputKey = inputKey;
+          activeInputKeys.add(inputKey);
           bufferedPressPt = pt;
-          try { canvas.setPointerCapture(e.pointerId); } catch {}
-          return;
+          return true;
         }
-        if (foodState !== 'on_pan') return;
+        if (foodState !== 'on_pan') return false;
 
         // Check if player touched the model; quick tap triggers model interaction on release,
         // while holding or dragging anywhere ALWAYS charges and throws!
         const modelHit = (pt.x < 155 && pt.y > 440) ? null : hitTestModel(pt.x, pt.y);
-        activePointerId = e.pointerId;
-        activePointers.add(e.pointerId);
-        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        activeInputKey = inputKey;
+        activeInputKeys.add(inputKey);
         beginPlayCharge(pt, modelHit);
-      });
+        return true;
+      }
 
-      canvas.addEventListener('pointermove', (e) => {
-        const pt = screenToWorld(e.clientX, e.clientY);
-        if (mode === 'creator' && creatorDrag) {
+      function handleCanvasMove(inputKey, clientX, clientY) {
+        const pt = screenToWorld(clientX, clientY);
+        if (mode === 'creator' && creatorDrag && activeInputKey === inputKey) {
           creatorDrag.x2 = pt.x; creatorDrag.y2 = pt.y;
           return;
         }
-        if (activePointerId === e.pointerId && bufferedPressPt) {
+        if (activeInputKey === inputKey && bufferedPressPt) {
           bufferedPressPt = pt;
           if (foodState === 'on_pan' && mode === 'playing') {
             bufferedPressPt = null;
@@ -8137,7 +8260,7 @@
           }
           return;
         }
-        if (isCharging && activePointerId === e.pointerId && dragStartPt) {
+        if (isCharging && activeInputKey === inputKey && dragStartPt) {
           dragCurPt = pt;
           const pullX = dragStartPt.x - pt.x;
           const pullY = dragStartPt.y - pt.y;
@@ -8162,13 +8285,14 @@
             dragAimAngle = Math.max(-1.46, Math.min(-0.54, rawAng));
           }
         }
-      });
+      }
 
-      function handleRelease(e) {
-        activePointers.delete(e.pointerId);
-        if (mode === 'creator' && creatorDrag) {
+      function handleCanvasUp(inputKey) {
+        activeInputKeys.delete(inputKey);
+        if (mode === 'creator' && creatorDrag && activeInputKey === inputKey) {
           const { x1, y1, x2, y2 } = creatorDrag;
           creatorDrag = null;
+          activeInputKey = null;
           const dist = Math.hypot(x2 - x1, y2 - y1);
           if (creatorTool === 'bumper') {
             const r = Math.max(14, Math.min(34, dist > 8 ? dist : 20));
@@ -8193,8 +8317,8 @@
           persistSave();
           return;
         }
-        if (activePointerId !== e.pointerId) return;
-        activePointerId = null;
+        if (activeInputKey !== inputKey) return;
+        activeInputKey = null;
 
         if (bufferedPressPt) {
           bufferedPressPt = null;
@@ -8229,12 +8353,118 @@
           clearChargeVisualState();
         }
       }
-      window.addEventListener('pointerup', handleRelease);
-      window.addEventListener('pointercancel', handleRelease);
+
+      function handleCanvasCancel(inputKey) {
+        activeInputKeys.delete(inputKey);
+        if (activeInputKey === inputKey) {
+          if (mode === 'creator') creatorDrag = null;
+          cancelActiveCharge(false);
+        }
+      }
+
+      // Dedicated native Touch Events on canvas: 100% reliable on iOS Safari, iOS PWA, and Android Chrome!
+      // Calling preventDefault() here blocks long-press callouts, rubber-band scroll, and premature cancels.
+      canvas.addEventListener('touchstart', (e) => {
+        if (mode !== 'playing' && mode !== 'creator') return;
+        if (e.cancelable) e.preventDefault();
+
+        // Multi-touch 2nd finger while charging cancels cleanly until all fingers lift!
+        if (e.touches && e.touches.length >= 2) {
+          if (isCharging || bufferedPressPt) {
+            touchCanceledUntilAllUp = true;
+            cancelActiveCharge(true);
+          }
+          return;
+        }
+        if (touchCanceledUntilAllUp) return;
+
+        const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+        if (!t) return;
+        handleCanvasDown('t:' + t.identifier, t.clientX, t.clientY);
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (mode !== 'playing' && mode !== 'creator') return;
+        if (e.cancelable) e.preventDefault();
+        if (touchCanceledUntilAllUp || activeInputKey === null) return;
+        const list = e.touches || e.changedTouches || [];
+        for (let i = 0; i < list.length; i++) {
+          const t = list[i];
+          if ('t:' + t.identifier === activeInputKey) {
+            handleCanvasMove(activeInputKey, t.clientX, t.clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (mode !== 'playing' && mode !== 'creator') {
+          if (!e.touches || e.touches.length === 0) touchCanceledUntilAllUp = false;
+          return;
+        }
+        if (e.cancelable) e.preventDefault();
+        const changed = e.changedTouches || [];
+        for (let i = 0; i < changed.length; i++) {
+          const key = 't:' + changed[i].identifier;
+          if (touchCanceledUntilAllUp) {
+            activeInputKeys.delete(key);
+          } else {
+            handleCanvasUp(key);
+          }
+        }
+        if (!e.touches || e.touches.length === 0) {
+          touchCanceledUntilAllUp = false;
+          if (activeInputKey && activeInputKey.startsWith('t:')) {
+            activeInputKey = null;
+          }
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchcancel', (e) => {
+        if (e.cancelable) e.preventDefault();
+        const changed = e.changedTouches || [];
+        for (let i = 0; i < changed.length; i++) {
+          handleCanvasCancel('t:' + changed[i].identifier);
+        }
+        if (!e.touches || e.touches.length === 0) {
+          touchCanceledUntilAllUp = false;
+          activeInputKey = null;
+          clearChargeVisualState();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+      canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); }, { passive: false });
+
+      // Pointer Events for desktop mouse & stylus (touch is handled natively above without conflicts)
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const key = 'p:' + e.pointerId;
+        if (handleCanvasDown(key, e.clientX, e.clientY)) {
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        handleCanvasMove('p:' + e.pointerId, e.clientX, e.clientY);
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') return;
+        handleCanvasUp('p:' + e.pointerId);
+      });
+      window.addEventListener('pointercancel', (e) => {
+        if (e.pointerType === 'touch') return;
+        handleCanvasCancel('p:' + e.pointerId);
+      });
       canvas.addEventListener('lostpointercapture', (e) => {
-        if (activePointerId === e.pointerId && !isCharging) {
-          activePointers.delete(e.pointerId);
-          activePointerId = null;
+        if (e.pointerType === 'touch') return;
+        const key = 'p:' + e.pointerId;
+        if (activeInputKey === key && !isCharging) {
+          activeInputKeys.delete(key);
+          activeInputKey = null;
           bufferedPressPt = null;
         }
       });
@@ -8242,11 +8472,13 @@
       // Strict Background Audio Silence: never leak audio when app/tab is exited, swiped up, or backgrounded!
       function handleAppBackgrounded() {
         SoundFX.silenceNow();
-        activePointers.clear();
-        activePointerId = null;
+        activeInputKeys.clear();
+        activeInputKey = null;
+        touchCanceledUntilAllUp = false;
         clearChargeVisualState();
       }
       function handleAppResumed() {
+        syncViewportLayout();
         if (!document.hidden && (mode === 'playing' || mode === 'won') && !save.muted) {
           SoundFX.resumeFromBackground();
           syncLevelMusic();
@@ -8379,10 +8611,10 @@
       }
 
       function returnToMainMenu() {
-        isCharging = false;
-        chargePower = 0;
-        lastChargeStep = -1;
-        activePointerId = null;
+        clearChargeVisualState();
+        activeInputKey = null;
+        activeInputKeys.clear();
+        touchCanceledUntilAllUp = false;
         mode = 'menu';
         SoundFX.stopMusic();
         closeAllModals();
@@ -8391,6 +8623,7 @@
         document.getElementById('gameHint').classList.add('hidden');
         document.getElementById('startMenu').classList.remove('hidden');
         updateMenuStats();
+        syncViewportLayout();
       }
 
       let currentOptTab = 'visuals';
@@ -8509,6 +8742,7 @@
         document.getElementById('creatorToolbar').classList.add('hidden');
         document.getElementById('gameHud').classList.remove('hidden');
         document.getElementById('gameHint').classList.remove('hidden');
+        syncViewportLayout();
         loadCampaignLevel(idx);
       }
 
@@ -8895,10 +9129,9 @@
       function bindBtn(id, fn) {
         const el = document.getElementById(id);
         if (!el) return;
-        el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
-        el.addEventListener('touchstart', e => { e.stopPropagation(); e.preventDefault(); }, { passive: false });
+        el.addEventListener('pointerdown', e => { e.stopPropagation(); });
+        el.addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
         el.addEventListener('click', e => { e.stopPropagation(); fn(e); });
-        el.addEventListener('pointerup', e => { if (e.pointerType === 'touch') { e.stopPropagation(); fn(e); } });
       }
 
       bindBtn('btnPlayContinue', () => { SoundFX.init(); enterGameplay(Math.min(save.highestUnlocked, LEVELS.length - 1)); });
@@ -9270,10 +9503,9 @@
         if (mode === 'won') restoreWinModalIfWon();
       }
       document.querySelectorAll('.closeModalBtn').forEach(btn => {
-        btn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); });
-        btn.addEventListener('touchstart', e => { e.stopPropagation(); e.preventDefault(); }, { passive: false });
+        btn.addEventListener('pointerdown', e => { e.stopPropagation(); });
+        btn.addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
         btn.addEventListener('click', e => { e.stopPropagation(); handleCloseModalBtn(); });
-        btn.addEventListener('pointerup', e => { if (e.pointerType === 'touch') { e.stopPropagation(); handleCloseModalBtn(); } });
       });
 
       // =========================================================================
@@ -9498,13 +9730,15 @@
         if (loopStarted) return;
         loopStarted = true;
         try {
-          resizeCanvas();
+          syncViewportLayout();
           applyFrameStyle();
           SoundFX.setVolumes(save.opts);
           updateMuteIcon();
           updateMenuStats();
           updateHomeCustomUI();
           loadCampaignLevel(0);
+          setTimeout(syncViewportLayout, 80);
+          setTimeout(syncViewportLayout, 320);
         } catch {}
         requestAnimationFrame(gameLoop);
       }
