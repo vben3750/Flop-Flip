@@ -205,6 +205,11 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         panRecoilVelY = 0f
         foodSquash = 0f
         foodSquashVel = 0f
+        bufferedPressActive = false
+        pendingModelTap = false
+        hasDraggedInAim = false
+        chargeElapsedSec = 0f
+        maxDragDist = 0f
         resetFlipTricks()
     }
 
@@ -250,8 +255,28 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         resetFlipTricks()
     }
 
-    fun startCharge(wx: Float, wy: Float, opts: GameOptions) {
+    // Non-blocking quick-tap model interaction & respawn press buffering
+    private var chargeElapsedSec: Float = 0f
+    private var maxDragDist: Float = 0f
+    private var hasDraggedInAim: Boolean = false
+    private var pendingModelTap: Boolean = false
+    private var pendingTapX: Float = 0f
+    private var pendingTapY: Float = 0f
+    private var bufferedPressActive: Boolean = false
+    private var bufferedPressX: Float = 0f
+    private var bufferedPressY: Float = 0f
+
+    fun startCharge(wx: Float, wy: Float, opts: GameOptions, hitModelOnDown: Boolean = false) {
+        if (foodState == FoodState.RESPAWNING) {
+            // Buffer player's press during short 0.34s respawn so throwing feels instant
+            bufferedPressActive = true
+            bufferedPressX = wx
+            bufferedPressY = wy
+            pendingModelTap = false
+            return
+        }
         if (foodState != FoodState.ON_PAN) return
+        bufferedPressActive = false
         isCharging = true
         isDragAimActive = opts.dragAim
         inCancelZone = false
@@ -260,60 +285,93 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         dragCurX = wx
         dragCurY = wy
         aimAngleOffset = 0f
-        chargePower = if (opts.dragAim) 0.10f else 0f
+        chargeElapsedSec = 0f
+        maxDragDist = 0f
+        hasDraggedInAim = false
+        pendingModelTap = hitModelOnDown
+        pendingTapX = wx
+        pendingTapY = wy
+        chargePower = if (opts.dragAim) 0.22f else 0f
         lastChargeStep = -1
     }
 
     fun updateChargePointer(wx: Float, wy: Float, opts: GameOptions) {
+        if (bufferedPressActive) {
+            bufferedPressX = wx
+            bufferedPressY = wy
+            if (foodState == FoodState.ON_PAN) {
+                startCharge(wx, wy, opts, hitModelOnDown = false)
+            }
+            return
+        }
         if (!isCharging || foodState != FoodState.ON_PAN) return
         dragCurX = wx
         dragCurY = wy
 
+        val pullX = dragAnchorX - wx
+        val pullY = dragAnchorY - wy
+        val dist = hypot(pullX, pullY)
+        if (dist > maxDragDist) maxDragDist = dist
+        if (maxDragDist > 14f) pendingModelTap = false
+
         if (opts.dragAim) {
-            // Pull back (down-left) like a slingshot OR drag toward desired throw vector
-            val pullX = dragAnchorX - wx
-            val pullY = dragAnchorY - wy
-            val dist = hypot(pullX, pullY)
-            // Compute normalized power from pull distance (18..170 world px)
-            val newPower = ((dist - 12f) / 145f).coerceIn(0.08f, 1.0f)
-            chargePower = newPower
-            // Map drag angle smoothly around the natural upward-right arc (-1.18 rad)
-            if (dist > 14f) {
-                val rawAngle = if (pullX >= -18f && pullY <= 35f) {
-                    // Classic slingshot pull down-left -> launch up-right
-                    atan2(-abs(pullY).coerceAtLeast(18f), abs(pullX).coerceAtLeast(16f))
+            if (dist > 12f) {
+                hasDraggedInAim = true
+                // Smoothly map drag distance (12..155 world px) to power (0.14..1.0)
+                chargePower = ((dist - 8f) / 147f).coerceIn(0.14f, 1.0f)
+                // Support BOTH slingshot pull-back (dragging downward) AND direct aim (dragging upward-right)
+                val rawAngle = if (wy > dragAnchorY + 8f) {
+                    // Slingshot pull-back: pulling down-left launches up-right smoothly
+                    val aimDx = pullX.coerceAtLeast(16f)
+                    val aimDy = pullY.coerceAtMost(-18f)
+                    atan2(aimDy, aimDx)
                 } else {
-                    // Direct drag up-right -> launch toward finger
-                    atan2((wy - dragAnchorY).coerceAtMost(-18f), (wx - dragAnchorX).coerceAtLeast(16f))
+                    // Direct aim: dragging up-right aims toward the finger direction
+                    val aimDx = (wx - dragAnchorX).coerceAtLeast(16f)
+                    val aimDy = (wy - dragAnchorY).coerceAtMost(-18f)
+                    atan2(aimDy, aimDx)
                 }
                 val baseAngle = -1.16f
-                aimAngleOffset = (rawAngle - baseAngle).coerceIn(-0.42f, 0.44f)
-            } else {
-                aimAngleOffset = 0f
-            }
-            panAngle = -0.07f + chargePower * 0.34f
-            val stepIdx = (chargePower * 8f).toInt().coerceIn(0, 7)
-            if (stepIdx != lastChargeStep && stepIdx > lastChargeStep) {
-                lastChargeStep = stepIdx
-                callbacks.onChargeTick(stepIdx)
-            } else if (stepIdx < lastChargeStep) {
-                lastChargeStep = stepIdx
+                aimAngleOffset = (rawAngle - baseAngle).coerceIn(-0.36f, 0.48f)
+                panAngle = -0.07f + chargePower * 0.34f
+                val stepIdx = (chargePower * 8f).toInt().coerceIn(0, 7)
+                if (stepIdx > lastChargeStep) {
+                    lastChargeStep = stepIdx
+                    callbacks.onChargeTick(stepIdx)
+                } else if (stepIdx < lastChargeStep) {
+                    lastChargeStep = stepIdx
+                }
             }
         }
     }
 
+    fun shouldTriggerModelTapOnRelease(): Boolean {
+        return isCharging &&
+            foodState == FoodState.ON_PAN &&
+            pendingModelTap &&
+            chargeElapsedSec < 0.22f &&
+            maxDragDist < 14f
+    }
+
+    fun consumePendingModelTapCoords(): Pair<Float, Float> = pendingTapX to pendingTapY
+
     fun releaseCharge(opts: GameOptions, panSkin: PanSkin): Boolean {
+        bufferedPressActive = false
         if (!isCharging || foodState != FoodState.ON_PAN) {
             cancelCharge(notifyUser = false)
             return false
         }
-        val p = max(0.08f, chargePower)
-        val angleOff = if (isDragAimActive) aimAngleOffset else 0f
+        val p = max(0.10f, chargePower)
+        val angleOff = if (isDragAimActive && hasDraggedInAim) aimAngleOffset else 0f
         isCharging = false
         isDragAimActive = false
         inCancelZone = false
+        pendingModelTap = false
+        hasDraggedInAim = false
         chargePower = 0f
         aimAngleOffset = 0f
+        chargeElapsedSec = 0f
+        maxDragDist = 0f
         lastChargeStep = -1
         launchFood(p, angleOff, opts, panSkin)
         return true
@@ -321,11 +379,16 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
     fun cancelCharge(notifyUser: Boolean = false) {
         val wasCharging = isCharging
+        bufferedPressActive = false
         isCharging = false
         isDragAimActive = false
         inCancelZone = false
+        pendingModelTap = false
+        hasDraggedInAim = false
         chargePower = 0f
         aimAngleOffset = 0f
+        chargeElapsedSec = 0f
+        maxDragDist = 0f
         lastChargeStep = -1
         if (wasCharging && notifyUser) {
             callbacks.onChargeCancelled()
@@ -340,7 +403,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         if (abs(angleOffset) < 0.001f) return baseVx to baseVy
         val speed = hypot(baseVx, baseVy)
         val baseAng = atan2(baseVy, baseVx)
-        val finalAng = (baseAng + angleOffset).coerceIn(-1.46f, -0.58f)
+        val finalAng = (baseAng + angleOffset).coerceIn(-1.46f, -0.54f)
         return (cos(finalAng) * speed) to (sin(finalAng) * speed)
     }
 
@@ -349,11 +412,10 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         if (floatingPops.size > 14) floatingPops.removeAt(0)
     }
 
-    fun hitTestModel(lvl: LevelDef, wx: Float, wy: Float): Boolean {
+    fun hitTestModelBounds(lvl: LevelDef, wx: Float, wy: Float): Boolean {
         if (wx < 155f && wy > 440f) return false
         updateColliderCache(lvl, simTime, simTime)
 
-        var hit = false
         for (i in 0 until lvl.colliders.size) {
             if (i in brokenColliders) continue
             val c = colliderCache[i]
@@ -370,19 +432,20 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
                 if (py < minY) minY = py
                 if (py > maxY) maxY = py
             }
-            if (wx in (minX - 16f)..(maxX + 16f) && wy in (minY - 16f)..(maxY + 16f)) {
-                hit = true
-                break
+            if (wx in (minX - 10f)..(maxX + 10f) && wy in (minY - 10f)..(maxY + 10f)) {
+                return true
             }
         }
-        if (!hit && lvl.visual is LevelVisual.Handcrafted) {
+        if (lvl.visual is LevelVisual.Handcrafted) {
             val v = lvl.visual
-            if (wx in (v.cx - v.w / 2f - 14f)..(v.cx + v.w / 2f + 14f) && wy in (v.topY - 14f)..(v.topY + v.h + 14f)) {
-                hit = true
+            if (wx in (v.cx - v.w / 2f - 8f)..(v.cx + v.w / 2f + 8f) && wy in (v.topY - 8f)..(v.topY + v.h + 8f)) {
+                return true
             }
         }
-        if (!hit) return false
+        return false
+    }
 
+    fun triggerModelInteraction(lvl: LevelDef, wx: Float, wy: Float) {
         interactBoost = 1.0f
         val modelKey = LevelsCatalog.resolveModelKey(lvl)
         if (modelKey == "pause_btn") {
@@ -397,6 +460,11 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         }
         addFloatingPop(wx, wy - 14f, label, popCol)
         spawnInteractSparkles(wx, wy, popCol, Color(0xFFFDE047))
+    }
+
+    fun hitTestModel(lvl: LevelDef, wx: Float, wy: Float): Boolean {
+        if (!hitTestModelBounds(lvl, wx, wy)) return false
+        triggerModelInteraction(lvl, wx, wy)
         return true
     }
 
@@ -811,16 +879,22 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         if (bumperCooldown > 0f) bumperCooldown = max(0f, bumperCooldown - subDt)
 
         if (foodState == FoodState.ON_PAN) {
-            if (isCharging && !isDragAimActive) {
-                val rate = (opts.chargeSpeed / panSkin.controlMul.coerceIn(0.85f, 1.25f))
-                chargePower = min(1f, chargePower + (subDt * rate) / CHARGE_DURATION)
-                panAngle = -0.07f + chargePower * 0.34f
-                val stepIdx = (chargePower * 8f).toInt().coerceIn(0, 7)
-                if (stepIdx > lastChargeStep) {
-                    lastChargeStep = stepIdx
-                    callbacks.onChargeTick(stepIdx)
+            if (isCharging) {
+                chargeElapsedSec += subDt
+                val shouldRampPower = !isDragAimActive || (!hasDraggedInAim && chargeElapsedSec > 0.22f)
+                if (shouldRampPower) {
+                    val rate = (opts.chargeSpeed / panSkin.controlMul.coerceIn(0.85f, 1.25f))
+                    chargePower = min(1f, chargePower + (subDt * rate) / CHARGE_DURATION)
+                    panAngle = -0.07f + chargePower * 0.34f
+                    val stepIdx = (chargePower * 8f).toInt().coerceIn(0, 7)
+                    if (stepIdx > lastChargeStep) {
+                        lastChargeStep = stepIdx
+                        callbacks.onChargeTick(stepIdx)
+                    }
+                } else {
+                    panAngle = -0.07f + chargePower * 0.34f
                 }
-            } else if (!isCharging) {
+            } else {
                 panAngle += (-0.07f - panAngle) * (0.22f / SUBSTEPS)
             }
             val c = cos(panAngle)
@@ -848,7 +922,15 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
         if (foodState == FoodState.RESPAWNING) {
             respawnTimer -= subDt
-            if (respawnTimer <= 0f) resetFoodToPan(fdef, resetBroken = true)
+            if (respawnTimer <= 0f) {
+                val hadBufferedPress = bufferedPressActive
+                val bx = bufferedPressX
+                val by = bufferedPressY
+                resetFoodToPan(fdef, resetBroken = true)
+                if (hadBufferedPress) {
+                    startCharge(bx, by, opts, hitModelOnDown = false)
+                }
+            }
             return false
         }
 

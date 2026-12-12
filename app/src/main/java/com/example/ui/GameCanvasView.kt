@@ -72,6 +72,13 @@ fun GameCanvasView(
     modifier: Modifier = Modifier
 ) {
     val latestState by rememberUpdatedState(uiState)
+    val latestPlayDown by rememberUpdatedState(onPlayDown)
+    val latestPlayMove by rememberUpdatedState(onPlayMove)
+    val latestPlayUp by rememberUpdatedState(onPlayUp)
+    val latestPlayCancel by rememberUpdatedState(onPlayCancel)
+    val latestCreatorDown by rememberUpdatedState(onCreatorDown)
+    val latestCreatorMove by rememberUpdatedState(onCreatorMove)
+    val latestCreatorUp by rememberUpdatedState(onCreatorUp)
     val panSkin = remember(uiState.save.equippedPan) { SkinsCatalog.panById(uiState.save.equippedPan) }
     val foodSkin = remember(uiState.save.equippedFood) { SkinsCatalog.foodById(uiState.save.equippedFood) }
 
@@ -82,59 +89,66 @@ fun GameCanvasView(
             .testTag("game_canvas")
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = true)
                     val curScale = min(size.width / WORLD_W, size.height / WORLD_H).coerceAtLeast(0.01f)
                     val curOffX = (size.width - WORLD_W * curScale) / 2f
                     val curOffY = (size.height - WORLD_H * curScale) / 2f
 
                     val st = latestState
                     if (st.mode == GameMode.CREATOR) {
+                        down.consume()
                         val wx = (down.position.x - curOffX) / curScale
                         val wy = (down.position.y - curOffY) / curScale
-                        onCreatorDown(wx, wy)
+                        latestCreatorDown(wx, wy)
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id }
                             if (change == null || !change.pressed) {
-                                onCreatorUp()
+                                change?.consume()
+                                latestCreatorUp()
                                 break
                             }
                             val mx = (change.position.x - curOffX) / curScale
                             val my = (change.position.y - curOffY) / curScale
-                            onCreatorMove(mx, my)
+                            latestCreatorMove(mx, my)
                             change.consume()
                         }
-                    } else if (st.mode == GameMode.PLAYING) {
+                    } else if (st.mode == GameMode.PLAYING && st.activeModal == com.example.viewmodel.ActiveModal.NONE) {
+                        down.consume()
                         val wx = (down.position.x - curOffX) / curScale
                         val wy = (down.position.y - curOffY) / curScale
-                        onPlayDown(wx, wy)
+                        latestPlayDown(wx, wy)
                         var canceledBySecondFinger = false
                         while (true) {
                             val event = awaitPointerEvent()
                             // Multi-touch second-finger tap while charging immediately cancels charge!
                             val pressedCount = event.changes.count { it.pressed }
                             if (pressedCount >= 2 && physics.isCharging) {
-                                onPlayCancel(true)
+                                event.changes.forEach { it.consume() }
+                                latestPlayCancel(true)
                                 canceledBySecondFinger = true
                                 break
                             }
                             val change = event.changes.firstOrNull { it.id == down.id }
                             if (change == null) {
-                                onPlayCancel(false)
+                                latestPlayCancel(false)
                                 break
                             }
                             val mx = (change.position.x - curOffX) / curScale
                             val my = (change.position.y - curOffY) / curScale
-                            onPlayMove(mx, my)
+                            change.consume()
                             if (!change.pressed) {
-                                if (!canceledBySecondFinger) onPlayUp()
+                                latestPlayMove(mx, my)
+                                if (!canceledBySecondFinger) latestPlayUp()
                                 break
                             }
+                            latestPlayMove(mx, my)
                         }
                         if (canceledBySecondFinger) {
                             // Drain remaining fingers so lifting them doesn't start a stray flip
                             while (true) {
                                 val ev = awaitPointerEvent()
+                                ev.changes.forEach { it.consume() }
                                 if (ev.changes.none { it.pressed }) break
                             }
                         }

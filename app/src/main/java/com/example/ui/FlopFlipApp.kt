@@ -180,7 +180,7 @@ fun FlopFlipApp(
             onPlayDown = { wx, wy -> viewModel.onPlayPointerDown(wx, wy) },
             onPlayMove = { wx, wy -> viewModel.onPlayPointerMove(wx, wy) },
             onPlayUp = { viewModel.onPlayPointerUp() },
-            onPlayCancel = { viewModel.onPlayPointerCancel() },
+            onPlayCancel = { notify -> viewModel.onPlayPointerCancel(notify) },
             onCreatorDown = { wx, wy -> viewModel.onCreatorPointerDown(wx, wy) },
             onCreatorMove = { wx, wy -> viewModel.onCreatorPointerMove(wx, wy) },
             onCreatorUp = { viewModel.onCreatorPointerUp() }

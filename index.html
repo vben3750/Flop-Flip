@@ -2402,9 +2402,10 @@
           try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch {}
         },
         chargeTick(step) { this.pulse(step >= 6 ? 14 : 8); },
-        launch(power) { this.pulse(power > 0.7 ? [18, 20, 10] : 16); },
+        launch(power) { this.pulse((power || 0.5) > 0.7 ? [18, 20, 10] : 16); },
+        flip(power) { this.launch(power); },
         cancel() { this.pulse([10, 24, 10]); },
-        impact(imp) { if (imp > 0.35) this.pulse(Math.min(24, Math.round(8 + imp * 16))); },
+        impact(imp) { const v = typeof imp === 'number' ? imp : 0.5; if (v > 0.35) this.pulse(Math.min(24, Math.round(8 + v * 16))); },
         bumper() { this.pulse(20); },
         shatter() { this.pulse([14, 18, 12]); },
         portal() { this.pulse([12, 16, 18]); },
@@ -6393,6 +6394,11 @@
       let dragCurPt = null;
       let dragAimAngle = -1.16;
       let dragInCancelZone = false;
+      let chargeElapsed = 0;
+      let maxDragDist = 0;
+      let hasDraggedInAim = false;
+      let pendingModelHit = null;
+      let bufferedPressPt = null;
 
       let mode = 'menu'; // 'menu' | 'playing' | 'won' | 'creator'
       let playSource = 'campaign'; // 'campaign' | 'daily' | 'custom' | 'endless' | 'community'
@@ -6480,7 +6486,7 @@
         trickMetrics = { spinAccum: 0, lastAng: 0, minY: 600, portalHits: 0, bumperHits: 0, glassHits: 0, springHits: 0, conveyorTouch: false };
       }
 
-      function resetFoodToPan() {
+      function resetFoodToPan(keepPointerState = false) {
         const fdef = getEquippedFoodDef();
         nodes = [];
         const baseX = PAN_PIVOT_X + 18;
@@ -6498,6 +6504,15 @@
         dragStartPt = null;
         dragCurPt = null;
         dragInCancelZone = false;
+        chargeElapsed = 0;
+        maxDragDist = 0;
+        hasDraggedInAim = false;
+        pendingModelHit = null;
+        if (!keepPointerState) {
+          activePointerId = null;
+          activePointers.clear();
+          bufferedPressPt = null;
+        }
         panAngle = -0.07;
         panFlickTimer = 0;
         panRecoilX = 0;
@@ -6607,18 +6622,21 @@
         const pan = getEquippedPanDef();
         const pScale = (save.opts && typeof save.opts.powerScale === 'number') ? save.opts.powerScale : 1.0;
         const eased = Math.pow(Math.max(0, Math.min(1, power)), 1.2) * pScale * (pan.powerMul || 1.0);
+        const baseVx = 1.95 + eased * 4.75;
+        const baseVy = -(5.95 + eased * 9.35);
         if (save.opts && save.opts.dragAim && typeof aimAngleOverride === 'number') {
-          const speed = 6.45 + eased * 10.6;
+          const speed = Math.hypot(baseVx, baseVy);
+          const clampedAng = Math.max(-1.46, Math.min(-0.54, aimAngleOverride));
           return {
-            vxFrame: Math.cos(aimAngleOverride) * speed,
-            vyFrame: Math.sin(aimAngleOverride) * speed,
+            vxFrame: Math.cos(clampedAng) * speed,
+            vyFrame: Math.sin(clampedAng) * speed,
             eased,
             pan
           };
         }
         return {
-          vxFrame: 1.95 + eased * 4.75,
-          vyFrame: -(5.95 + eased * 9.35),
+          vxFrame: baseVx,
+          vyFrame: baseVy,
           eased,
           pan
         };
@@ -6637,25 +6655,25 @@
         panRecoilY = 3.5 + power * 5.0;
         foodSquashX = 1.26;
         foodSquashY = 0.78;
-        Haptics.flip();
-        updateHud();
-        checkAchievements();
-        SoundFX.playFlip(power, getEquippedFoodDef());
 
         const { vxFrame, vyFrame, eased, pan } = computeLaunchVelocity(power, aimAngleOverride);
         const spinMul = pan.spinMul || 1.0;
-        const ctrlMul = pan.controlMul || 1.0;
 
         for (let i = 0; i < NUM_NODES; i++) {
           const t = (i - (NUM_NODES - 1) / 2);
           const spinVx = -t * (0.15 + eased * 0.26) * spinMul;
           const spinVy = -t * (0.22 + eased * 0.38) * spinMul;
-          nodes[i].ox = nodes[i].x - (vxFrame * ctrlMul + spinVx) / SUBSTEPS;
+          nodes[i].ox = nodes[i].x - (vxFrame + spinVx) / SUBSTEPS;
           nodes[i].oy = nodes[i].y - (vyFrame + spinVy) / SUBSTEPS;
         }
         if (nodes.length >= 2) {
           trickMetrics.lastAng = Math.atan2(nodes[nodes.length - 1].y - nodes[0].y, nodes[nodes.length - 1].x - nodes[0].x);
         }
+
+        try { Haptics.launch(power); } catch {}
+        try { SoundFX.playFlip(power, getEquippedFoodDef()); } catch {}
+        updateHud();
+        checkAchievements();
       }
 
       function getSurfaceDisplacement(cx, cy, prevTf, curTf) {
@@ -6827,7 +6845,7 @@
           spawnFoodSplash(node.x - nx * NODE_RADIUS, node.y - ny * NODE_RADIUS, nx, ny, imp, fdef);
           foodSquashX = 1 + imp * 0.24;
           foodSquashY = 1 - imp * 0.20;
-          if (imp > 0.28) Haptics.impact();
+          if (imp > 0.28) Haptics.impact(imp);
           if (save.opts && save.opts.shake && imp > 0.32) { shakeTimer = 0.12; shakeMag = imp * 4.5; }
           plopCooldown = 0.11;
         }
@@ -6868,16 +6886,23 @@
 
         if (foodState === 'on_pan') {
           if (isCharging) {
-            if (!(save.opts && save.opts.dragAim && dragStartPt)) {
-              const cSpd = (save.opts && typeof save.opts.chargeSpeed === 'number') ? save.opts.chargeSpeed : 1.0;
+            chargeElapsed += subDt;
+            const useDragControl = !!(save.opts && save.opts.dragAim && dragStartPt);
+            const shouldRamp = !useDragControl || (!hasDraggedInAim && chargeElapsed > 0.22);
+            if (shouldRamp) {
+              const pan = getEquippedPanDef();
+              const ctrl = Math.max(0.85, Math.min(1.25, pan.controlMul || 1.0));
+              const cSpd = ((save.opts && typeof save.opts.chargeSpeed === 'number') ? save.opts.chargeSpeed : 1.0) / ctrl;
               chargePower = Math.min(1, chargePower + (subDt * cSpd) / CHARGE_DURATION);
             }
             panAngle = -0.07 + chargePower * 0.34;
             const stepIdx = Math.min(7, Math.floor(chargePower * 8));
-            if (stepIdx !== lastChargeStep) {
+            if (stepIdx > lastChargeStep) {
               lastChargeStep = stepIdx;
               SoundFX.playChargeTick(stepIdx);
               Haptics.chargeTick(stepIdx);
+            } else if (stepIdx < lastChargeStep) {
+              lastChargeStep = stepIdx;
             }
           } else {
             panAngle += (-0.07 - panAngle) * (0.22 / SUBSTEPS);
@@ -6902,7 +6927,15 @@
 
         if (foodState === 'respawning') {
           respawnTimer -= subDt;
-          if (respawnTimer <= 0) resetFoodToPan();
+          if (respawnTimer <= 0) {
+            const hadBuffered = bufferedPressPt && activePointerId !== null;
+            const bpt = bufferedPressPt;
+            resetFoodToPan(hadBuffered);
+            if (hadBuffered && bpt) {
+              bufferedPressPt = null;
+              beginPlayCharge(bpt, null);
+            }
+          }
           return;
         }
 
@@ -7995,27 +8028,53 @@
       // =========================================================================
       // 13. INPUT HANDLING (PLAY & CUSTOM LEVEL CREATOR)
       // =========================================================================
-      function cancelActiveCharge() {
-        if (!isCharging) return;
+      function beginPlayCharge(pt, modelHit) {
+        isCharging = true;
+        chargePower = (save.opts && save.opts.dragAim) ? 0.22 : 0;
+        lastChargeStep = -1;
+        dragStartPt = pt;
+        dragCurPt = pt;
+        dragAimAngle = -1.16;
+        dragInCancelZone = false;
+        chargeElapsed = 0;
+        maxDragDist = 0;
+        hasDraggedInAim = false;
+        pendingModelHit = modelHit;
+      }
+
+      function clearChargeVisualState() {
         isCharging = false;
         chargePower = 0;
         lastChargeStep = -1;
         dragStartPt = null;
         dragCurPt = null;
         dragInCancelZone = false;
+        chargeElapsed = 0;
+        maxDragDist = 0;
+        hasDraggedInAim = false;
+        pendingModelHit = null;
+        bufferedPressPt = null;
+      }
+
+      function cancelActiveCharge(notifyUser = true) {
+        const wasCharging = isCharging;
+        clearChargeVisualState();
         activePointerId = null;
-        SoundFX.playCancelCharge();
-        Haptics.cancel();
-        spawnFloatingPop(PAN_PIVOT_X + 42, PAN_PIVOT_Y - 34, 'CANCELLED', '#F87171');
+        if (wasCharging && notifyUser) {
+          SoundFX.playCancelCharge();
+          Haptics.cancel();
+          spawnFloatingPop(PAN_PIVOT_X + 42, PAN_PIVOT_Y - 34, 'CANCELLED', '#F87171');
+        }
       }
 
       canvas.addEventListener('pointerdown', (e) => {
         SoundFX.init();
-        activePointers.add(e.pointerId);
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
 
         // 2nd finger tap while charging immediately cancels flip cleanly!
-        if (isCharging && activePointers.size >= 2) {
-          cancelActiveCharge();
+        if (isCharging && activePointerId !== null && e.pointerId !== activePointerId) {
+          activePointers.add(e.pointerId);
+          cancelActiveCharge(true);
           return;
         }
 
@@ -8032,40 +8091,36 @@
             return;
           }
           creatorDrag = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+          activePointers.add(e.pointerId);
           try { canvas.setPointerCapture(e.pointerId); } catch {}
           return;
         }
-        if (mode === 'playing' && foodState === 'on_pan') {
-          const pt = screenToWorld(e.clientX, e.clientY);
-          const hit = hitTestModel(pt.x, pt.y);
-          if (hit) {
-            interactBoost = 1.0;
-            if (activeLevel.model === 'pause_btn') {
-              modelToggled = !modelToggled;
-              if (modelToggled) {
-                const theme = activeLevel.bgTheme || 'diner';
-                const seed = nameSeedHash(activeLevel.name || 'level');
-                SoundFX.setMusicTrack(theme, seed, !save.muted && !document.hidden);
-              } else {
-                SoundFX.stopMusic();
-              }
-            }
-            SoundFX.playModelInteraction(resolveSurfaceSound(activeLevel), activeLevel.model || '', modelToggled);
-            spawnFloatingPop(hit.x, hit.y, resolveInteractionLabel(activeLevel, modelToggled), activeLevel.model === 'pause_btn' && modelToggled ? '#4ADE80' : '#FACC15');
-            return;
-          }
+
+        if (mode !== 'playing') return;
+
+        // Recover gracefully if an old pointer ID somehow got orphaned
+        if (activePointerId !== null && !activePointers.has(activePointerId)) {
+          activePointerId = null;
         }
-        if (mode !== 'playing' || foodState !== 'on_pan' || activePointerId !== null) return;
+        if (activePointerId !== null) return;
+
         const pt = screenToWorld(e.clientX, e.clientY);
+        if (foodState === 'respawning') {
+          activePointerId = e.pointerId;
+          activePointers.add(e.pointerId);
+          bufferedPressPt = pt;
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          return;
+        }
+        if (foodState !== 'on_pan') return;
+
+        // Check if player touched the model; quick tap triggers model interaction on release,
+        // while holding or dragging anywhere ALWAYS charges and throws!
+        const modelHit = (pt.x < 155 && pt.y > 440) ? null : hitTestModel(pt.x, pt.y);
         activePointerId = e.pointerId;
+        activePointers.add(e.pointerId);
         try { canvas.setPointerCapture(e.pointerId); } catch {}
-        isCharging = true;
-        chargePower = (save.opts && save.opts.dragAim) ? 0.14 : 0;
-        lastChargeStep = -1;
-        dragStartPt = pt;
-        dragCurPt = pt;
-        dragAimAngle = -1.16;
-        dragInCancelZone = false;
+        beginPlayCharge(pt, modelHit);
       });
 
       canvas.addEventListener('pointermove', (e) => {
@@ -8074,19 +8129,37 @@
           creatorDrag.x2 = pt.x; creatorDrag.y2 = pt.y;
           return;
         }
+        if (activePointerId === e.pointerId && bufferedPressPt) {
+          bufferedPressPt = pt;
+          if (foodState === 'on_pan' && mode === 'playing') {
+            bufferedPressPt = null;
+            beginPlayCharge(pt, null);
+          }
+          return;
+        }
         if (isCharging && activePointerId === e.pointerId && dragStartPt) {
           dragCurPt = pt;
-          if (save.opts && save.opts.dragAim) {
-            // Slingshot pull-back vector (pull left/down -> launch right/up)
-            const pullX = dragStartPt.x - pt.x;
-            const pullY = dragStartPt.y - pt.y;
-            const dist = Math.hypot(pullX, pullY);
-            chargePower = Math.max(0.10, Math.min(1.0, dist / 155));
-            if (dist > 14) {
-              const rawAng = Math.atan2(pullY, pullX);
-              // Clamp launch angle to a playable forward-upward arc (-82deg to -20deg)
-              dragAimAngle = Math.max(-1.43, Math.min(-0.35, rawAng > 0 ? -0.35 : rawAng));
+          const pullX = dragStartPt.x - pt.x;
+          const pullY = dragStartPt.y - pt.y;
+          const dist = Math.hypot(pullX, pullY);
+          if (dist > maxDragDist) maxDragDist = dist;
+          if (maxDragDist > 14) pendingModelHit = null;
+
+          if (save.opts && save.opts.dragAim && dist > 12) {
+            hasDraggedInAim = true;
+            chargePower = Math.max(0.14, Math.min(1.0, (dist - 8) / 147));
+            // Support BOTH slingshot pull-back (dragging downward) AND direct aim (dragging upward-right)
+            let rawAng;
+            if (pt.y > dragStartPt.y + 8) {
+              const aimDx = Math.max(16, pullX);
+              const aimDy = Math.min(-18, pullY);
+              rawAng = Math.atan2(aimDy, aimDx);
+            } else {
+              const aimDx = Math.max(16, pt.x - dragStartPt.x);
+              const aimDy = Math.min(-18, pt.y - dragStartPt.y);
+              rawAng = Math.atan2(aimDy, aimDx);
             }
+            dragAimAngle = Math.max(-1.46, Math.min(-0.54, rawAng));
           }
         }
       });
@@ -8122,28 +8195,56 @@
         }
         if (activePointerId !== e.pointerId) return;
         activePointerId = null;
+
+        if (bufferedPressPt) {
+          bufferedPressPt = null;
+          return;
+        }
+
         if (isCharging && mode === 'playing' && foodState === 'on_pan') {
-          const p = Math.max(0.08, chargePower);
-          const aimA = (save.opts && save.opts.dragAim) ? dragAimAngle : undefined;
-          isCharging = false; chargePower = 0; lastChargeStep = -1;
-          dragStartPt = null; dragCurPt = null; dragInCancelZone = false;
+          // Quick tap directly on level model triggers fun interaction without wasting a flip
+          if (pendingModelHit && chargeElapsed < 0.22 && maxDragDist < 14) {
+            const hit = pendingModelHit;
+            clearChargeVisualState();
+            interactBoost = 1.0;
+            if (activeLevel.model === 'pause_btn') {
+              modelToggled = !modelToggled;
+              if (modelToggled) {
+                const theme = activeLevel.bgTheme || 'diner';
+                const seed = nameSeedHash(activeLevel.name || 'level');
+                SoundFX.setMusicTrack(theme, seed, !save.muted && !document.hidden);
+              } else {
+                SoundFX.stopMusic();
+              }
+            }
+            SoundFX.playModelInteraction(resolveSurfaceSound(activeLevel), activeLevel.model || '', modelToggled);
+            spawnFloatingPop(hit.x, hit.y, resolveInteractionLabel(activeLevel, modelToggled), activeLevel.model === 'pause_btn' && modelToggled ? '#4ADE80' : '#FACC15');
+            return;
+          }
+          const p = Math.max(0.10, chargePower);
+          const aimA = (save.opts && save.opts.dragAim && hasDraggedInAim) ? dragAimAngle : undefined;
+          clearChargeVisualState();
           launchFood(p, aimA);
         } else {
-          isCharging = false; chargePower = 0; lastChargeStep = -1;
-          dragStartPt = null; dragCurPt = null; dragInCancelZone = false;
+          clearChargeVisualState();
         }
       }
-      canvas.addEventListener('pointerup', handleRelease);
-      canvas.addEventListener('pointercancel', handleRelease);
+      window.addEventListener('pointerup', handleRelease);
+      window.addEventListener('pointercancel', handleRelease);
+      canvas.addEventListener('lostpointercapture', (e) => {
+        if (activePointerId === e.pointerId && !isCharging) {
+          activePointers.delete(e.pointerId);
+          activePointerId = null;
+          bufferedPressPt = null;
+        }
+      });
 
       // Strict Background Audio Silence: never leak audio when app/tab is exited, swiped up, or backgrounded!
       function handleAppBackgrounded() {
         SoundFX.silenceNow();
         activePointers.clear();
-        if (isCharging) {
-          isCharging = false; chargePower = 0; lastChargeStep = -1;
-          activePointerId = null; dragStartPt = null; dragCurPt = null; dragInCancelZone = false;
-        }
+        activePointerId = null;
+        clearChargeVisualState();
       }
       function handleAppResumed() {
         if (!document.hidden && (mode === 'playing' || mode === 'won') && !save.muted) {

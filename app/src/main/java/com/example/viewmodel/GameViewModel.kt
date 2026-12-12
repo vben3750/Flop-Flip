@@ -535,19 +535,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val st = _uiState.value
         if (st.mode != GameMode.PLAYING || st.activeModal != ActiveModal.NONE) return
 
-        // 1. Check interactive tap on the level's model (only while food rests on pan)
-        if (physics.foodState == FoodState.ON_PAN && physics.hitTestModel(st.activeLevel, wx, wy)) {
-            val surf = LevelsCatalog.resolveSurfaceSound(st.activeLevel)
-            val mKey = LevelsCatalog.resolveModelKey(st.activeLevel)
-            sound.playModelInteraction(surf, mKey, physics.modelToggled)
-            if (mKey == "pause_btn") {
-                musicPlayer.setTrack(st.activeLevel.bgTheme, st.activeLevel.name.hashCode(), physics.modelToggled)
-            }
-            return
-        }
-
-        // 2. Default: start charging the frying pan throw (supports both Tap-Hold and Drag-to-Aim)
-        physics.startCharge(wx, wy, st.save.opts)
+        // Always start charging (or buffer during respawn) so touches on the right half
+        // never block throwing; quick taps directly on the model trigger model interaction on release.
+        val hitModel = physics.foodState == FoodState.ON_PAN && physics.hitTestModelBounds(st.activeLevel, wx, wy)
+        physics.startCharge(wx, wy, st.save.opts, hitModelOnDown = hitModel)
     }
 
     fun onPlayPointerMove(wx: Float, wy: Float) {
@@ -559,6 +550,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onPlayPointerUp() {
         val st = _uiState.value
         if (st.mode == GameMode.PLAYING && st.activeModal == ActiveModal.NONE) {
+            if (physics.shouldTriggerModelTapOnRelease()) {
+                val (tx, ty) = physics.consumePendingModelTapCoords()
+                physics.cancelCharge(notifyUser = false)
+                physics.triggerModelInteraction(st.activeLevel, tx, ty)
+                val surf = LevelsCatalog.resolveSurfaceSound(st.activeLevel)
+                val mKey = LevelsCatalog.resolveModelKey(st.activeLevel)
+                sound.playModelInteraction(surf, mKey, physics.modelToggled)
+                if (mKey == "pause_btn") {
+                    musicPlayer.setTrack(st.activeLevel.bgTheme, st.activeLevel.name.hashCode(), physics.modelToggled)
+                }
+                return
+            }
             val panSkin = SkinsCatalog.panById(st.save.equippedPan)
             physics.releaseCharge(st.save.opts, panSkin)
         } else {
@@ -566,8 +569,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun onPlayPointerCancel() {
-        physics.cancelCharge(notifyUser = true)
+    fun onPlayPointerCancel(notifyUser: Boolean = true) {
+        physics.cancelCharge(notifyUser = notifyUser)
     }
 
     fun nextLevelFromWin() {
