@@ -27,19 +27,39 @@ class SoundEffects {
     private val maxConcurrentTracks = 5
 
     @Volatile var muted: Boolean = false
+    @Volatile var appBackgrounded: Boolean = false
     @Volatile var volMaster: Float = 0.85f
     @Volatile var volFoodSfx: Float = 0.85f
     @Volatile var volModelSfx: Float = 0.90f
     @Volatile var volChargeSfx: Float = 0.28f
     @Volatile var volUiSfx: Float = 0.72f
 
+    private val trackRegistry = mutableSetOf<AudioTrack>()
+
     private val pianoNotes = doubleArrayOf(261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33)
     private val chargePentatonic = doubleArrayOf(329.63, 369.99, 440.00, 493.88, 554.37, 659.25, 739.99, 880.00)
 
-    private fun effFoodGain(): Double = if (muted) 0.0 else (volMaster * volFoodSfx).toDouble().coerceIn(0.0, 1.0)
-    private fun effModelGain(): Double = if (muted) 0.0 else (volMaster * volModelSfx).toDouble().coerceIn(0.0, 1.0)
-    private fun effChargeGain(): Double = if (muted) 0.0 else (volMaster * volChargeSfx).toDouble().coerceIn(0.0, 1.0)
-    private fun effUiGain(): Double = if (muted) 0.0 else (volMaster * volUiSfx).toDouble().coerceIn(0.0, 1.0)
+    private fun effFoodGain(): Double = if (muted || appBackgrounded) 0.0 else (volMaster * volFoodSfx).toDouble().coerceIn(0.0, 1.0)
+    private fun effModelGain(): Double = if (muted || appBackgrounded) 0.0 else (volMaster * volModelSfx).toDouble().coerceIn(0.0, 1.0)
+    private fun effChargeGain(): Double = if (muted || appBackgrounded) 0.0 else (volMaster * volChargeSfx).toDouble().coerceIn(0.0, 1.0)
+    private fun effUiGain(): Double = if (muted || appBackgrounded) 0.0 else (volMaster * volUiSfx).toDouble().coerceIn(0.0, 1.0)
+
+    fun pauseForBackground() {
+        appBackgrounded = true
+        val copy = synchronized(trackRegistry) { trackRegistry.toList() }
+        for (t in copy) {
+            try {
+                t.pause()
+                t.flush()
+                t.stop()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    fun resumeFromBackground() {
+        appBackgrounded = false
+    }
 
     /**
      * Gentle, dimmed incremental pan-charge pluck at discrete power notches (replaces harsh buzz).
@@ -209,6 +229,91 @@ class SoundEffects {
         val gain = effUiGain()
         if (gain <= 0.01) return
         playArpeggio(listOf(659.25, 987.77, 1318.5), stepSec = 0.085, noteSec = 0.28, volume = 0.23 * gain, waveform = "triangle")
+    }
+
+    fun playCancelCharge() {
+        val gain = effChargeGain()
+        if (gain <= 0.01) return
+        if (activeTracks.get() >= maxConcurrentTracks) return
+        scope.launch {
+            val n = (0.09 * sampleRate).toInt()
+            val mix = DoubleArray(n)
+            addSweep(mix, 0.0, 0.085, 290.0, 145.0, 0.16 * gain, "sine")
+            writeAudioTrack(mixToPcm(mix), 100L)
+        }
+    }
+
+    fun playGlassShatter() {
+        val gain = effModelGain()
+        if (gain <= 0.01) return
+        if (activeTracks.get() >= maxConcurrentTracks) return
+        scope.launch {
+            val n = (0.28 * sampleRate).toInt()
+            val mix = DoubleArray(n)
+            addFilteredNoise(mix, 0.0, 0.18, 0.26 * gain, highPass = true, cutoff = 0.78)
+            addSweep(mix, 0.0, 0.14, 2480.0, 1820.0, 0.18 * gain, "sine")
+            addSweep(mix, 0.03, 0.16, 3120.0, 2240.0, 0.14 * gain, "sine")
+            addSweep(mix, 0.06, 0.15, 1920.0, 1320.0, 0.12 * gain, "triangle")
+            writeAudioTrack(mixToPcm(mix), 300L)
+        }
+    }
+
+    fun playBumperBoing() {
+        val gain = effModelGain()
+        if (gain <= 0.01) return
+        if (activeTracks.get() >= maxConcurrentTracks) return
+        scope.launch {
+            val n = (0.24 * sampleRate).toInt()
+            val mix = DoubleArray(n)
+            addVibratoTone(mix, 0.0, 0.22, 240.0, 760.0, 28.0, 0.16, 0.25 * gain)
+            addSweep(mix, 0.0, 0.12, 880.0, 1320.0, 0.14 * gain, "triangle")
+            writeAudioTrack(mixToPcm(mix), 260L)
+        }
+    }
+
+    fun playTrampolineBoing() {
+        val gain = effModelGain()
+        if (gain <= 0.01) return
+        if (activeTracks.get() >= maxConcurrentTracks) return
+        scope.launch {
+            val n = (0.28 * sampleRate).toInt()
+            val mix = DoubleArray(n)
+            addVibratoTone(mix, 0.0, 0.26, 150.0, 540.0, 22.0, 0.22, 0.28 * gain)
+            addSweep(mix, 0.02, 0.18, 220.0, 620.0, 0.14 * gain, "sine")
+            writeAudioTrack(mixToPcm(mix), 290L)
+        }
+    }
+
+    fun playPortalWarp() {
+        val gain = effModelGain()
+        if (gain <= 0.01) return
+        if (activeTracks.get() >= maxConcurrentTracks) return
+        scope.launch {
+            val n = (0.30 * sampleRate).toInt()
+            val mix = DoubleArray(n)
+            addVibratoTone(mix, 0.0, 0.26, 320.0, 1180.0, 18.0, 0.18, 0.22 * gain)
+            addSweep(mix, 0.05, 0.22, 1280.0, 440.0, 0.16 * gain, "sine")
+            writeAudioTrack(mixToPcm(mix), 310L)
+        }
+    }
+
+    fun playTrickShot(streak: Int) {
+        val gain = effUiGain()
+        if (gain <= 0.01) return
+        val mult = 1.0 + (streak.coerceIn(0, 8) * 0.045)
+        playArpeggio(
+            listOf(587.33 * mult, 880.0 * mult, 1174.66 * mult),
+            stepSec = 0.055,
+            noteSec = 0.20,
+            volume = 0.20 * gain,
+            waveform = "triangle"
+        )
+    }
+
+    fun playHeartLost() {
+        val gain = effUiGain()
+        if (gain <= 0.01) return
+        playArpeggio(listOf(392.0, 311.13, 233.08), stepSec = 0.08, noteSec = 0.22, volume = 0.22 * gain, waveform = "triangle")
     }
 
     private fun classifyFood(foodId: String, splashType: String): String = when (foodId) {
@@ -689,6 +794,7 @@ class SoundEffects {
     }
 
     private suspend fun writeAudioTrack(pcm: ShortArray, releaseDelayMs: Long) {
+        if (appBackgrounded || muted) return
         if (activeTracks.incrementAndGet() > maxConcurrentTracks + 1) {
             activeTracks.decrementAndGet()
             return
@@ -713,13 +819,23 @@ class SoundEffects {
                 .setBufferSizeInBytes(byteLen)
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
+            if (appBackgrounded) {
+                track.release()
+                return
+            }
+            synchronized(trackRegistry) { trackRegistry.add(track) }
             track.write(pcm, 0, pcm.size)
             track.play()
             delay(releaseDelayMs)
         } catch (_: Throwable) {
             // Gracefully ignore audio errors on headless/muted environments
         } finally {
+            if (track != null) {
+                synchronized(trackRegistry) { trackRegistry.remove(track) }
+            }
             try {
+                track?.pause()
+                track?.flush()
                 track?.stop()
                 track?.release()
             } catch (_: Throwable) {

@@ -107,13 +107,36 @@ import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.SurfaceSubtle
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Star
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.viewmodel.ActiveModal
+import com.example.viewmodel.CommunityViewModel
 import com.example.viewmodel.GameUiState
 import com.example.viewmodel.GameViewModel
 
 @Composable
-fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
+fun FlopFlipApp(
+    viewModel: GameViewModel = viewModel(),
+    communityViewModel: CommunityViewModel = viewModel()
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Strict background silence: immediately mute music, SFX & cancel charge on pause/stop
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        viewModel.onAppBackgrounded()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        viewModel.onAppBackgrounded()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onAppForegrounded()
+    }
 
     // Smooth vsync frame loop (paused on opaque Start Menu to save CPU/GPU)
     LaunchedEffect(uiState.mode) {
@@ -140,7 +163,9 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
     // Back button closes modals first, then returns to Main Menu
     BackHandler(enabled = uiState.activeModal != ActiveModal.NONE || uiState.mode != GameMode.MENU) {
         when {
-            uiState.activeModal == ActiveModal.WIN || uiState.activeModal == ActiveModal.CREDITS -> viewModel.returnToMainMenu()
+            uiState.activeModal == ActiveModal.WIN ||
+                uiState.activeModal == ActiveModal.CREDITS ||
+                uiState.activeModal == ActiveModal.ENDLESS_OVER -> viewModel.returnToMainMenu()
             uiState.activeModal != ActiveModal.NONE && !uiState.wheel.spinning -> viewModel.closeModals()
             uiState.mode != GameMode.MENU -> viewModel.returnToMainMenu()
         }
@@ -153,6 +178,7 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
             physics = viewModel.physics,
             drawTick = viewModel.drawTick,
             onPlayDown = { wx, wy -> viewModel.onPlayPointerDown(wx, wy) },
+            onPlayMove = { wx, wy -> viewModel.onPlayPointerMove(wx, wy) },
             onPlayUp = { viewModel.onPlayPointerUp() },
             onPlayCancel = { viewModel.onPlayPointerCancel() },
             onCreatorDown = { wx, wy -> viewModel.onCreatorPointerDown(wx, wy) },
@@ -160,7 +186,7 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
             onCreatorUp = { viewModel.onCreatorPointerUp() }
         )
 
-        // 2. Top Gameplay HUD
+        // 2. Top Gameplay HUD (all interactive buttons kept at top; lower-center thumb zone stays 100% clear)
         if (uiState.mode == GameMode.PLAYING || uiState.mode == GameMode.WON) {
             TopGameHud(
                 uiState = uiState,
@@ -174,12 +200,12 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
                 onMute = { viewModel.toggleMute() }
             )
 
-            // Bottom Hint Pill
+            // Non-interactive Bottom Hint Pill pinned cleanly clear of navigation bar
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 14.dp)
+                    .padding(bottom = 8.dp)
             ) {
                 val isDark = isLevelBgDark(uiState.activeLevel, uiState.save.opts.theme)
                 Surface(
@@ -187,13 +213,14 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
                     color = if (isDark) Color(0x38000000) else Color(0x1818181B)
                 ) {
                     Text(
-                        text = stringResource(R.string.hint_hold_to_flip),
+                        text = if (uiState.save.opts.dragAim) stringResource(R.string.hint_drag_to_aim)
+                        else stringResource(R.string.hint_hold_to_flip),
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = if (uiState.save.opts.largeHud) 13.sp else 11.5.sp,
+                            fontSize = if (uiState.save.opts.largeHud) 12.5.sp else 11.sp,
                             fontWeight = FontWeight.SemiBold
                         ),
                         color = if (isDark) Color(0xFFE4E4E7) else InkMuted,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 5.dp)
                     )
                 }
             }
@@ -209,13 +236,14 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
                 onPickPhoto = {
                     photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
+                onOpenShare = { viewModel.openModal(ActiveModal.COMMUNITY) },
                 onClear = { viewModel.clearCreatorLevel() },
                 onPlay = { viewModel.playCustomLevel() },
                 onExit = { viewModel.returnToMainMenu() },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 12.dp)
+                    .padding(horizontal = 10.dp, vertical = 10.dp)
             )
         }
 
@@ -228,8 +256,8 @@ fun FlopFlipApp(viewModel: GameViewModel = viewModel()) {
             StartMenuOverlay(uiState = uiState, viewModel = viewModel)
         }
 
-        // 5. Active Modal Overlay (Win, Wheel, Levels, Wardrobe, Achievements, Options)
-        ModalsOverlay(uiState = uiState, viewModel = viewModel)
+        // 5. Active Modal Overlay (Win, Endless Over, Wheel, Levels, Wardrobe, Achievements, Options, Community)
+        ModalsOverlay(uiState = uiState, viewModel = viewModel, communityViewModel = communityViewModel)
 
         // 6. Floating Achievement Toasts
         ToastOverlay(
@@ -258,9 +286,11 @@ private fun TopGameHud(
     val largeHud = uiState.save.opts.largeHud
     val highContrast = uiState.save.opts.highContrast
     val lvlTag = when (uiState.playSource) {
-        PlaySource.CAMPAIGN -> "LVL ${uiState.currentLevelIdx + 1} / ${LevelsCatalog.LEVELS.size}"
+        PlaySource.CAMPAIGN -> "LVL ${uiState.currentLevelIdx + 1}/${LevelsCatalog.LEVELS.size}"
         PlaySource.DAILY -> "DAILY"
         PlaySource.CUSTOM -> "CUSTOM"
+        PlaySource.ENDLESS -> "ENDLESS #${uiState.endlessStage}"
+        PlaySource.COMMUNITY -> "COMMUNITY"
     }
 
     Row(
@@ -278,7 +308,7 @@ private fun TopGameHud(
             border = BorderStroke(if (highContrast) 2.dp else 1.dp, if (highContrast) InkPrimary else BorderLight),
             shadowElevation = 2.dp,
             modifier = Modifier
-                .widthIn(max = 182.dp)
+                .widthIn(max = 196.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .clickable(onClick = onOpenLevels)
                 .testTag("hud_level_card")
@@ -287,7 +317,7 @@ private fun TopGameHud(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(lvlTag, style = MaterialTheme.typography.labelSmall, color = InkMuted)
                     Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFFD4D4D8)))
-                    Text("Flips: ${uiState.levelFlips}", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                    Text("Flips ${uiState.levelFlips}/${lvl.par}", style = MaterialTheme.typography.labelSmall, color = InkMuted)
                 }
                 Text(
                     text = lvl.name,
@@ -299,13 +329,40 @@ private fun TopGameHud(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (uiState.playSource == PlaySource.ENDLESS) {
+                    Spacer(Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        repeat(3) { i ->
+                            Icon(
+                                imageVector = if (i < uiState.endlessLives) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = null,
+                                tint = if (i < uiState.endlessLives) Color(0xFFEF4444) else InkMuted,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Text("${uiState.endlessScore} pts", style = MaterialTheme.typography.labelSmall, color = AccentOrange)
+                    }
+                }
                 Spacer(Modifier.height(3.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HudBadge(lvl.cat, SurfaceSubtle, InkSecondary)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (uiState.save.curTrickStreak >= 2) {
+                        HudBadge("Streak x${uiState.save.curTrickStreak}", Color(0xFFFEF3C7), AccentOrange)
+                    }
+                    lvl.twistTag?.let { HudBadge(it, Color(0xFFF3E8FF), AccentPurple) }
                     if (lvl.wind != null) HudBadge("Wind", AccentSkyContainer, AccentSky)
+                    if (lvl.updraft != null) HudBadge("Updraft", AccentSkyContainer, AccentSky)
                     if (lvl.material == "glass" || lvl.material == "ice") HudBadge("Slick", AccentCyanContainer, AccentCyan)
                     if (lvl.gravityMul < 0.8f) HudBadge("Low-G", AccentPurpleContainer, AccentPurple)
                     else if (lvl.gravityMul > 1.15f) HudBadge("Heavy-G", AccentPurpleContainer, AccentPurple)
+                    if (lvl.hasPortals && lvl.twistTag == null) HudBadge("Portal", AccentPurpleContainer, AccentPurple)
+                    if (lvl.hasConveyor && lvl.twistTag == null) HudBadge("Conveyor", SurfaceSubtle, InkPrimary)
+                    if (lvl.hasGlass && lvl.twistTag == null) HudBadge("Glass", AccentCyanContainer, AccentCyan)
+                    if (lvl.hasBumper && lvl.twistTag == null) HudBadge("Bumper", Color(0xFFFCE7F3), Color(0xFFBE185D))
+                    if (lvl.hasTrampoline && lvl.twistTag == null) HudBadge("Spring", Color(0xFFDCFCE7), Color(0xFF15803D))
                     lvl.blackHole?.let { bh ->
                         HudBadge(if (bh.strength < 0f) "White Hole" else "Black Hole", InkPrimary, Color(0xFFFACC15))
                     }
@@ -668,14 +725,19 @@ private fun StartMenuOverlay(uiState: GameUiState, viewModel: GameViewModel) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Icon(Icons.Default.Check, contentDescription = null, tint = AccentEmerald, modifier = Modifier.size(14.dp))
-                                Text("$completed / ${LevelsCatalog.LEVELS.size}", style = MaterialTheme.typography.labelSmall, color = tileFg)
+                                Text("$completed/${LevelsCatalog.LEVELS.size}", style = MaterialTheme.typography.labelSmall, color = tileFg)
                             }
                             Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFF94A3B8)))
-                            Text("${uiState.save.unlockedAchievements.size} / ${AchievementsCatalog.ACHIEVEMENTS.size} Awards", style = MaterialTheme.typography.labelSmall, color = tileFg)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Icon(Icons.Default.Star, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(14.dp))
+                                Text("${uiState.save.totalStars}", style = MaterialTheme.typography.labelSmall, color = tileFg)
+                            }
+                            Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFF94A3B8)))
+                            Text("${uiState.save.unlockedAchievements.size}/${AchievementsCatalog.ACHIEVEMENTS.size}", style = MaterialTheme.typography.labelSmall, color = tileFg)
                             Box(Modifier.size(3.dp).clip(CircleShape).background(Color(0xFF94A3B8)))
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = AccentOrange, modifier = Modifier.size(14.dp))
@@ -731,6 +793,34 @@ private fun StartMenuOverlay(uiState: GameUiState, viewModel: GameViewModel) {
                         }
                         MenuTileButton(Icons.Default.EmojiEvents, stringResource(R.string.btn_awards), "menu_awards_button", Modifier.weight(1f), tileBg, tileFg) {
                             viewModel.openModal(ActiveModal.ACHIEVEMENTS)
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MenuRowButton(
+                            Icons.Default.AllInclusive,
+                            stringResource(R.string.btn_endless_mode),
+                            "menu_endless_button",
+                            Modifier.weight(1f),
+                            if (isDarkSky) Color(0xCC7C2D12) else Color(0xFFFFF7ED),
+                            if (isDarkSky) Color(0xFFFDE68A) else AccentOrange
+                        ) {
+                            viewModel.startEndlessMode()
+                        }
+                        MenuRowButton(
+                            Icons.Default.Public,
+                            stringResource(R.string.btn_community_hub),
+                            "menu_community_button",
+                            Modifier.weight(1f),
+                            if (isDarkSky) Color(0xCC0C4A6E) else AccentSkyContainer,
+                            if (isDarkSky) Color(0xFF7DD3FC) else AccentSky
+                        ) {
+                            viewModel.openModal(ActiveModal.COMMUNITY)
                         }
                     }
 
@@ -819,6 +909,7 @@ private fun CreatorToolbar(
     onCycleMat: () -> Unit,
     onCycleEnv: () -> Unit,
     onPickPhoto: () -> Unit,
+    onOpenShare: () -> Unit,
     onClear: () -> Unit,
     onPlay: () -> Unit,
     onExit: () -> Unit,
@@ -828,6 +919,8 @@ private fun CreatorToolbar(
     val envLabel = "Env: " + when (uiState.creatorEnv) {
         "wind" -> "Wind"
         "lowg" -> "Low-G"
+        "heavyg" -> "Heavy-G"
+        "updraft" -> "Updraft"
         else -> "None"
     }
 
@@ -836,27 +929,53 @@ private fun CreatorToolbar(
         color = Color(0xF5FFFFFF),
         border = BorderStroke(1.dp, BorderLight),
         shadowElevation = 10.dp,
-        modifier = modifier.fillMaxWidth().widthIn(max = 520.dp)
+        modifier = modifier.fillMaxWidth().widthIn(max = 540.dp)
     ) {
         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                CreatorChip("Block", uiState.creatorTool == CreatorTool.BLOCK, false, Modifier.weight(1f).testTag("creator_block")) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                CreatorChip("Block", uiState.creatorTool == CreatorTool.BLOCK, false, Modifier.widthIn(min = 58.dp).testTag("creator_block")) {
                     onSelectTool(CreatorTool.BLOCK)
                 }
-                CreatorChip("Draw Line", uiState.creatorTool == CreatorTool.LINE, false, Modifier.weight(1f).testTag("creator_line")) {
+                CreatorChip("Line", uiState.creatorTool == CreatorTool.LINE, false, Modifier.widthIn(min = 54.dp).testTag("creator_line")) {
                     onSelectTool(CreatorTool.LINE)
                 }
-                CreatorChip("Eraser", uiState.creatorTool == CreatorTool.ERASE, false, Modifier.weight(1f).testTag("creator_erase")) {
+                CreatorChip("Belt", uiState.creatorTool == CreatorTool.CONVEYOR, false, Modifier.widthIn(min = 54.dp).testTag("creator_conveyor")) {
+                    onSelectTool(CreatorTool.CONVEYOR)
+                }
+                CreatorChip("Glass", uiState.creatorTool == CreatorTool.GLASS, false, Modifier.widthIn(min = 58.dp).testTag("creator_glass")) {
+                    onSelectTool(CreatorTool.GLASS)
+                }
+                CreatorChip("Bumper", uiState.creatorTool == CreatorTool.BUMPER, false, Modifier.widthIn(min = 64.dp).testTag("creator_bumper")) {
+                    onSelectTool(CreatorTool.BUMPER)
+                }
+                CreatorChip("Spring", uiState.creatorTool == CreatorTool.TRAMPOLINE, false, Modifier.widthIn(min = 60.dp).testTag("creator_trampoline")) {
+                    onSelectTool(CreatorTool.TRAMPOLINE)
+                }
+                CreatorChip("Portal", uiState.creatorTool == CreatorTool.PORTAL, false, Modifier.widthIn(min = 58.dp).testTag("creator_portal")) {
+                    onSelectTool(CreatorTool.PORTAL)
+                }
+                CreatorChip("Erase", uiState.creatorTool == CreatorTool.ERASE, false, Modifier.widthIn(min = 56.dp).testTag("creator_erase")) {
                     onSelectTool(CreatorTool.ERASE)
                 }
-                CreatorChip(matLabel, false, false, Modifier.weight(1.1f).testTag("creator_mat"), onCycleMat)
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                CreatorChip(envLabel, false, false, Modifier.weight(1.1f).testTag("creator_env"), onCycleEnv)
-                CreatorChip("Photo BG", false, false, Modifier.weight(1f).testTag("creator_photo"), onPickPhoto)
-                CreatorChip("Clear", false, false, Modifier.weight(0.85f).testTag("creator_clear"), onClear)
-                CreatorChip("Play!", false, true, Modifier.weight(0.95f).testTag("creator_play"), onPlay)
-                CreatorChip("Menu", false, false, Modifier.weight(0.85f).testTag("creator_exit"), onExit)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                CreatorChip(matLabel, false, false, Modifier.widthIn(min = 78.dp).testTag("creator_mat"), onCycleMat)
+                CreatorChip(envLabel, false, false, Modifier.widthIn(min = 82.dp).testTag("creator_env"), onCycleEnv)
+                CreatorChip("Photo", false, false, Modifier.widthIn(min = 58.dp).testTag("creator_photo"), onPickPhoto)
+                CreatorChip("Share", false, false, Modifier.widthIn(min = 60.dp).testTag("creator_share"), onOpenShare)
+                CreatorChip("Clear", false, false, Modifier.widthIn(min = 54.dp).testTag("creator_clear"), onClear)
+                CreatorChip("Play!", false, true, Modifier.widthIn(min = 62.dp).testTag("creator_play"), onPlay)
+                CreatorChip("Menu", false, false, Modifier.widthIn(min = 54.dp).testTag("creator_exit"), onExit)
             }
         }
     }

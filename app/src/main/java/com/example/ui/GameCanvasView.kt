@@ -10,8 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -31,6 +33,7 @@ import com.example.game.FLOOR_Y
 import com.example.game.PAN_PIVOT_X
 import com.example.game.PAN_PIVOT_Y
 import com.example.game.PhysicsEngine
+import com.example.game.PortalDef
 import com.example.game.WORLD_H
 import com.example.game.WORLD_W
 import com.example.game.drawCanvasLabel
@@ -39,8 +42,8 @@ import com.example.game.drawLevelBackground
 import com.example.game.drawLevelVisual
 import com.example.game.drawPanGraphic
 import com.example.game.drawPolyFilled
+import com.example.game.drawPortalPair
 import com.example.game.levelBgGradientColors
-import androidx.compose.ui.graphics.Brush
 import com.example.ui.theme.ThemeBlueprintBg
 import com.example.ui.theme.ThemeCleanBg
 import com.example.ui.theme.ThemeMintBg
@@ -52,7 +55,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.random.Random
 
 @Composable
@@ -61,8 +63,9 @@ fun GameCanvasView(
     physics: PhysicsEngine,
     drawTick: State<Long>,
     onPlayDown: (Float, Float) -> Unit,
+    onPlayMove: (Float, Float) -> Unit,
     onPlayUp: () -> Unit,
-    onPlayCancel: () -> Unit,
+    onPlayCancel: (Boolean) -> Unit,
     onCreatorDown: (Float, Float) -> Unit,
     onCreatorMove: (Float, Float) -> Unit,
     onCreatorUp: () -> Unit,
@@ -105,23 +108,40 @@ fun GameCanvasView(
                         val wx = (down.position.x - curOffX) / curScale
                         val wy = (down.position.y - curOffY) / curScale
                         onPlayDown(wx, wy)
+                        var canceledBySecondFinger = false
                         while (true) {
                             val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id }
-                            if (change == null) {
-                                onPlayCancel()
+                            // Multi-touch second-finger tap while charging immediately cancels charge!
+                            val pressedCount = event.changes.count { it.pressed }
+                            if (pressedCount >= 2 && physics.isCharging) {
+                                onPlayCancel(true)
+                                canceledBySecondFinger = true
                                 break
                             }
-                            if (!change.pressed) {
-                                onPlayUp()
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change == null) {
+                                onPlayCancel(false)
                                 break
+                            }
+                            val mx = (change.position.x - curOffX) / curScale
+                            val my = (change.position.y - curOffY) / curScale
+                            onPlayMove(mx, my)
+                            if (!change.pressed) {
+                                if (!canceledBySecondFinger) onPlayUp()
+                                break
+                            }
+                        }
+                        if (canceledBySecondFinger) {
+                            // Drain remaining fingers so lifting them doesn't start a stray flip
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                if (ev.changes.none { it.pressed }) break
                             }
                         }
                     }
                 }
             }
     ) {
-        // Read drawTick ONLY inside DrawScope so Compose skips composition & layout every frame!
         @Suppress("UNUSED_VARIABLE")
         val tick = drawTick.value
 
@@ -156,7 +176,6 @@ fun GameCanvasView(
             if (uiState.mode != GameMode.CREATOR) {
                 drawLevelBackground(uiState.activeLevel, physics.simTime, theme)
             }
-            // Subtle backdrop grid when user picks mint/blueprint/night
             if (theme == "mint" || theme == "blueprint") {
                 val gridCol = if (theme == "blueprint") Color(0x2993C5FD) else Color(0x1F10B981)
                 var gx = 30f
@@ -212,43 +231,72 @@ fun GameCanvasView(
                         alpha = 0.42f
                     )
                 }
+                for (cp in uiState.creatorPortals) {
+                    drawPortalPair(PortalDef(cp.x1, cp.y1, cp.x2, cp.y2), physics.simTime)
+                }
                 for (s in uiState.creatorShapes) {
-                    val col = when (s.mat) {
-                        "ice" -> Color(0xFF7DD3FC)
-                        "bouncy" -> Color(0xFFEC4899)
-                        else -> Color(0xFF334155)
+                    val col = when (s.type) {
+                        "conveyor" -> Color(0xFFF59E0B)
+                        "glass" -> Color(0x887DD3FC)
+                        "bumper" -> Color(0xFFEC4899)
+                        "trampoline" -> Color(0xFF10B981)
+                        else -> when (s.mat) {
+                            "ice" -> Color(0xFF7DD3FC)
+                            "bouncy" -> Color(0xFFEC4899)
+                            else -> Color(0xFF334155)
+                        }
                     }
                     drawPolyFilled(s.poly, col)
                 }
                 uiState.creatorDrag?.let { drag ->
                     val dash = PathEffect.dashPathEffect(floatArrayOf(5f, 5f), 0f)
                     val guideColor = if (isDark) Color.White else Color(0xFF18181B)
-                    if (uiState.creatorTool == CreatorTool.BLOCK) {
-                        drawRect(
-                            color = guideColor,
-                            topLeft = Offset(min(drag.x1, drag.x2), min(drag.y1, drag.y2)),
-                            size = Size(abs(drag.x2 - drag.x1), abs(drag.y2 - drag.y1)),
-                            style = Stroke(width = 2f, pathEffect = dash)
-                        )
-                    } else if (uiState.creatorTool == CreatorTool.LINE) {
-                        drawLine(
-                            color = guideColor,
-                            start = Offset(drag.x1, drag.y1),
-                            end = Offset(drag.x2, drag.y2),
-                            strokeWidth = 2.5f,
-                            pathEffect = dash
-                        )
+                    when (uiState.creatorTool) {
+                        CreatorTool.BLOCK, CreatorTool.CONVEYOR, CreatorTool.GLASS, CreatorTool.TRAMPOLINE -> {
+                            drawRect(
+                                color = guideColor,
+                                topLeft = Offset(min(drag.x1, drag.x2), min(drag.y1, drag.y2)),
+                                size = Size(abs(drag.x2 - drag.x1), abs(drag.y2 - drag.y1)),
+                                style = Stroke(width = 2f, pathEffect = dash)
+                            )
+                        }
+                        CreatorTool.BUMPER -> {
+                            drawCircle(
+                                color = Color(0xFFEC4899),
+                                radius = 18f,
+                                center = Offset(drag.x2, drag.y2),
+                                style = Stroke(width = 2.5f, pathEffect = dash)
+                            )
+                        }
+                        CreatorTool.PORTAL -> {
+                            drawCircle(Color(0xFF22D3EE), 20f, Offset(drag.x1, drag.y1), style = Stroke(2.5f))
+                            drawCircle(Color(0xFFA855F7), 20f, Offset(drag.x2, drag.y2), style = Stroke(2.5f))
+                            drawLine(Color(0xFF22D3EE), Offset(drag.x1, drag.y1), Offset(drag.x2, drag.y2), 2f, pathEffect = dash)
+                        }
+                        CreatorTool.LINE -> {
+                            drawLine(
+                                color = guideColor,
+                                start = Offset(drag.x1, drag.y1),
+                                end = Offset(drag.x2, drag.y2),
+                                strokeWidth = 2.5f,
+                                pathEffect = dash
+                            )
+                        }
+                        CreatorTool.ERASE -> {}
                     }
                 }
                 drawPanGraphic(panSkin, PAN_PIVOT_X, PAN_PIVOT_Y, -0.07f, 1f, false, 0f)
             } else {
-                // Draw level art
+                // Draw level art + special mechanics
                 drawLevelVisual(
                     level = uiState.activeLevel,
                     t = physics.simTime,
                     creatorPhoto = uiState.creatorPhoto,
                     interactBoost = physics.interactBoost,
-                    modelToggled = physics.modelToggled
+                    modelToggled = physics.modelToggled,
+                    brokenColliders = physics.brokenColliders,
+                    crackedColliders = physics.crackedColliders,
+                    bumperFlashTimers = physics.bumperFlashTimers
                 )
 
                 // Fading splat marks
@@ -271,35 +319,55 @@ fun GameCanvasView(
                     )
                 }
 
-                // Aim trajectory dots
-                if (uiState.mode == GameMode.PLAYING && physics.foodState == FoodState.ON_PAN && physics.isCharging && opts.aimMode != "off") {
-                    val eased = physics.chargePower.coerceIn(0f, 1f).pow(1.2f) * opts.powerScale
-                    val vx0 = (1.95f + eased * 4.75f) * 60f
-                    val vy0 = -(5.95f + eased * 9.35f) * 60f
-                    val gEff = 0.32f * 3600f * foodSkin.gravMul * uiState.activeLevel.gravityMul
-                    val dotCount = if (opts.aimMode == "long") 9 else 5
-                    val dotCol = if (isDark) Color(0x9EFACC15) else Color(0x4D18181B)
-                    for (d in 1..dotCount) {
-                        val td = d * 0.075f
-                        val px = PAN_PIVOT_X + 36f + vx0 * td
-                        val py = PAN_PIVOT_Y - 12f + vy0 * td + 0.5f * gEff * td * td
-                        if (py < FLOOR_Y) {
-                            drawCircle(dotCol, max(1.4f, 3.4f - d * 0.22f), Offset(px, py))
+                // Drag-to-Aim slingshot line + Aim trajectory preview dots
+                if (uiState.mode == GameMode.PLAYING && physics.foodState == FoodState.ON_PAN && physics.isCharging) {
+                    if (physics.isDragAimActive) {
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 5f), 0f)
+                        drawLine(
+                            color = Color(0x88F59E0B),
+                            start = Offset(physics.dragAnchorX, physics.dragAnchorY),
+                            end = Offset(physics.dragCurX, physics.dragCurY),
+                            strokeWidth = 2.5f,
+                            pathEffect = dash
+                        )
+                        drawCircle(Color(0xAAF59E0B), 6f, Offset(physics.dragAnchorX, physics.dragAnchorY))
+                        drawCircle(Color(0xFFEF4444), 5f, Offset(physics.dragCurX, physics.dragCurY))
+                    }
+
+                    if (opts.aimMode != "off" || physics.isDragAimActive) {
+                        val (vxFrame, vyFrame) = physics.computeLaunchVelocity(
+                            physics.chargePower,
+                            if (physics.isDragAimActive) physics.aimAngleOffset else 0f,
+                            opts,
+                            panSkin
+                        )
+                        val vx0 = vxFrame * 60f
+                        val vy0 = vyFrame * 60f
+                        val gEff = 0.32f * 3600f * foodSkin.gravMul * uiState.activeLevel.gravityMul
+                        val dotCount = if (opts.aimMode == "long" || physics.isDragAimActive) 10 else 6
+                        val dotCol = if (isDark) Color(0xAEFACC15) else Color(0x6618181B)
+                        for (d in 1..dotCount) {
+                            val td = d * 0.068f
+                            val px = PAN_PIVOT_X + 36f + vx0 * td
+                            val py = PAN_PIVOT_Y - 12f + vy0 * td + 0.5f * gEff * td * td
+                            if (py < FLOOR_Y) {
+                                drawCircle(dotCol, max(1.5f, 3.6f - d * 0.22f), Offset(px, py))
+                            }
                         }
                     }
                 }
 
-                // Pan & Food
+                // Pan (with live recoil kickback!) & Food (with live squash & stretch!)
                 drawPanGraphic(
                     skin = panSkin,
-                    x = PAN_PIVOT_X,
-                    y = PAN_PIVOT_Y,
+                    x = PAN_PIVOT_X + physics.panRecoilX,
+                    y = PAN_PIVOT_Y + physics.panRecoilY,
                     angleRad = physics.panAngle,
                     scale = 1f,
                     isCharging = physics.isCharging,
                     chargePower = physics.chargePower
                 )
-                drawFoodNodes(foodSkin, physics.nodes)
+                drawFoodNodes(foodSkin, physics.nodes, squash = physics.foodSquash)
 
                 // Splash particles
                 for (sp in physics.splashParticles) {
@@ -334,7 +402,7 @@ fun GameCanvasView(
                     }
                 }
 
-                // Interactive / Easter Egg Floating Pop Labels
+                // Floating Pop Labels (interactions, trick shots, warp, shatter, cancel)
                 for (fp in physics.floatingPops) {
                     val alpha = (fp.life / fp.maxLife).coerceIn(0f, 1f)
                     drawCanvasLabel(

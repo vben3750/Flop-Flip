@@ -5,6 +5,7 @@ import com.example.data.FoodSkin
 import com.example.data.FoodState
 import com.example.data.GameMode
 import com.example.data.GameOptions
+import com.example.data.PanSkin
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -67,12 +68,28 @@ class FloatingPop(
     val maxLife: Float
 )
 
+data class FlipTrickMetrics(
+    val totalRotationRad: Float,
+    val minAirY: Float,
+    val usedPortal: Boolean,
+    val hitBumper: Boolean,
+    val hitTrampoline: Boolean,
+    val brokeGlass: Boolean,
+    val rodeConveyor: Boolean
+)
+
 interface PhysicsCallbacks {
     fun onFlip(power: Float)
     fun onChargeTick(stepIndex: Int)
+    fun onChargeCancelled()
     fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String, modelKey: String)
+    fun onGlassBroken()
+    fun onBumperHit()
+    fun onTrampolineHit()
+    fun onPortalUsed()
+    fun onFloorMiss()
     fun onSkyHigh()
-    fun onLevelWin()
+    fun onLevelWin(tricks: FlipTrickMetrics)
     fun onAddAirTime(dt: Float)
 }
 
@@ -110,11 +127,46 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
     val flightTrail: ArrayList<TrailDot> = ArrayList(28)
     val floatingPops: ArrayList<FloatingPop> = ArrayList(16)
 
-    private val colliderCache: ArrayList<ActiveColliderCache> = ArrayList(12)
+    // Mechanic runtime state (reset cleanly per attempt)
+    val brokenColliders: MutableSet<Int> = mutableSetOf()
+    val crackedColliders: MutableSet<Int> = mutableSetOf()
+    val bumperFlashTimers: MutableMap<Int, Float> = mutableMapOf()
+
+    private val colliderCache: ArrayList<ActiveColliderCache> = ArrayList(16)
     private var subAccumulator: Float = 0f
     private var trailEmitTimer: Float = 0f
     private var windEmitTimer: Float = 0f
     private var lastChargeStep: Int = -1
+    private var portalCooldown: Float = 0f
+    private var bumperCooldown: Float = 0f
+
+    // Per-flip trick shot tracking
+    private var prevFoodAngle: Float = 0f
+    private var hasPrevFoodAngle: Boolean = false
+    private var flipTotalRotationRad: Float = 0f
+    private var minAirY: Float = WORLD_H
+    private var usedPortalThisFlip: Boolean = false
+    private var hitBumperThisFlip: Boolean = false
+    private var hitTrampolineThisFlip: Boolean = false
+    private var brokeGlassThisFlip: Boolean = false
+    private var rodeConveyorThisFlip: Boolean = false
+
+    // Physical tactile animation states (pan recoil + food squash/stretch)
+    var panRecoilX: Float = 0f
+    var panRecoilY: Float = 0f
+    var panRecoilVelX: Float = 0f
+    var panRecoilVelY: Float = 0f
+    var foodSquash: Float = 0f
+    var foodSquashVel: Float = 0f
+
+    // Drag-to-aim & cancel zone state
+    var isDragAimActive: Boolean = false
+    var dragAnchorX: Float = PAN_PIVOT_X + 36f
+    var dragAnchorY: Float = PAN_PIVOT_Y
+    var dragCurX: Float = PAN_PIVOT_X + 36f
+    var dragCurY: Float = PAN_PIVOT_Y
+    var aimAngleOffset: Float = 0f
+    var inCancelZone: Boolean = false
 
     var interactBoost: Float = 0f
     var modelToggled: Boolean = false
@@ -138,15 +190,38 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         splatMarks.clear()
         flightTrail.clear()
         floatingPops.clear()
+        brokenColliders.clear()
+        crackedColliders.clear()
+        bumperFlashTimers.clear()
         interactBoost = 0f
         modelToggled = false
         lastChargeStep = -1
         shakeTimer = 0f
         simTime = 0f
         subAccumulator = 0f
+        panRecoilX = 0f
+        panRecoilY = 0f
+        panRecoilVelX = 0f
+        panRecoilVelY = 0f
+        foodSquash = 0f
+        foodSquashVel = 0f
+        resetFlipTricks()
     }
 
-    fun resetFoodToPan(fdef: FoodSkin) {
+    private fun resetFlipTricks() {
+        hasPrevFoodAngle = false
+        flipTotalRotationRad = 0f
+        minAirY = WORLD_H
+        usedPortalThisFlip = false
+        hitBumperThisFlip = false
+        hitTrampolineThisFlip = false
+        brokeGlassThisFlip = false
+        rodeConveyorThisFlip = false
+        portalCooldown = 0f
+        bumperCooldown = 0f
+    }
+
+    fun resetFoodToPan(fdef: FoodSkin, resetBroken: Boolean = true) {
         nodes.clear()
         val baseX = PAN_PIVOT_X + 18f
         val baseY = PAN_PIVOT_Y - 10f
@@ -158,48 +233,129 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         foodState = FoodState.ON_PAN
         settleTimer = 0f
         isCharging = false
+        isDragAimActive = false
+        inCancelZone = false
         chargePower = 0f
+        aimAngleOffset = 0f
         lastChargeStep = -1
         panAngle = -0.07f
         panFlickTimer = 0f
         subAccumulator = 0f
+        foodSquash = 0f
+        foodSquashVel = 0f
+        if (resetBroken) {
+            brokenColliders.clear()
+            crackedColliders.clear()
+        }
+        resetFlipTricks()
     }
 
-    fun startCharge() {
+    fun startCharge(wx: Float, wy: Float, opts: GameOptions) {
         if (foodState != FoodState.ON_PAN) return
         isCharging = true
-        chargePower = 0f
+        isDragAimActive = opts.dragAim
+        inCancelZone = false
+        dragAnchorX = wx
+        dragAnchorY = wy
+        dragCurX = wx
+        dragCurY = wy
+        aimAngleOffset = 0f
+        chargePower = if (opts.dragAim) 0.10f else 0f
         lastChargeStep = -1
     }
 
-    fun releaseCharge(opts: GameOptions): Boolean {
+    fun updateChargePointer(wx: Float, wy: Float, opts: GameOptions) {
+        if (!isCharging || foodState != FoodState.ON_PAN) return
+        dragCurX = wx
+        dragCurY = wy
+
+        if (opts.dragAim) {
+            // Pull back (down-left) like a slingshot OR drag toward desired throw vector
+            val pullX = dragAnchorX - wx
+            val pullY = dragAnchorY - wy
+            val dist = hypot(pullX, pullY)
+            // Compute normalized power from pull distance (18..170 world px)
+            val newPower = ((dist - 12f) / 145f).coerceIn(0.08f, 1.0f)
+            chargePower = newPower
+            // Map drag angle smoothly around the natural upward-right arc (-1.18 rad)
+            if (dist > 14f) {
+                val rawAngle = if (pullX >= -18f && pullY <= 35f) {
+                    // Classic slingshot pull down-left -> launch up-right
+                    atan2(-abs(pullY).coerceAtLeast(18f), abs(pullX).coerceAtLeast(16f))
+                } else {
+                    // Direct drag up-right -> launch toward finger
+                    atan2((wy - dragAnchorY).coerceAtMost(-18f), (wx - dragAnchorX).coerceAtLeast(16f))
+                }
+                val baseAngle = -1.16f
+                aimAngleOffset = (rawAngle - baseAngle).coerceIn(-0.42f, 0.44f)
+            } else {
+                aimAngleOffset = 0f
+            }
+            panAngle = -0.07f + chargePower * 0.34f
+            val stepIdx = (chargePower * 8f).toInt().coerceIn(0, 7)
+            if (stepIdx != lastChargeStep && stepIdx > lastChargeStep) {
+                lastChargeStep = stepIdx
+                callbacks.onChargeTick(stepIdx)
+            } else if (stepIdx < lastChargeStep) {
+                lastChargeStep = stepIdx
+            }
+        }
+    }
+
+    fun releaseCharge(opts: GameOptions, panSkin: PanSkin): Boolean {
         if (!isCharging || foodState != FoodState.ON_PAN) {
-            isCharging = false
-            chargePower = 0f
-            lastChargeStep = -1
+            cancelCharge(notifyUser = false)
             return false
         }
         val p = max(0.08f, chargePower)
+        val angleOff = if (isDragAimActive) aimAngleOffset else 0f
         isCharging = false
+        isDragAimActive = false
+        inCancelZone = false
         chargePower = 0f
+        aimAngleOffset = 0f
         lastChargeStep = -1
-        launchFood(p, opts)
+        launchFood(p, angleOff, opts, panSkin)
         return true
     }
 
-    fun cancelCharge() {
+    fun cancelCharge(notifyUser: Boolean = false) {
+        val wasCharging = isCharging
         isCharging = false
+        isDragAimActive = false
+        inCancelZone = false
         chargePower = 0f
+        aimAngleOffset = 0f
         lastChargeStep = -1
+        if (wasCharging && notifyUser) {
+            callbacks.onChargeCancelled()
+            addFloatingPop(PAN_PIVOT_X + 46f, PAN_PIVOT_Y - 40f, "CANCELED", Color(0xFFEF4444))
+        }
+    }
+
+    fun computeLaunchVelocity(power: Float, angleOffset: Float, opts: GameOptions, panSkin: PanSkin): Pair<Float, Float> {
+        val eased = power.coerceIn(0f, 1f).pow(1.2f) * opts.powerScale * panSkin.powerMul
+        val baseVx = 1.95f + eased * 4.75f
+        val baseVy = -(5.95f + eased * 9.35f)
+        if (abs(angleOffset) < 0.001f) return baseVx to baseVy
+        val speed = hypot(baseVx, baseVy)
+        val baseAng = atan2(baseVy, baseVx)
+        val finalAng = (baseAng + angleOffset).coerceIn(-1.46f, -0.58f)
+        return (cos(finalAng) * speed) to (sin(finalAng) * speed)
+    }
+
+    fun addFloatingPop(x: Float, y: Float, text: String, color: Color) {
+        floatingPops.add(FloatingPop(x.coerceIn(64f, WORLD_W - 64f), y.coerceIn(100f, FLOOR_Y - 24f), -0.85f, text, color, 1.15f, 1.15f))
+        if (floatingPops.size > 14) floatingPops.removeAt(0)
     }
 
     fun hitTestModel(lvl: LevelDef, wx: Float, wy: Float): Boolean {
-        // Keep frying pan area dedicated to charging/flipping
         if (wx < 155f && wy > 440f) return false
         updateColliderCache(lvl, simTime, simTime)
 
         var hit = false
         for (i in 0 until lvl.colliders.size) {
+            if (i in brokenColliders) continue
             val c = colliderCache[i]
             if (c.count <= 0) continue
             var minX = Float.POSITIVE_INFINITY
@@ -239,15 +395,14 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
             AnimalModels.isAnimal(modelKey) -> Color(0xFFEC4899)
             else -> Color(0xFF38BDF8)
         }
-        floatingPops.add(FloatingPop(wx.coerceIn(70f, WORLD_W - 70f), wy - 14f, -0.8f, label, popCol, 1.0f, 1.0f))
-        if (floatingPops.size > 12) floatingPops.removeAt(0)
+        addFloatingPop(wx, wy - 14f, label, popCol)
         spawnInteractSparkles(wx, wy, popCol, Color(0xFFFDE047))
         return true
     }
 
     private fun spawnInteractSparkles(x: Float, y: Float, c1: Color, c2: Color) {
         for (i in 0 until 8) {
-            if (splashParticles.size >= 60) splashParticles.removeAt(0)
+            if (splashParticles.size >= 64) splashParticles.removeAt(0)
             val a = (i / 8f) * PI.toFloat() * 2f + Random.nextFloat() * 0.4f
             val spd = 1.4f + Random.nextFloat() * 2.4f
             splashParticles.add(
@@ -266,20 +421,70 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         }
     }
 
-    private fun launchFood(power: Float, opts: GameOptions) {
+    private fun spawnGlassShards(x: Float, y: Float) {
+        for (i in 0 until 16) {
+            if (splashParticles.size >= 64) splashParticles.removeAt(0)
+            val a = Random.nextFloat() * PI.toFloat() * 2f
+            val spd = 1.8f + Random.nextFloat() * 4.5f
+            splashParticles.add(
+                SplashParticle(
+                    x = x + (Random.nextFloat() - 0.5f) * 24f,
+                    y = y + (Random.nextFloat() - 0.5f) * 14f,
+                    vx = cos(a) * spd,
+                    vy = sin(a) * spd - 1.6f,
+                    r = 3.2f + Random.nextFloat() * 3.8f,
+                    color = if (i % 2 == 0) Color(0xFFBAE6FD) else Color(0xFFFFFFFF),
+                    shape = "rect",
+                    life = 0.55f + Random.nextFloat() * 0.35f,
+                    maxLife = 0.9f
+                )
+            )
+        }
+    }
+
+    private fun spawnPortalBurst(x: Float, y: Float, color: Color) {
+        for (i in 0 until 12) {
+            if (splashParticles.size >= 64) splashParticles.removeAt(0)
+            val a = (i / 12f) * PI.toFloat() * 2f
+            val spd = 1.6f + Random.nextFloat() * 2.6f
+            splashParticles.add(
+                SplashParticle(
+                    x = x,
+                    y = y,
+                    vx = cos(a) * spd,
+                    vy = sin(a) * spd,
+                    r = 2.6f + Random.nextFloat() * 2.2f,
+                    color = if (i % 2 == 0) color else Color.White,
+                    shape = "star",
+                    life = 0.38f + Random.nextFloat() * 0.22f,
+                    maxLife = 0.6f
+                )
+            )
+        }
+    }
+
+    private fun launchFood(power: Float, angleOffset: Float, opts: GameOptions, panSkin: PanSkin) {
         if (foodState != FoodState.ON_PAN) return
         foodState = FoodState.FLYING
-        panFlickTimer = 0.22f
+        panFlickTimer = 0.24f
+        resetFlipTricks()
+
+        // Physical pan recoil kickback + food stretch on launch
+        panRecoilVelX = -(2.4f + power * 3.8f)
+        panRecoilVelY = 1.8f + power * 2.8f
+        foodSquash = 0.24f + power * 0.22f
+        foodSquashVel = 1.2f
+
         callbacks.onFlip(power)
 
-        val eased = power.coerceIn(0f, 1f).pow(1.2f) * opts.powerScale
-        val vxFrame = 1.95f + eased * 4.75f
-        val vyFrame = -(5.95f + eased * 9.35f)
+        val (vxFrame, vyFrame) = computeLaunchVelocity(power, angleOffset, opts, panSkin)
+        val eased = power.coerceIn(0f, 1f).pow(1.2f) * opts.powerScale * panSkin.powerMul
+        val spinScale = panSkin.spinMul
 
         for (i in 0 until nodes.size) {
             val t = i - (NUM_NODES - 1) / 2f
-            val spinVx = -t * (0.15f + eased * 0.26f)
-            val spinVy = -t * (0.22f + eased * 0.38f)
+            val spinVx = -t * (0.15f + eased * 0.26f) * spinScale
+            val spinVy = -t * (0.22f + eased * 0.38f) * spinScale
             nodes[i].ox = nodes[i].x - (vxFrame + spinVx) / SUBSTEPS
             nodes[i].oy = nodes[i].y - (vyFrame + spinVy) / SUBSTEPS
         }
@@ -318,7 +523,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         val c1 = fdef.sc1
         val c2 = fdef.sc2
         for (i in 0 until count) {
-            if (splashParticles.size >= 60) splashParticles.removeAt(0)
+            if (splashParticles.size >= 64) splashParticles.removeAt(0)
             val spread = (Random.nextFloat() - 0.5f) * 2.4f
             val baseAng = atan2(ny, nx) + spread
             val spd = (1.2f + Random.nextFloat() * 3.4f) * (0.6f + intensity * 0.7f)
@@ -348,12 +553,14 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
     private fun resolveNodePolygon(
         node: VerletNode,
+        cIdx: Int,
         cache: ActiveColliderCache,
         col: ColliderDef,
         fdef: FoodSkin,
         lvl: LevelDef,
         opts: GameOptions
     ): Boolean {
+        if (cIdx in brokenColliders) return false
         val len = cache.count
         val xs = cache.xs
         val ys = cache.ys
@@ -446,11 +653,75 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         val tx = -ny
         val ty = nx
         val vt = rvx * tx + rvy * ty
+        val impSpeed = abs(vn * SUBSTEPS)
+
+        // Breakable glass shatters on solid impact!
+        if (col.breakable && vn < -BOUNCE_THRESH_SUB * 0.85f) {
+            if (impSpeed > 2.2f || cIdx in crackedColliders) {
+                brokenColliders.add(cIdx)
+                crackedColliders.remove(cIdx)
+                brokeGlassThisFlip = true
+                spawnGlassShards(node.x, node.y)
+                callbacks.onGlassBroken()
+                addFloatingPop(node.x, node.y - 16f, "SHATTER!", Color(0xFF38BDF8))
+                if (opts.shake) {
+                    shakeTimer = 0.14f
+                    shakeMag = 4.2f
+                }
+                // Let food keep 72% of its momentum through the broken glass
+                node.ox = node.x - rvx * 0.72f
+                node.oy = node.y - rvy * 0.72f
+                return false
+            } else {
+                crackedColliders.add(cIdx)
+            }
+        }
+
+        // Radial Bumper Pad kick!
+        if (col.bumperImpulse > 0f && bumperCooldown <= 0f) {
+            bumperCooldown = 0.12f
+            bumperFlashTimers[cIdx] = 0.28f
+            hitBumperThisFlip = true
+            foodSquash = -0.32f
+            val kickX = nx * (col.bumperImpulse / SUBSTEPS)
+            val kickY = min(ny * (col.bumperImpulse / SUBSTEPS), -4.2f / SUBSTEPS)
+            for (k in 0 until nodes.size) {
+                nodes[k].ox = nodes[k].x - kickX
+                nodes[k].oy = nodes[k].y - kickY
+            }
+            callbacks.onBumperHit()
+            addFloatingPop(node.x, node.y - 18f, "BOING!", Color(0xFFEC4899))
+            spawnInteractSparkles(node.x, node.y, Color(0xFFEC4899), Color(0xFFFDE047))
+            if (opts.shake) {
+                shakeTimer = 0.11f
+                shakeMag = 3.8f
+            }
+            return true
+        }
+
+        // Spring Trampoline launch!
+        if (col.trampolineMul > 0f && ny < -0.35f && vn < -BOUNCE_THRESH_SUB * 0.55f && bumperCooldown <= 0f) {
+            bumperCooldown = 0.14f
+            bumperFlashTimers[cIdx] = 0.36f
+            hitTrampolineThisFlip = true
+            foodSquash = -0.36f
+            val launchUp = max(8.4f, impSpeed * col.trampolineMul).coerceAtMost(13.5f) / SUBSTEPS
+            val keepVx = (rvx * 0.92f).coerceIn(-6.5f / SUBSTEPS, 6.5f / SUBSTEPS)
+            for (k in 0 until nodes.size) {
+                nodes[k].ox = nodes[k].x - keepVx
+                nodes[k].oy = nodes[k].y + launchUp
+            }
+            callbacks.onTrampolineHit()
+            addFloatingPop(node.x, node.y - 20f, "SPRING!", Color(0xFF10B981))
+            spawnInteractSparkles(node.x, node.y, Color(0xFF10B981), Color(0xFFFDE047))
+            return true
+        }
 
         if (vn < -BOUNCE_THRESH_SUB * 1.15f && plopCooldown <= 0f) {
-            val imp = min(1f, abs(vn * SUBSTEPS) / 8.5f)
+            val imp = min(1f, impSpeed / 8.5f)
             val surface = col.surfaceSound ?: LevelsCatalog.resolveSurfaceSound(lvl)
             val modelKey = LevelsCatalog.resolveModelKey(lvl)
+            foodSquash = -(0.16f + imp * 0.24f)
             callbacks.onImpact(imp, lvl.material, fdef, surface, modelKey)
             spawnFoodSplash(node.x - nx * NODE_RADIUS, node.y - ny * NODE_RADIUS, nx, ny, imp, fdef, opts)
             if (opts.shake && imp > 0.32f) {
@@ -469,7 +740,14 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
         val mu = min(0.86f, fdef.grip * col.frictionMul)
         val stickThresh = (0.20f / SUBSTEPS) * mu
-        val newVt = if (abs(vt) < stickThresh && ny < -0.52f) 0f else vt * (1f - mu * 0.48f)
+        var newVt = if (abs(vt) < stickThresh && ny < -0.52f) 0f else vt * (1f - mu * 0.48f)
+
+        // Conveyor belt surface tangential drive!
+        if (col.conveyorSpeed != 0f && ny < -0.42f) {
+            rodeConveyorThisFlip = true
+            val beltTarget = (col.conveyorSpeed * (if (tx >= 0f) 1f else -1f)) / SUBSTEPS
+            newVt += (beltTarget - newVt) * 0.28f
+        }
 
         val newRvx = newVn * nx + newVt * tx
         val newRvy = newVn * ny + newVt * ty
@@ -525,21 +803,24 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         }
     }
 
-    private fun stepSubstep(subDt: Float, lvl: LevelDef, fdef: FoodSkin, opts: GameOptions): Boolean {
+    private fun stepSubstep(subDt: Float, lvl: LevelDef, fdef: FoodSkin, panSkin: PanSkin, opts: GameOptions): Boolean {
         val prevT = simTime
         simTime += subDt
         val curT = simTime
+        if (portalCooldown > 0f) portalCooldown = max(0f, portalCooldown - subDt)
+        if (bumperCooldown > 0f) bumperCooldown = max(0f, bumperCooldown - subDt)
 
         if (foodState == FoodState.ON_PAN) {
-            if (isCharging) {
-                chargePower = min(1f, chargePower + (subDt * opts.chargeSpeed) / CHARGE_DURATION)
+            if (isCharging && !isDragAimActive) {
+                val rate = (opts.chargeSpeed / panSkin.controlMul.coerceIn(0.85f, 1.25f))
+                chargePower = min(1f, chargePower + (subDt * rate) / CHARGE_DURATION)
                 panAngle = -0.07f + chargePower * 0.34f
                 val stepIdx = (chargePower * 8f).toInt().coerceIn(0, 7)
                 if (stepIdx > lastChargeStep) {
                     lastChargeStep = stepIdx
                     callbacks.onChargeTick(stepIdx)
                 }
-            } else {
+            } else if (!isCharging) {
                 panAngle += (-0.07f - panAngle) * (0.22f / SUBSTEPS)
             }
             val c = cos(panAngle)
@@ -547,8 +828,8 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
             for (i in 0 until nodes.size) {
                 val lx = 18f + i * fdef.segLen
                 val ly = -9f - sin((i.toFloat() / (NUM_NODES - 1)) * PI.toFloat()) * 2f
-                val wx = PAN_PIVOT_X + lx * c - ly * s
-                val wy = PAN_PIVOT_Y + lx * s + ly * c
+                val wx = PAN_PIVOT_X + panRecoilX + lx * c - ly * s
+                val wy = PAN_PIVOT_Y + panRecoilY + lx * s + ly * c
                 val node = nodes[i]
                 node.x = wx
                 node.y = wy
@@ -567,7 +848,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
         if (foodState == FoodState.RESPAWNING) {
             respawnTimer -= subDt
-            if (respawnTimer <= 0f) resetFoodToPan(fdef)
+            if (respawnTimer <= 0f) resetFoodToPan(fdef, resetBroken = true)
             return false
         }
 
@@ -607,7 +888,64 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
             n.onAnySolid = false
             n.relSpeed = hypot(vx, vy) * SUBSTEPS
 
+            if (n.y < minAirY) minAirY = n.y
             if (n.y < -15f) callbacks.onSkyHigh()
+        }
+
+        // Track cumulative spin rotation during flight for 360° / 720° trick shots
+        if (nodes.size >= 2) {
+            val curAng = atan2(nodes.last().y - nodes.first().y, nodes.last().x - nodes.first().x)
+            if (hasPrevFoodAngle) {
+                var dAng = curAng - prevFoodAngle
+                while (dAng > PI.toFloat()) dAng -= (2f * PI.toFloat())
+                while (dAng < -PI.toFloat()) dAng += (2f * PI.toFloat())
+                flipTotalRotationRad += dAng
+            }
+            prevFoodAngle = curAng
+            hasPrevFoodAngle = true
+        }
+
+        // Portals / Teleporters check!
+        if (lvl.portals.isNotEmpty() && portalCooldown <= 0f && nodes.isNotEmpty()) {
+            var cx = 0f
+            var cy = 0f
+            for (n in nodes) {
+                cx += n.x
+                cy += n.y
+            }
+            cx /= nodes.size
+            cy /= nodes.size
+            for (portal in lvl.portals) {
+                val d1 = hypot(cx - portal.x1, cy - portal.y1)
+                val d2 = hypot(cx - portal.x2, cy - portal.y2)
+                val hitR = portal.radius + 7f
+                if (d1 < hitR || d2 < hitR) {
+                    val fromA = d1 < hitR
+                    val sx = if (fromA) portal.x1 else portal.x2
+                    val sy = if (fromA) portal.y1 else portal.y2
+                    val tx = if (fromA) portal.x2 else portal.x1
+                    val ty = if (fromA) portal.y2 else portal.y1
+                    val shiftX = tx - sx
+                    val shiftY = ty - sy
+                    for (n in nodes) {
+                        val vx = (n.x - n.ox) * 1.06f
+                        val vy = (n.y - n.oy) * 1.06f
+                        n.x += shiftX
+                        n.y += shiftY
+                        n.ox = n.x - vx
+                        n.oy = n.y - vy
+                    }
+                    portalCooldown = 0.42f
+                    usedPortalThisFlip = true
+                    foodSquash = 0.34f
+                    val pCol = Color(portal.colorHex)
+                    spawnPortalBurst(sx, sy, pCol)
+                    spawnPortalBurst(tx, ty, pCol)
+                    callbacks.onPortalUsed()
+                    addFloatingPop(tx, ty - 22f, "WARP!", pCol)
+                    break
+                }
+            }
         }
 
         updateColliderCache(lvl, prevT, curT)
@@ -646,7 +984,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
                 for (cIdx in 0 until colCount) {
                     val cache = colliderCache[cIdx]
                     val col = cache.col ?: continue
-                    resolveNodePolygon(node, cache, col, fdef, lvl, opts)
+                    resolveNodePolygon(node, cIdx, cache, col, fdef, lvl, opts)
                 }
             }
         }
@@ -677,6 +1015,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
                 spawnFoodSplash(mid.x, min(FLOOR_Y - 4f, mid.y), 0f, -1f, 0.55f, fdef, opts)
                 plopCooldown = 0.2f
             }
+            callbacks.onFloorMiss()
             foodState = FoodState.RESPAWNING
             respawnTimer = 0.34f
             settleTimer = 0f
@@ -684,10 +1023,20 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         }
 
         val avgRelSpeed = totalRelSpeed / NUM_NODES
-        if (touchingCount >= 2 && avgRelSpeed < 0.65f) {
+        if (touchingCount >= 2 && avgRelSpeed < 0.72f) {
             settleTimer += subDt
             if (settleTimer >= SETTLE_TOTAL_TIME) {
-                callbacks.onLevelWin()
+                callbacks.onLevelWin(
+                    FlipTrickMetrics(
+                        totalRotationRad = flipTotalRotationRad,
+                        minAirY = minAirY,
+                        usedPortal = usedPortalThisFlip,
+                        hitBumper = hitBumperThisFlip,
+                        hitTrampoline = hitTrampolineThisFlip,
+                        brokeGlass = brokeGlassThisFlip,
+                        rodeConveyor = rodeConveyorThisFlip
+                    )
+                )
                 return true
             }
         } else {
@@ -696,12 +1045,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         return false
     }
 
-    /**
-     * Smooth refresh-rate-independent stepping:
-     * Uses constant SUB_DT (1/360s) so Verlet velocity stability is preserved at 30Hz, 60Hz, 90Hz, and 120Hz
-     * with zero alternating-frame judder!
-     */
-    fun stepRealTime(rawFrameDt: Float, mode: GameMode, lvl: LevelDef, fdef: FoodSkin, opts: GameOptions) {
+    fun stepRealTime(rawFrameDt: Float, mode: GameMode, lvl: LevelDef, fdef: FoodSkin, panSkin: PanSkin, opts: GameOptions) {
         val dt = rawFrameDt.coerceIn(0.001f, 0.045f)
         val effDt = if (opts.slowMo) dt * 0.75f else dt
         val frameScale = dt * 60f
@@ -709,6 +1053,27 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         if (plopCooldown > 0f) plopCooldown -= effDt
         if (shakeTimer > 0f) shakeTimer = max(0f, shakeTimer - dt)
         if (interactBoost > 0f) interactBoost = max(0f, interactBoost - dt * 2.2f)
+
+        // Spring-damped pan recoil recovery
+        panRecoilVelX += (-panRecoilX * 190f - panRecoilVelX * 16f) * dt
+        panRecoilVelY += (-panRecoilY * 190f - panRecoilVelY * 16f) * dt
+        panRecoilX = (panRecoilX + panRecoilVelX * dt).coerceIn(-18f, 18f)
+        panRecoilY = (panRecoilY + panRecoilVelY * dt).coerceIn(-16f, 16f)
+        if (abs(panRecoilX) < 0.05f && abs(panRecoilVelX) < 0.05f) { panRecoilX = 0f; panRecoilVelX = 0f }
+        if (abs(panRecoilY) < 0.05f && abs(panRecoilVelY) < 0.05f) { panRecoilY = 0f; panRecoilVelY = 0f }
+
+        // Spring-damped food squash & stretch recovery
+        foodSquashVel += (-foodSquash * 170f - foodSquashVel * 14f) * dt
+        foodSquash = (foodSquash + foodSquashVel * dt).coerceIn(-0.42f, 0.45f)
+        if (abs(foodSquash) < 0.005f && abs(foodSquashVel) < 0.01f) { foodSquash = 0f; foodSquashVel = 0f }
+
+        // Decay bumper/trampoline flash timers
+        val iterFlash = bumperFlashTimers.entries.iterator()
+        while (iterFlash.hasNext()) {
+            val e = iterFlash.next()
+            val rem = e.value - dt
+            if (rem <= 0f) iterFlash.remove() else e.setValue(rem)
+        }
 
         for (i in floatingPops.size - 1 downTo 0) {
             val fp = floatingPops[i]
@@ -772,7 +1137,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
             while (subAccumulator >= SUB_DT && steps < 14) {
                 subAccumulator -= SUB_DT
                 steps++
-                val won = stepSubstep(SUB_DT, lvl, fdef, opts)
+                val won = stepSubstep(SUB_DT, lvl, fdef, panSkin, opts)
                 if (won) {
                     subAccumulator = 0f
                     break

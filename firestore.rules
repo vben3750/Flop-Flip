@@ -1,0 +1,137 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidEnv(env) {
+      return env in ['none', 'wind', 'lowg', 'heavyg', 'updraft'];
+    }
+
+    function isValidCommunityLevel(data) {
+      return data.keys().hasOnly([
+               'authorId',
+               'authorName',
+               'title',
+               'env',
+               'par',
+               'shapes',
+               'portals',
+               'likesCount',
+               'playsCount',
+               'published',
+               'createdAt',
+               'updatedAt'
+             ])
+          && data.authorId is string
+          && data.authorId.size() >= 1
+          && data.authorId.size() <= 128
+          && data.authorName is string
+          && data.authorName.size() >= 1
+          && data.authorName.size() <= 40
+          && data.title is string
+          && data.title.size() >= 2
+          && data.title.size() <= 48
+          && data.env is string
+          && isValidEnv(data.env)
+          && data.par is int
+          && data.par >= 1
+          && data.par <= 12
+          && data.shapes is list
+          && data.shapes.size() >= 1
+          && data.shapes.size() <= 45
+          && data.portals is list
+          && data.portals.size() <= 4
+          && data.likesCount is int
+          && data.likesCount >= 0
+          && data.likesCount <= 1000000
+          && data.playsCount is int
+          && data.playsCount >= 0
+          && data.playsCount <= 10000000
+          && data.published is bool
+          && data.createdAt is timestamp
+          && data.createdAt <= request.time
+          && data.updatedAt is timestamp
+          && data.updatedAt <= request.time;
+    }
+
+    function isAuthorEdit() {
+      return existing().authorId == request.auth.uid
+          && isValidCommunityLevel(incoming())
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().published == existing().published
+          && incoming().likesCount == existing().likesCount
+          && incoming().playsCount == existing().playsCount;
+    }
+
+    function isPlayIncrement() {
+      return existing().published == true
+          && incoming().diff(existing()).affectedKeys().hasOnly(['playsCount', 'updatedAt'])
+          && incoming().playsCount is int
+          && incoming().playsCount == existing().playsCount + 1
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time;
+    }
+
+    function isLikeDelta() {
+      return existing().published == true
+          && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+          && incoming().likesCount is int
+          && incoming().likesCount >= 0
+          && (incoming().likesCount == existing().likesCount + 1
+              || incoming().likesCount == existing().likesCount - 1)
+          && incoming().updatedAt is timestamp
+          && incoming().updatedAt <= request.time;
+    }
+
+    match /community_levels/{levelId} {
+      allow get: if isSignedIn() && existing().published == true;
+      allow list: if isSignedIn() && resource.data.published == true;
+
+      allow create: if isSignedIn()
+          && isValidCommunityLevel(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().published == true
+          && incoming().likesCount == 0
+          && incoming().playsCount == 0
+          && incoming().createdAt == incoming().updatedAt;
+
+      allow update: if isSignedIn()
+          && (isAuthorEdit() || isPlayIncrement() || isLikeDelta());
+
+      allow delete: if isSignedIn() && existing().authorId == request.auth.uid;
+    }
+
+    match /users/{userId}/liked_levels/{levelId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+          && incoming().keys().hasOnly(['levelId', 'createdAt'])
+          && incoming().levelId is string
+          && incoming().levelId == levelId
+          && incoming().createdAt is timestamp
+          && incoming().createdAt <= request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

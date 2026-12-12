@@ -15,12 +15,26 @@ data class UpdraftDef(val x: Float, val w: Float, val strength: Float)
 
 data class BlackHoleDef(val x: Float, val y: Float, val strength: Float)
 
+data class PortalDef(
+    val x1: Float,
+    val y1: Float,
+    val x2: Float,
+    val y2: Float,
+    val radius: Float = 22f,
+    val colorHex: Long = 0xFF22D3EE
+)
+
 data class ColliderDef(
     val localPoly: List<Vec2>,
     val frictionMul: Float = 1.0f,
     val bounceMul: Float = 1.0f,
     val getTransform: ((Float) -> Transform2D)? = null,
-    val surfaceSound: String? = null
+    val surfaceSound: String? = null,
+    val conveyorSpeed: Float = 0f,
+    val breakable: Boolean = false,
+    val bumperImpulse: Float = 0f,
+    val trampolineMul: Float = 0f,
+    val kind: String = "solid" // solid, conveyor, glass, bumper, trampoline
 )
 
 fun ensureCW(poly: List<Vec2>): List<Vec2> {
@@ -39,6 +53,15 @@ fun boxPoly(x: Float, y: Float, w: Float, h: Float): List<Vec2> = listOf(
     Vec2(x + w, y + h),
     Vec2(x, y + h)
 )
+
+fun octPoly(cx: Float, cy: Float, r: Float): List<Vec2> {
+    val pts = ArrayList<Vec2>(8)
+    for (i in 0 until 8) {
+        val a = (i * Math.PI / 4.0).toFloat()
+        pts.add(Vec2(cx + cos(a) * r, cy + sin(a) * r))
+    }
+    return ensureCW(pts)
+}
 
 fun rotatePoint(x: Float, y: Float, cx: Float, cy: Float, angle: Float): Vec2 {
     val dx = x - cx
@@ -73,6 +96,100 @@ fun dynamicCol(
     bounceMul: Float = 1.0f,
     surfaceSound: String? = null
 ): ColliderDef = ColliderDef(ensureCW(localPoly), frictionMul, bounceMul, getTransform, surfaceSound)
+
+fun conveyorCol(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float = 16f,
+    speed: Float = 1.65f
+): ColliderDef = ColliderDef(
+    localPoly = ensureCW(boxPoly(x, y, w, h)),
+    frictionMul = 0.86f,
+    bounceMul = 0.72f,
+    surfaceSound = "metal_hollow",
+    conveyorSpeed = speed,
+    kind = "conveyor"
+)
+
+fun breakableGlassCol(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float
+): ColliderDef = ColliderDef(
+    localPoly = ensureCW(boxPoly(x, y, w, h)),
+    frictionMul = 0.55f,
+    bounceMul = 0.85f,
+    surfaceSound = "glass",
+    breakable = true,
+    kind = "glass"
+)
+
+fun bumperCol(
+    cx: Float,
+    cy: Float,
+    r: Float = 18f,
+    impulse: Float = 7.6f
+): ColliderDef = ColliderDef(
+    localPoly = octPoly(cx, cy, r),
+    frictionMul = 0.35f,
+    bounceMul = 1.65f,
+    surfaceSound = "bouncy",
+    bumperImpulse = impulse,
+    kind = "bumper"
+)
+
+fun trampolineCol(
+    x: Float,
+    y: Float,
+    w: Float = 74f,
+    h: Float = 14f,
+    mul: Float = 1.85f
+): ColliderDef = ColliderDef(
+    localPoly = ensureCW(boxPoly(x, y, w, h)),
+    frictionMul = 0.55f,
+    bounceMul = 1.95f,
+    surfaceSound = "bouncy",
+    trampolineMul = mul,
+    kind = "trampoline"
+)
+
+fun conveyorCol(poly: List<Vec2>, speed: Float = 1.65f): ColliderDef = ColliderDef(
+    localPoly = ensureCW(poly),
+    frictionMul = 0.86f,
+    bounceMul = 0.72f,
+    surfaceSound = "metal_hollow",
+    conveyorSpeed = speed,
+    kind = "conveyor"
+)
+
+fun breakableGlassCol(poly: List<Vec2>): ColliderDef = ColliderDef(
+    localPoly = ensureCW(poly),
+    frictionMul = 0.55f,
+    bounceMul = 0.85f,
+    surfaceSound = "glass",
+    breakable = true,
+    kind = "glass"
+)
+
+fun bumperCol(poly: List<Vec2>, impulse: Float = 7.6f): ColliderDef = ColliderDef(
+    localPoly = ensureCW(poly),
+    frictionMul = 0.35f,
+    bounceMul = 1.65f,
+    surfaceSound = "bouncy",
+    bumperImpulse = impulse,
+    kind = "bumper"
+)
+
+fun trampolineCol(poly: List<Vec2>, mul: Float = 1.85f): ColliderDef = ColliderDef(
+    localPoly = ensureCW(poly),
+    frictionMul = 0.55f,
+    bounceMul = 1.95f,
+    surfaceSound = "bouncy",
+    trampolineMul = mul,
+    kind = "trampoline"
+)
 
 fun transformPoly(localPoly: List<Vec2>, tf: Transform2D?): List<Vec2> {
     if (tf == null) return localPoly

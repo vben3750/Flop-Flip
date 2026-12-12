@@ -22,11 +22,20 @@ fun DrawScope.drawLevelVisual(
     t: Float,
     creatorPhoto: ImageBitmap? = null,
     interactBoost: Float = 0f,
-    modelToggled: Boolean = false
+    modelToggled: Boolean = false,
+    brokenColliders: Set<Int> = emptySet(),
+    crackedColliders: Set<Int> = emptySet(),
+    bumperFlashTimers: Map<Int, Float> = emptyMap()
 ) {
+    // Draw swirling portal pairs behind/around scene
+    for (p in level.portals) {
+        drawPortalPair(p, t)
+    }
+
     when (val v = level.visual) {
         is LevelVisual.Signature -> drawSignatureLevel(v.index, t)
         is LevelVisual.Handcrafted -> drawHandcraftedLevel(v, t, interactBoost, modelToggled)
+        is LevelVisual.TwistStage -> drawTwistStage(v, t)
         is LevelVisual.Custom -> {
             if (creatorPhoto != null) {
                 drawImage(
@@ -37,12 +46,216 @@ fun DrawScope.drawLevelVisual(
                 )
             }
             for (s in v.shapes) {
+                if (s.type in listOf("conveyor", "glass", "bumper", "trampoline")) continue
                 val col = when (s.mat) {
                     "ice" -> Color(0xFF7DD3FC)
                     "bouncy" -> Color(0xFFEC4899)
                     else -> Color(0xFF334155)
                 }
                 drawPolyFilled(s.poly, col)
+            }
+        }
+    }
+
+    // Draw special interactive mechanic colliders (conveyors, breakable glass, bumpers, trampolines)
+    for (idx in level.colliders.indices) {
+        if (idx in brokenColliders) continue
+        val col = level.colliders[idx]
+        if (col.kind == "solid") continue
+        val poly = transformPoly(col.localPoly, col.getTransform?.invoke(t))
+        if (poly.size < 3) continue
+        val minX = poly.minOf { it.x }
+        val maxX = poly.maxOf { it.x }
+        val minY = poly.minOf { it.y }
+        val maxY = poly.maxOf { it.y }
+        val w = (maxX - minX).coerceAtLeast(4f)
+        val h = (maxY - minY).coerceAtLeast(4f)
+        val flash = (bumperFlashTimers[idx] ?: 0f).coerceIn(0f, 0.36f) / 0.36f
+
+        when (col.kind) {
+            "conveyor" -> {
+                drawRoundRect(Color(0xFF1E293B), Offset(minX, minY), Size(w, h), CornerRadius(h / 2f, h / 2f))
+                drawRoundRect(Color(0xFF334155), Offset(minX + 2f, minY + 2f), Size(w - 4f, h - 4f), CornerRadius(h / 2f, h / 2f))
+                // Scrolling amber chevrons showing belt speed & direction
+                val dir = if (col.conveyorSpeed >= 0f) 1f else -1f
+                val step = 16f
+                val phase = ((t * 48f * dir) % step + step) % step
+                var cx = minX + 6f + phase
+                while (cx < maxX - 6f) {
+                    val midY = minY + h / 2f
+                    val chev = Path().apply {
+                        moveTo(cx - 3.5f * dir, midY - 3.5f)
+                        lineTo(cx + 2.5f * dir, midY)
+                        lineTo(cx - 3.5f * dir, midY + 3.5f)
+                    }
+                    drawPath(chev, Color(0xFFFACC15), style = Stroke(2f, cap = StrokeCap.Round))
+                    cx += step
+                }
+                // End rollers
+                drawCircle(Color(0xFF94A3B8), h * 0.36f, Offset(minX + h * 0.5f, minY + h * 0.5f))
+                drawCircle(Color(0xFF94A3B8), h * 0.36f, Offset(maxX - h * 0.5f, minY + h * 0.5f))
+            }
+            "glass" -> {
+                val cracked = idx in crackedColliders
+                drawPolyFilled(poly, if (cracked) Color(0x78BAE6FD) else Color(0x5293C5FD))
+                val border = Path().apply {
+                    moveTo(poly[0].x, poly[0].y)
+                    for (i in 1 until poly.size) lineTo(poly[i].x, poly[i].y)
+                    close()
+                }
+                drawPath(border, Color(0xCCFFFFFF), style = Stroke(2f))
+                // Diagonal glass glint
+                drawLine(Color(0x99FFFFFF), Offset(minX + 4f, maxY - 4f), Offset(minX + minOf(w - 4f, 18f), minY + 4f), 2f)
+                if (cracked) {
+                    val mx = (minX + maxX) / 2f
+                    val my = (minY + maxY) / 2f
+                    drawLine(Color.White, Offset(mx - 8f, my - 6f), Offset(mx + 4f, my + 2f), 1.6f)
+                    drawLine(Color.White, Offset(mx + 4f, my + 2f), Offset(mx + 9f, my - 5f), 1.6f)
+                    drawLine(Color.White, Offset(mx + 4f, my + 2f), Offset(mx - 3f, my + 8f), 1.6f)
+                }
+            }
+            "bumper" -> {
+                val cx = (minX + maxX) / 2f
+                val cy = (minY + maxY) / 2f
+                val rad = (w * 0.5f) * (1f + flash * 0.22f)
+                drawCircle(Color(0x44EC4899), rad + 5f + sin(t * 5f) * 1.5f, Offset(cx, cy))
+                drawCircle(if (flash > 0.1f) Color(0xFFFDE047) else Color(0xFFEC4899), rad, Offset(cx, cy))
+                drawCircle(Color.White, rad * 0.62f, Offset(cx, cy), style = Stroke(2.5f))
+                drawCircle(Color(0xFFF43F5E), rad * 0.34f, Offset(cx, cy))
+            }
+            "trampoline" -> {
+                val dip = flash * 5f
+                // Coiled spring legs
+                drawLine(Color(0xFF64748B), Offset(minX + 10f, minY + h), Offset(minX + 10f, minY + h + 10f), 3f)
+                drawLine(Color(0xFF64748B), Offset(maxX - 10f, minY + h), Offset(maxX - 10f, minY + h + 10f), 3f)
+                // Bouncy emerald mat
+                drawRoundRect(Color(0xFF065F46), Offset(minX, minY + dip), Size(w, h), CornerRadius(6f, 6f))
+                drawRoundRect(
+                    if (flash > 0.1f) Color(0xFF6EE7B7) else Color(0xFF10B981),
+                    Offset(minX + 3f, minY + dip),
+                    Size(w - 6f, h * 0.55f),
+                    CornerRadius(5f, 5f)
+                )
+                // Upward spring chevron
+                val mx = (minX + maxX) / 2f
+                val my = minY + dip + h * 0.45f
+                val arrow = Path().apply {
+                    moveTo(mx - 7f, my + 3f)
+                    lineTo(mx, my - 3f)
+                    lineTo(mx + 7f, my + 3f)
+                }
+                drawPath(arrow, Color.White, style = Stroke(2f, cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+fun DrawScope.drawPortalPair(p: PortalDef, t: Float) {
+    val c = Color(p.colorHex)
+    val c2 = Color(0xFFA855F7)
+    // Faint quantum tether line between linked portals
+    drawLine(c.copy(alpha = 0.22f), Offset(p.x1, p.y1), Offset(p.x2, p.y2), 2f)
+    listOf(Pair(p.x1, p.y1) to c, Pair(p.x2, p.y2) to c2).forEachIndexed { idx, (pt, ringCol) ->
+        val (px, py) = pt
+        val pulse = sin(t * 4.5f + idx * 1.6f) * 2.2f
+        drawCircle(ringCol.copy(alpha = 0.22f), p.radius + 7f + pulse, Offset(px, py))
+        drawCircle(Color(0xCC0F172A), p.radius - 2f, Offset(px, py))
+        drawCircle(ringCol, p.radius, Offset(px, py), style = Stroke(3.2f))
+        withTransform({
+            translate(px, py)
+            rotate((t * 140f * (if (idx == 0) 1f else -1f)) % 360f, Offset.Zero)
+        }) {
+            drawArc(
+                color = Color.White.copy(alpha = 0.85f),
+                startAngle = 0f,
+                sweepAngle = 110f,
+                useCenter = false,
+                topLeft = Offset(-p.radius * 0.65f, -p.radius * 0.65f),
+                size = Size(p.radius * 1.3f, p.radius * 1.3f),
+                style = Stroke(2.2f, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = ringCol.copy(alpha = 0.9f),
+                startAngle = 180f,
+                sweepAngle = 110f,
+                useCenter = false,
+                topLeft = Offset(-p.radius * 0.65f, -p.radius * 0.65f),
+                size = Size(p.radius * 1.3f, p.radius * 1.3f),
+                style = Stroke(2.2f, cap = StrokeCap.Round)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawTwistStage(v: LevelVisual.TwistStage, t: Float) {
+    v.updraft?.let { upd ->
+        drawRect(Color(0x1438BDF8), Offset(upd.x, 180f), Size(upd.w, FLOOR_Y - 180f))
+        for (k in 0 until 4) {
+            val ux = upd.x + 12f + (k / 3f) * (upd.w - 24f)
+            val uy = FLOOR_Y - 20f - ((t * 95f + k * 72f) % 340f)
+            drawLine(Color(0x5238BDF8), Offset(ux, uy), Offset(ux, uy - 22f), strokeWidth = 2f, cap = StrokeCap.Round)
+        }
+    }
+    v.bh?.let { bh ->
+        val isRepulsor = bh.strength < 0f
+        for (r in 3 downTo 1) {
+            val ringCol = if (isRepulsor) Color(0xFF38BDF8).copy(alpha = 0.18f * r) else Color(0xFFA855F7).copy(alpha = 0.18f * r)
+            drawCircle(ringCol, 16f + r * 11f + sin(t * 3.5f + r) * 3f, Offset(bh.x, bh.y), style = Stroke(4f))
+        }
+        drawCircle(if (isRepulsor) Color(0xFFE0F2FE) else Color(0xFF09090B), 18f, Offset(bh.x, bh.y))
+        drawCircle(if (isRepulsor) Color(0xFF0284C7) else Color(0xFFFACC15), 19f, Offset(bh.x, bh.y), style = Stroke(3f))
+    }
+
+    // Decorative support legs & pillars first
+    for (p in v.props) {
+        when (p.kind) {
+            "leg" -> {
+                drawRect(Color(0xFF475569), Offset(p.x, p.y), Size(p.w, p.h))
+                drawRect(Color(0xFF334155), Offset(p.x - 3f, p.y + p.h - 5f), Size(p.w + 6f, 5f))
+            }
+            "pillar" -> {
+                drawRect(Color(0xFF64748B), Offset(p.x, p.y), Size(p.w, p.h))
+                drawRect(Color(0xFF94A3B8), Offset(p.x + 2f, p.y), Size((p.w * 0.35f).coerceAtLeast(3f), p.h))
+                drawRoundRect(Color(0xFF334155), Offset(p.x - 6f, p.y + p.h - 7f), Size(p.w + 12f, 7f), CornerRadius(3f, 3f))
+            }
+            "plinth" -> {
+                drawRoundRect(Color(0xFF334155), Offset(p.x, p.y), Size(p.w, p.h), CornerRadius(4f, 4f))
+                drawRect(Color(0xFF64748B), Offset(p.x + 3f, p.y + 4f), Size(p.w - 6f, 6f))
+            }
+            "wall" -> {
+                drawRoundRect(Color(0xFF1E293B), Offset(p.x, p.y), Size(p.w, p.h), CornerRadius(5f, 5f))
+                drawRoundRect(Color(0xFF38BDF8), Offset(p.x + 2f, p.y + 4f), Size(p.w - 4f, 6f), CornerRadius(3f, 3f))
+                drawRoundRect(Color(0xFF475569), Offset(p.x + 3f, p.y + 16f), Size(p.w - 6f, (p.h - 24f).coerceAtLeast(4f)), CornerRadius(2f, 2f))
+            }
+            "rim" -> {
+                drawRoundRect(Color(0xFFD97706), Offset(p.x, p.y), Size(p.w, p.h), CornerRadius(4f, 4f))
+                drawRoundRect(Color(0xFFFDE68A), Offset(p.x + 2f, p.y + 2f), Size((p.w - 4f).coerceAtLeast(2f), 5f), CornerRadius(2f, 2f))
+            }
+            "counter" -> {
+                // Warm diner/bistro serving counter with crisp oak top
+                drawRoundRect(Color(0xFF334155), Offset(p.x, p.y + 10f), Size(p.w, (p.h - 10f).coerceAtLeast(10f)), CornerRadius(5f, 5f))
+                drawRoundRect(Color(0xFF475569), Offset(p.x + 6f, p.y + 18f), Size((p.w - 12f).coerceAtLeast(8f), (p.h - 26f).coerceAtLeast(6f)), CornerRadius(4f, 4f))
+                drawRoundRect(Color(0xFFD97706), Offset(p.x - 2f, p.y), Size(p.w + 4f, 13f), CornerRadius(5f, 5f))
+                drawRoundRect(Color(0xFFFDE68A), Offset(p.x + 3f, p.y + 2.5f), Size((p.w - 6f).coerceAtLeast(8f), 3.5f), CornerRadius(2f, 2f))
+            }
+            "pedestal" -> {
+                drawRoundRect(Color(0xFF1E293B), Offset(p.x, p.y + 8f), Size(p.w, (p.h - 8f).coerceAtLeast(10f)), CornerRadius(6f, 6f))
+                drawRoundRect(Color(0xFF334155), Offset(p.x + 7f, p.y + 18f), Size((p.w - 14f).coerceAtLeast(8f), (p.h - 26f).coerceAtLeast(6f)), CornerRadius(4f, 4f))
+                drawRoundRect(Color(0xFF6366F1), Offset(p.x - 2f, p.y), Size(p.w + 4f, 11f), CornerRadius(5f, 5f))
+                drawRoundRect(Color(0xFFC7D2FE), Offset(p.x + 4f, p.y + 2.5f), Size((p.w - 8f).coerceAtLeast(8f), 3f), CornerRadius(2f, 2f))
+            }
+            "deck" -> {
+                drawRoundRect(Color(0xFF0F172A), Offset(p.x, p.y), Size(p.w, p.h), CornerRadius(7f, 7f))
+                drawRoundRect(Color(0xFF10B981), Offset(p.x + 2f, p.y + 2f), Size((p.w - 4f).coerceAtLeast(8f), 6f), CornerRadius(4f, 4f))
+                drawRoundRect(Color(0xFFA7F3D0), Offset(p.x + 6f, p.y + 3f), Size((p.w - 12f).coerceAtLeast(6f), 2.5f), CornerRadius(2f, 2f))
+            }
+            "ice_deck" -> {
+                drawRoundRect(Color(0xFF0284C7), Offset(p.x, p.y + 6f), Size(p.w, (p.h - 6f).coerceAtLeast(10f)), CornerRadius(6f, 6f))
+                drawRoundRect(Color(0xFF7DD3FC), Offset(p.x - 2f, p.y), Size(p.w + 4f, 12f), CornerRadius(5f, 5f))
+                drawRoundRect(Color(0xFFE0F2FE), Offset(p.x + 4f, p.y + 2.5f), Size((p.w - 8f).coerceAtLeast(8f), 3.5f), CornerRadius(2f, 2f))
+            }
+            else -> {
+                drawRoundRect(Color(0xFF334155), Offset(p.x, p.y), Size(p.w, p.h), CornerRadius(5f, 5f))
             }
         }
     }

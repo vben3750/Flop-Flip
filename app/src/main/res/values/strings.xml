@@ -1,12 +1,15 @@
 <resources>
     <string name="app_name">Flop &amp; Flip</string>
-    <string name="subtitle_home">300 Unique Levels • 50 Foods • 50 Pans</string>
-    <string name="hint_hold_to_flip">Hold to flip • Tap model to interact!</string>
+    <string name="subtitle_home">340 Levels • 74 Foods • 74 Pans • Endless &amp; Hub</string>
+    <string name="hint_hold_to_flip">Hold to flip • Tap 2nd finger to cancel</string>
+    <string name="hint_drag_to_aim">Drag back to aim &amp; power • Tap 2nd finger to cancel</string>
     <string name="btn_play_level_one">Play Level 1</string>
-    <string name="btn_levels_100">300 Levels</string>
+    <string name="btn_levels_100">340 Levels</string>
     <string name="btn_wardrobe">Wardrobe</string>
     <string name="btn_awards">Awards</string>
     <string name="btn_daily_level">Daily Level</string>
+    <string name="btn_endless_mode">Endless Mode</string>
+    <string name="btn_community_hub">Community Hub</string>
     <string name="btn_level_creator">Level Creator</string>
     <string name="btn_options">Options &amp; Customization</string>
     <string name="level_clear">LEVEL CLEAR!</string>

@@ -32,7 +32,6 @@ class SaveRepository(private val context: Context) {
                 prefs[KEY_SAVE_JSON] = encoded
             }
         } catch (_: Throwable) {
-            // Ignore write failure gracefully
         }
     }
 
@@ -42,7 +41,6 @@ class SaveRepository(private val context: Context) {
                 prefs.clear()
             }
         } catch (_: Throwable) {
-            // Ignore clear failure gracefully
         }
     }
 
@@ -56,17 +54,32 @@ class SaveRepository(private val context: Context) {
         s.levelBestFlips.forEach { (k, v) -> bestObj.put(k.toString(), v) }
         root.put("levelBestFlips", bestObj)
 
+        val starsObj = JSONObject()
+        s.levelStars.forEach { (k, v) -> starsObj.put(k.toString(), v) }
+        root.put("levelStars", starsObj)
+
         root.put("highestUnlocked", s.highestUnlocked)
         root.put("unlockAll", s.unlockAll)
         root.put("totalFlips", s.totalFlips)
         root.put("firstTryWins", s.firstTryWins)
         root.put("curFirstStreak", s.curFirstStreak)
         root.put("bestFirstStreak", s.bestFirstStreak)
+        root.put("curTrickStreak", s.curTrickStreak)
+        root.put("bestTrickStreak", s.bestTrickStreak)
+        root.put("bestTrickScore", s.bestTrickScore)
+        root.put("totalTrickPoints", s.totalTrickPoints)
+        root.put("endlessBestStage", s.endlessBestStage)
+        root.put("endlessBestScore", s.endlessBestScore)
         root.put("movingWins", s.movingWins)
         root.put("slickWins", s.slickWins)
         root.put("windWins", s.windWins)
         root.put("lowGWins", s.lowGWins)
         root.put("blackHoleWins", s.blackHoleWins)
+        root.put("portalsUsed", s.portalsUsed)
+        root.put("glassBroken", s.glassBroken)
+        root.put("bumpersHit", s.bumpersHit)
+        root.put("conveyorWins", s.conveyorWins)
+        root.put("communityUploads", s.communityUploads)
         root.put("dailyWins", s.dailyWins)
         root.put("dailyStreak", s.dailyStreak)
         root.put("lastDailyDate", s.lastDailyDate)
@@ -93,6 +106,7 @@ class SaveRepository(private val context: Context) {
             val so = JSONObject()
             so.put("type", sh.type)
             so.put("mat", sh.mat)
+            so.put("aux", sh.aux.toDouble())
             val polyArr = JSONArray()
             for (pt in sh.poly) {
                 val pa = JSONArray()
@@ -105,11 +119,24 @@ class SaveRepository(private val context: Context) {
         }
         root.put("customShapes", shapesArr)
 
+        val portalsArr = JSONArray()
+        for (p in s.customPortals) {
+            val po = JSONObject()
+            po.put("x1", p.x1.toDouble())
+            po.put("y1", p.y1.toDouble())
+            po.put("x2", p.x2.toDouble())
+            po.put("y2", p.y2.toDouble())
+            portalsArr.put(po)
+        }
+        root.put("customPortals", portalsArr)
+
         val opts = JSONObject().apply {
             put("theme", s.opts.theme)
             put("particles", s.opts.particles)
             put("shake", s.opts.shake)
             put("trail", s.opts.trail)
+            put("dragAim", s.opts.dragAim)
+            put("haptics", s.opts.haptics)
             put("powerScale", s.opts.powerScale.toDouble())
             put("chargeSpeed", s.opts.chargeSpeed.toDouble())
             put("aimMode", s.opts.aimMode)
@@ -144,6 +171,24 @@ class SaveRepository(private val context: Context) {
                 k.toIntOrNull()?.let { idx -> best[idx] = obj.optInt(k, 1) }
             }
         }
+        val stars = mutableMapOf<Int, Int>()
+        r.optJSONObject("levelStars")?.let { obj ->
+            obj.keys().forEach { k ->
+                k.toIntOrNull()?.let { idx -> stars[idx] = obj.optInt(k, 1).coerceIn(1, 3) }
+            }
+        }
+        // Backfill stars for existing cleared levels on upgrade to v3.0
+        for ((idx, isCleared) in cleared) {
+            if (isCleared && idx !in stars) {
+                val bf = best[idx] ?: 2
+                stars[idx] = when {
+                    bf <= 1 -> 3
+                    bf <= 3 -> 2
+                    else -> 1
+                }
+            }
+        }
+
         fun JSONArray?.toStringSet(defaultVal: Set<String>): Set<String> {
             if (this == null) return defaultVal
             val out = mutableSetOf<String>()
@@ -161,8 +206,29 @@ class SaveRepository(private val context: Context) {
                     pts.add(Vec2(pa.optDouble(0).toFloat(), pa.optDouble(1).toFloat()))
                 }
                 if (pts.size >= 3) {
-                    shapes.add(CreatorShape(so.optString("type", "block"), pts, so.optString("mat", "normal")))
+                    shapes.add(
+                        CreatorShape(
+                            type = so.optString("type", "block"),
+                            poly = pts,
+                            mat = so.optString("mat", "normal"),
+                            aux = so.optDouble("aux", 0.0).toFloat()
+                        )
+                    )
                 }
+            }
+        }
+        val portals = mutableListOf<CreatorPortal>()
+        r.optJSONArray("customPortals")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val po = arr.optJSONObject(i) ?: continue
+                portals.add(
+                    CreatorPortal(
+                        x1 = po.optDouble("x1", 160.0).toFloat(),
+                        y1 = po.optDouble("y1", 320.0).toFloat(),
+                        x2 = po.optDouble("x2", 300.0).toFloat(),
+                        y2 = po.optDouble("y2", 380.0).toFloat()
+                    )
+                )
             }
         }
         val o = r.optJSONObject("opts")
@@ -171,6 +237,8 @@ class SaveRepository(private val context: Context) {
             particles = o?.optString("particles", "high") ?: "high",
             shake = o?.optBoolean("shake", true) ?: true,
             trail = o?.optBoolean("trail", true) ?: true,
+            dragAim = o?.optBoolean("dragAim", false) ?: false,
+            haptics = o?.optBoolean("haptics", true) ?: true,
             powerScale = (o?.optDouble("powerScale", 1.0) ?: 1.0).toFloat(),
             chargeSpeed = (o?.optDouble("chargeSpeed", 1.0) ?: 1.0).toFloat(),
             aimMode = o?.optString("aimMode", "short") ?: "short",
@@ -191,17 +259,29 @@ class SaveRepository(private val context: Context) {
         return GameSaveState(
             cleared = cleared,
             levelBestFlips = best,
+            levelStars = stars,
             highestUnlocked = r.optInt("highestUnlocked", 0),
             unlockAll = r.optBoolean("unlockAll", false),
             totalFlips = r.optInt("totalFlips", 0),
             firstTryWins = r.optInt("firstTryWins", 0),
             curFirstStreak = r.optInt("curFirstStreak", 0),
             bestFirstStreak = r.optInt("bestFirstStreak", 0),
+            curTrickStreak = r.optInt("curTrickStreak", 0),
+            bestTrickStreak = r.optInt("bestTrickStreak", 0),
+            bestTrickScore = r.optInt("bestTrickScore", 0),
+            totalTrickPoints = r.optInt("totalTrickPoints", 0),
+            endlessBestStage = r.optInt("endlessBestStage", 0),
+            endlessBestScore = r.optInt("endlessBestScore", 0),
             movingWins = r.optInt("movingWins", 0),
             slickWins = r.optInt("slickWins", 0),
             windWins = r.optInt("windWins", 0),
             lowGWins = r.optInt("lowGWins", 0),
             blackHoleWins = r.optInt("blackHoleWins", 0),
+            portalsUsed = r.optInt("portalsUsed", 0),
+            glassBroken = r.optInt("glassBroken", 0),
+            bumpersHit = r.optInt("bumpersHit", 0),
+            conveyorWins = r.optInt("conveyorWins", 0),
+            communityUploads = r.optInt("communityUploads", 0),
             dailyWins = r.optInt("dailyWins", 0),
             dailyStreak = r.optInt("dailyStreak", 0),
             lastDailyDate = r.optString("lastDailyDate", ""),
@@ -222,6 +302,7 @@ class SaveRepository(private val context: Context) {
             equippedPan = r.optString("equippedPan", "cast_iron"),
             muted = r.optBoolean("muted", false),
             customShapes = shapes,
+            customPortals = portals,
             customEnv = r.optString("customEnv", "none"),
             opts = opts
         )

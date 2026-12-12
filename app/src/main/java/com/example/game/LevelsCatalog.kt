@@ -7,6 +7,8 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
+data class TwistProp(val kind: String, val x: Float, val y: Float, val w: Float, val h: Float)
+
 sealed class LevelVisual {
     data class Signature(val index: Int) : LevelVisual()
     data class Handcrafted(
@@ -23,6 +25,11 @@ sealed class LevelVisual {
         val bh: BlackHoleDef?,
         val updraft: UpdraftDef?
     ) : LevelVisual()
+    data class TwistStage(
+        val props: List<TwistProp>,
+        val bh: BlackHoleDef? = null,
+        val updraft: UpdraftDef? = null
+    ) : LevelVisual()
     data class Custom(val shapes: List<CreatorShape>) : LevelVisual()
 }
 
@@ -36,9 +43,17 @@ data class LevelDef(
     val gravityMul: Float = 1.0f,
     val blackHole: BlackHoleDef? = null,
     val colliders: List<ColliderDef>,
+    val portals: List<PortalDef> = emptyList(),
+    val par: Int = 2,
+    val twistTag: String? = null,
     val visual: LevelVisual
 ) {
     val moving: Boolean get() = colliders.any { it.getTransform != null }
+    val hasConveyor: Boolean get() = colliders.any { it.conveyorSpeed != 0f }
+    val hasGlass: Boolean get() = colliders.any { it.breakable }
+    val hasBumper: Boolean get() = colliders.any { it.bumperImpulse > 0f }
+    val hasTrampoline: Boolean get() = colliders.any { it.trampolineMul > 1.05f }
+    val hasPortals: Boolean get() = portals.isNotEmpty()
 }
 
 private data class HandcraftedSpec(
@@ -59,7 +74,9 @@ private data class HandcraftedSpec(
     val windBase: Float? = null,
     val updraft: UpdraftDef? = null,
     val bh: BlackHoleDef? = null,
-    val sigIdx: Int? = null
+    val sigIdx: Int? = null,
+    val forceTwist: String? = null,
+    val parOverride: Int? = null
 )
 
 object LevelsCatalog {
@@ -211,11 +228,11 @@ object LevelsCatalog {
     }
 
     /**
-     * ALL 300 UNIQUE HANDCRAFTED LEVELS — ZERO REPEATED MODELS across all 300 levels!
-     * Strictly progressive from Level 1 (Easiest) through Level 200 ("The Impossible Needle", tuned fair-hard)
-     * up to Level 300 ("The Infinity Crown").
+     * ALL 299 ORIGINAL PRE-MADE CAMPAIGN LEVELS — 100% REVERTED & PURE (ZERO SUBSTITUTED TWISTS).
+     * Brand-new bespoke Twist Levels are inserted cleanly at every 12th slot (#12, #24, ..., #336),
+     * followed by 12 Endgame Showcase stages and #340 "The Infinity Crown".
      */
-    private val ALL_300_SPECS: List<HandcraftedSpec> = listOf(
+    private val ORIGINAL_299_SPECS: List<HandcraftedSpec> = listOf(
         // ==================== TIER 1 (1-20): WARM-UP KITCHEN (EASIEST) ====================
         HandcraftedSpec("Cheeseburger", "Foods", "diner", "", 0f, 0f, sigIdx = 0),
         HandcraftedSpec("Pancake Stack", "Foods", "diner", "", 0f, 0f, sigIdx = 1),
@@ -544,15 +561,291 @@ object LevelsCatalog {
         HandcraftedSpec("Asteroid Arch", "Space", "space", "asteroid_arch", 62f, 106f, cx = 316f, grav = 0.45f, motion = "pendulum", spd = 2.2f, amp = 0.38f),
         HandcraftedSpec("Nebula Portal", "Space", "nebula", "nebula_gate", 60f, 114f, cx = 318f, grav = 0.44f, bh = BlackHoleDef(252f, 476f, 0.15f)),
         HandcraftedSpec("Pulsar Beacon", "Space", "nebula", "pulsar_beacon", 36f, 146f, cx = 328f, mat = "ice", grav = 0.48f, windBase = -0.036f),
-        HandcraftedSpec("Ring World", "Space", "space", "ring_world", 58f, 58f, cx = 314f, elevY = 466f, grav = 0.46f, motion = "spin", spd = 1.65f, windBase = -0.034f),
-        // Wait — let's check our remaining models: dyson_ring, star_forge, supernova_core, quantum_bridge, comet_spire, zeus_bolt, olympus_pillar, celestial_harp, infinity_crown!
-        // Let's keep exactly 300 total by swapping out any excess or keeping exact 300 entries!
-        HandcraftedSpec("The Infinity Crown", "Meta", "olympus", "infinity_crown", 32f, 118f, cx = 336f, elevY = 446f, mat = "ice", grav = 0.50f, motion = "pendulum", spd = 2.15f, amp = 0.36f, tilt = 0.10f, windBase = -0.030f, bh = BlackHoleDef(244f, 464f, 0.12f))
+        HandcraftedSpec("Ring World", "Space", "space", "ring_world", 58f, 58f, cx = 314f, elevY = 466f, grav = 0.46f, motion = "spin", spd = 1.65f, windBase = -0.034f)
     )
 
+    private val INFINITY_CROWN_SPEC = HandcraftedSpec(
+        "The Infinity Crown", "Meta", "olympus", "infinity_crown", 32f, 118f,
+        cx = 336f, elevY = 446f, mat = "ice", grav = 0.50f,
+        motion = "pendulum", spd = 2.15f, amp = 0.36f, tilt = 0.10f,
+        windBase = -0.030f, bh = BlackHoleDef(244f, 464f, 0.12f), parOverride = 5
+    )
+
+    private data class BespokeTwistSpec(
+        val name: String,
+        val cat: String,
+        val bg: String,
+        val archetype: String,
+        val tag: String,
+        val mat: String = "normal",
+        val grav: Float = 1.0f,
+        val windBase: Float? = null,
+        val updraft: UpdraftDef? = null,
+        val bh: BlackHoleDef? = null,
+        val speedMul: Float = 1.0f,
+        val par: Int = 3
+    )
+
+    /**
+     * 28 BRAND-NEW STANDALONE TWIST LEVELS — inserted cleanly at every 12th level (#12, #24, ..., #336)
+     * with purpose-built architectural geometry and zero overlap with any pre-existing levels.
+     */
+    private val TWIST_28_SPECS: List<BespokeTwistSpec> = listOf(
+        // #12, #24, #36, #48, #60 — Introduce each core mechanic cleanly
+        BespokeTwistSpec("Conveyor Counter", "Foods", "diner", "conveyor_counter", "Conveyor Belt →", speedMul = 0.90f, par = 2),
+        BespokeTwistSpec("Springboard Deck", "Art", "carnival", "spring_deck", "Spring Trampoline", par = 2),
+        BespokeTwistSpec("Crystal Pane Vault", "Meta", "lab", "glass_vault", "Breakable Glass", par = 2),
+        BespokeTwistSpec("Pinball Bank", "Art", "arcade", "bumper_bank", "Bumper Pads", par = 2),
+        BespokeTwistSpec("Warp Kitchen", "Space", "cyber", "portal_chamber", "Portal Warp", par = 2),
+
+        // #72, #84, #96, #108, #120 — Fresh second-wave variations
+        BespokeTwistSpec("Reverse Belt Bistro", "Foods", "japan", "conveyor_reverse", "← Reverse Belt", speedMul = 0.95f, par = 3),
+        BespokeTwistSpec("Double Spring Canyon", "Space", "mountain", "spring_twin", "Twin Trampolines", par = 3),
+        BespokeTwistSpec("Twin Glass Gallery", "Art", "gallery", "glass_twin", "Double Glass", par = 3),
+        BespokeTwistSpec("Neon Pinball Triad", "Art", "arcade", "bumper_triad", "Triple Bumpers", par = 3),
+        BespokeTwistSpec("Orbital Warp Gate", "Space", "space", "portal_chamber", "Low-G Portal", grav = 0.56f, par = 3),
+
+        // #132, #144, #156, #168, #180 — Environmental twists + first mechanic combos
+        BespokeTwistSpec("Windy Belt Bridge", "Space", "harbor", "conveyor_counter", "Wind + Conveyor", windBase = -0.024f, speedMul = 1.05f, par = 3),
+        BespokeTwistSpec("Thermal Spring Cliff", "Space", "mountain", "spring_deck", "Updraft + Spring", updraft = UpdraftDef(246f, 64f, -0.064f), par = 3),
+        BespokeTwistSpec("Shatter & Belt", "Foods", "diner", "combo_glass_belt", "Glass + Conveyor", par = 3),
+        BespokeTwistSpec("Bumper Glass Arena", "Art", "concert", "combo_bumper_glass", "Bumper + Glass", par = 3),
+        BespokeTwistSpec("Portal Bounce Drop", "Space", "nebula", "combo_portal_bumper", "Portal + Bumper", par = 3),
+
+        // #192, #204, #216, #228, #240 — High-skill standalone mechanic stages
+        BespokeTwistSpec("Turbo Belt Express", "Meta", "cyber", "conveyor_reverse", "← Turbo Belt", speedMul = 1.25f, par = 3),
+        BespokeTwistSpec("Skyline Trampoline", "Space", "paris", "spring_twin", "Windy Springs", windBase = -0.026f, par = 3),
+        BespokeTwistSpec("Ice & Glass Spire", "Space", "arctic", "glass_vault", "Glass + Ice Deck", mat = "ice", par = 3),
+        BespokeTwistSpec("Hyper Bumper Arc", "Space", "cyber", "bumper_triad", "Low-G Bumpers", grav = 0.62f, par = 3),
+        BespokeTwistSpec("Gravity Portal Relay", "Space", "nebula", "portal_chamber", "Gravity Portal", grav = 0.58f, bh = BlackHoleDef(236f, 360f, 0.09f), par = 4),
+
+        // #252, #264, #276, #288, #300 — Advanced multi-mechanic puzzles
+        BespokeTwistSpec("Twin Conveyor Foundry", "Meta", "volcano", "conveyor_twin", "Twin Conveyors", grav = 1.28f, par = 3),
+        BespokeTwistSpec("Spring Glass Skylight", "Art", "stadium", "combo_spring_glass", "Spring + Glass", par = 3),
+        BespokeTwistSpec("Bumper Belt Pinball", "Art", "arcade", "combo_bumper_belt", "Bumper + Belt", par = 4),
+        BespokeTwistSpec("Portal Conveyor Loop", "Space", "cyber", "combo_portal_belt", "Portal + Belt", par = 4),
+        BespokeTwistSpec("Storm Shatter Bridge", "Space", "ocean", "glass_twin", "Storm + Glass", windBase = -0.032f, par = 4),
+
+        // #312, #324, #336 — Grandmaster Twist Trials
+        BespokeTwistSpec("Volcanic Spring Forge", "Space", "volcano", "spring_deck", "Heavy-G Spring", grav = 1.38f, par = 4),
+        BespokeTwistSpec("Cosmic Bumper Rift", "Space", "nebula", "bumper_triad", "Gravity Bumpers", grav = 0.52f, bh = BlackHoleDef(244f, 470f, 0.10f), par = 4),
+        BespokeTwistSpec("Master Mechanic Trial", "Space", "olympus", "combo_master", "Spring • Portal • Glass", grav = 0.62f, par = 4)
+    )
+
+    /**
+     * 12 BRAND-NEW ENDGAME SHOWCASE STAGES placed in Tier 17 before #340 "The Infinity Crown".
+     */
+    private val FINALE_12_SPECS: List<BespokeTwistSpec> = listOf(
+        BespokeTwistSpec("Sushi Belt Lounge", "Foods", "japan", "conveyor_counter", "Conveyor Belt →", speedMul = 1.15f, par = 3),
+        BespokeTwistSpec("Alpine Launch Pad", "Space", "mountain", "spring_deck", "Spring Trampoline", windBase = -0.022f, par = 3),
+        BespokeTwistSpec("Prism Pane Hall", "Art", "gallery", "glass_twin", "Ice + Double Glass", mat = "ice", par = 3),
+        BespokeTwistSpec("Arcade Bumper Vault", "Art", "arcade", "combo_bumper_glass", "Bumper + Glass", par = 3),
+        BespokeTwistSpec("Quantum Kitchen", "Space", "cyber", "portal_chamber", "Portal Warp", grav = 0.54f, par = 3),
+        BespokeTwistSpec("Twin Foundry Deck", "Meta", "volcano", "conveyor_twin", "Twin Conveyors", par = 3),
+        BespokeTwistSpec("Skyline Glass Leap", "Space", "paris", "combo_spring_glass", "Spring + Glass", windBase = -0.024f, par = 4),
+        BespokeTwistSpec("Neon Belt Pinball", "Meta", "cyber", "combo_bumper_belt", "Bumper + Belt", par = 4),
+        BespokeTwistSpec("Warp Drop Bounce", "Space", "nebula", "combo_portal_bumper", "Portal + Bumper", grav = 0.56f, par = 4),
+        BespokeTwistSpec("Galactic Belt Loop", "Space", "space", "combo_portal_belt", "Portal + Belt", grav = 0.54f, par = 4),
+        BespokeTwistSpec("Shatter Conveyor Lab", "Meta", "lab", "combo_glass_belt", "Glass + Belt", windBase = -0.026f, par = 4),
+        BespokeTwistSpec("Olympus Gauntlet", "Space", "olympus", "combo_master", "Full Mechanic Trial", grav = 0.58f, windBase = -0.022f, par = 4)
+    )
+
+    private fun buildBespokeTwistLevel(spec: BespokeTwistSpec, idx: Int): LevelDef {
+        val cols = mutableListOf<ColliderDef>()
+        val props = mutableListOf<TwistProp>()
+        val portals = mutableListOf<PortalDef>()
+        val fDeck = if (spec.mat == "ice") 0.44f else 0.94f
+        val deckKind = if (spec.mat == "ice") "ice_deck" else "counter"
+        val pedKind = if (spec.mat == "ice") "ice_deck" else "pedestal"
+
+        fun addSolid(kind: String, x: Float, y: Float, w: Float, h: Float, fMul: Float = fDeck) {
+            props.add(TwistProp(kind, x, y, w, h))
+            cols.add(staticCol(boxPoly(x, y, w, h), fMul, 1.0f))
+        }
+        fun addDecor(kind: String, x: Float, y: Float, w: Float, h: Float) {
+            props.add(TwistProp(kind, x, y, w, h))
+        }
+
+        when (spec.archetype) {
+            "conveyor_counter" -> {
+                // Sleek conveyor bridge on steel legs feeding directly onto a cozy serving counter!
+                addDecor("leg", 204f, 566f, 8f, FLOOR_Y - 566f)
+                addDecor("leg", 268f, 566f, 8f, FLOOR_Y - 566f)
+                cols.add(conveyorCol(boxPoly(192f, 548f, 92f, 18f), speed = 0.88f * spec.speedMul))
+                addSolid(deckKind, 284f, 556f, 84f, FLOOR_Y - 556f)
+                addSolid("rim", 360f, 532f, 10f, 26f, 0.95f)
+            }
+            "conveyor_reverse" -> {
+                // Serving counter in mid-right with left safety rim + left-pushing conveyor belt on the right!
+                addSolid("rim", 204f, 534f, 9f, 26f, 0.95f)
+                addSolid(deckKind, 213f, 558f, 75f, FLOOR_Y - 558f)
+                addDecor("leg", 300f, 568f, 8f, FLOOR_Y - 568f)
+                addDecor("leg", 358f, 568f, 8f, FLOOR_Y - 568f)
+                cols.add(conveyorCol(boxPoly(288f, 550f, 88f, 18f), speed = -0.92f * spec.speedMul))
+            }
+            "conveyor_twin" -> {
+                // Opposing twin conveyor belts funneling smoothly onto a central catch pedestal!
+                addDecor("leg", 190f, 600f, 7f, FLOOR_Y - 600f)
+                addDecor("leg", 236f, 600f, 7f, FLOOR_Y - 600f)
+                cols.add(conveyorCol(boxPoly(180f, 584f, 72f, 16f), speed = 0.92f * spec.speedMul))
+                addSolid(pedKind, 252f, 592f, 66f, FLOOR_Y - 592f)
+                addDecor("leg", 330f, 600f, 7f, FLOOR_Y - 600f)
+                addDecor("leg", 364f, 600f, 7f, FLOOR_Y - 600f)
+                cols.add(conveyorCol(boxPoly(318f, 584f, 62f, 16f), speed = -0.92f * spec.speedMul))
+            }
+            "spring_deck" -> {
+                // Clean pedestal trampoline launching up onto a high sky deck!
+                addDecor("plinth", 196f, 612f, 50f, FLOOR_Y - 612f)
+                cols.add(trampolineCol(boxPoly(188f, 596f, 66f, 16f), mul = 2.65f))
+                addDecor("pillar", 319f, 474f, 14f, FLOOR_Y - 474f)
+                addSolid(if (spec.mat == "ice") "ice_deck" else "deck", 284f, 456f, 84f, 18f)
+            }
+            "spring_twin" -> {
+                // Stepped double springboards climbing up to a high alpine deck!
+                addDecor("plinth", 184f, 618f, 40f, FLOOR_Y - 618f)
+                cols.add(trampolineCol(boxPoly(176f, 602f, 56f, 16f), mul = 2.55f))
+                addDecor("plinth", 252f, 570f, 38f, FLOOR_Y - 570f)
+                cols.add(trampolineCol(boxPoly(244f, 554f, 54f, 16f), mul = 2.60f))
+                addDecor("pillar", 338f, 464f, 14f, FLOOR_Y - 464f)
+                addSolid("deck", 308f, 446f, 72f, 18f)
+            }
+            "glass_vault" -> {
+                // Crisp vertical breakable glass pane mounted on a plinth directly in front of a vault pedestal!
+                addSolid("plinth", 228f, 558f, 30f, FLOOR_Y - 558f, 0.9f)
+                cols.add(breakableGlassCol(boxPoly(236f, 412f, 14f, 146f)))
+                addSolid(pedKind, 278f, 548f, 88f, FLOOR_Y - 548f)
+            }
+            "glass_twin" -> {
+                // Twin breakable glass panes protecting a sleek gallery pedestal!
+                addSolid("plinth", 209f, 560f, 26f, FLOOR_Y - 560f, 0.9f)
+                cols.add(breakableGlassCol(boxPoly(216f, 434f, 13f, 126f)))
+                addSolid("plinth", 249f, 560f, 26f, FLOOR_Y - 560f, 0.9f)
+                cols.add(breakableGlassCol(boxPoly(256f, 412f, 13f, 148f)))
+                addSolid(pedKind, 290f, 544f, 82f, FLOOR_Y - 544f)
+            }
+            "bumper_bank" -> {
+                // Two well-placed mid-air bumpers positioned to bank shots cleanly onto a wide arcade deck!
+                cols.add(bumperCol(octPoly(218f, 404f, 21f), impulse = 1.85f))
+                cols.add(bumperCol(octPoly(286f, 340f, 19f), impulse = 1.75f))
+                addSolid(pedKind, 274f, 554f, 92f, FLOOR_Y - 554f)
+            }
+            "bumper_triad" -> {
+                // Three-bumper pinball formation over a sleek catch deck!
+                cols.add(bumperCol(octPoly(212f, 412f, 20f), impulse = 1.85f))
+                cols.add(bumperCol(octPoly(276f, 336f, 19f), impulse = 1.80f))
+                cols.add(bumperCol(octPoly(344f, 410f, 17f), impulse = 1.70f))
+                addSolid(pedKind, 276f, 556f, 86f, FLOOR_Y - 556f)
+            }
+            "portal_chamber" -> {
+                // Clean divider wall + Cyan entry portal in the natural arc -> Violet exit portal above landing table!
+                addSolid("wall", 250f, 424f, 14f, FLOOR_Y - 424f, 0.85f)
+                portals.add(PortalDef(x1 = 196f, y1 = 434f, x2 = 324f, y2 = 386f, radius = 25f))
+                addSolid(pedKind, 280f, 548f, 88f, FLOOR_Y - 548f)
+            }
+            "combo_glass_belt" -> {
+                // Smash through the glass pane straight onto a conveyor belt that carries you onto the serving counter!
+                addSolid("plinth", 206f, 560f, 24f, FLOOR_Y - 560f, 0.9f)
+                cols.add(breakableGlassCol(boxPoly(212f, 424f, 14f, 136f)))
+                addDecor("leg", 244f, 572f, 7f, FLOOR_Y - 572f)
+                addDecor("leg", 290f, 572f, 7f, FLOOR_Y - 572f)
+                cols.add(conveyorCol(boxPoly(234f, 556f, 70f, 16f), speed = 0.92f))
+                addSolid(deckKind, 304f, 562f, 68f, FLOOR_Y - 562f)
+                addSolid("rim", 366f, 538f, 9f, 26f, 0.95f)
+            }
+            "combo_bumper_glass" -> {
+                // Upper pinball bumper + vertical breakable glass pane guarding the landing pedestal!
+                cols.add(bumperCol(octPoly(222f, 366f, 20f), impulse = 1.85f))
+                addSolid("plinth", 250f, 560f, 24f, FLOOR_Y - 560f, 0.9f)
+                cols.add(breakableGlassCol(boxPoly(256f, 430f, 14f, 130f)))
+                addSolid(pedKind, 290f, 548f, 82f, FLOOR_Y - 548f)
+            }
+            "combo_portal_bumper" -> {
+                // Warp across the divider wall and bounce neatly off a guiding bumper onto the landing table!
+                addSolid("wall", 246f, 430f, 14f, FLOOR_Y - 430f, 0.85f)
+                portals.add(PortalDef(x1 = 194f, y1 = 438f, x2 = 326f, y2 = 348f, radius = 24f))
+                cols.add(bumperCol(octPoly(288f, 438f, 17f), impulse = 1.55f))
+                addSolid(pedKind, 284f, 554f, 86f, FLOOR_Y - 554f)
+            }
+            "combo_spring_glass" -> {
+                // Bounce off the springboard right through a glass pane onto the elevated sky deck!
+                addDecor("plinth", 194f, 614f, 48f, FLOOR_Y - 614f)
+                cols.add(trampolineCol(boxPoly(186f, 598f, 64f, 16f), mul = 2.65f))
+                addDecor("pillar", 268f, 486f, 10f, FLOOR_Y - 486f)
+                cols.add(breakableGlassCol(boxPoly(266f, 372f, 14f, 114f)))
+                addDecor("pillar", 326f, 492f, 14f, FLOOR_Y - 492f)
+                addSolid("deck", 292f, 474f, 80f, 18f)
+            }
+            "combo_bumper_belt" -> {
+                // Bank off upper bumpers onto a conveyor belt feeding a serving counter!
+                cols.add(bumperCol(octPoly(220f, 376f, 20f), impulse = 1.80f))
+                cols.add(bumperCol(octPoly(292f, 336f, 18f), impulse = 1.75f))
+                addDecor("leg", 238f, 572f, 7f, FLOOR_Y - 572f)
+                addDecor("leg", 288f, 572f, 7f, FLOOR_Y - 572f)
+                cols.add(conveyorCol(boxPoly(226f, 556f, 76f, 16f), speed = 0.90f))
+                addSolid(deckKind, 302f, 562f, 70f, FLOOR_Y - 562f)
+                addSolid("rim", 365f, 538f, 9f, 26f, 0.95f)
+            }
+            "combo_portal_belt" -> {
+                // Portal warp directly onto a conveyor belt that delivers your food onto the final catch deck!
+                addSolid("wall", 240f, 436f, 14f, FLOOR_Y - 436f, 0.85f)
+                portals.add(PortalDef(x1 = 192f, y1 = 434f, x2 = 286f, y2 = 408f, radius = 24f))
+                addDecor("leg", 266f, 570f, 7f, FLOOR_Y - 570f)
+                addDecor("leg", 304f, 570f, 7f, FLOOR_Y - 570f)
+                cols.add(conveyorCol(boxPoly(258f, 554f, 58f, 16f), speed = 0.95f))
+                addSolid(deckKind, 316f, 560f, 60f, FLOOR_Y - 560f)
+                addSolid("rim", 369f, 536f, 9f, 26f, 0.95f)
+            }
+            else -> {
+                // combo_master: Springboard -> Portal Warp -> Glass Skylight -> Victory Pedestal!
+                addDecor("plinth", 184f, 616f, 44f, FLOOR_Y - 616f)
+                cols.add(trampolineCol(boxPoly(176f, 600f, 60f, 16f), mul = 2.65f))
+                addSolid("wall", 252f, 450f, 12f, FLOOR_Y - 450f, 0.85f)
+                portals.add(PortalDef(x1 = 216f, y1 = 392f, x2 = 326f, y2 = 352f, radius = 24f))
+                cols.add(breakableGlassCol(boxPoly(292f, 456f, 68f, 12f)))
+                addSolid(pedKind, 286f, 552f, 84f, FLOOR_Y - 552f)
+            }
+        }
+
+        val windFn: ((Float) -> Float)? = spec.windBase?.let { wb ->
+            { t -> wb + sin(t * 1.4f + idx * 0.35f) * abs(wb) * 0.25f }
+        }
+
+        return LevelDef(
+            name = spec.name,
+            cat = spec.cat,
+            bgTheme = spec.bg,
+            material = spec.mat,
+            wind = windFn,
+            updraft = spec.updraft,
+            gravityMul = spec.grav,
+            blackHole = spec.bh,
+            colliders = cols,
+            portals = portals,
+            par = spec.par,
+            twistTag = spec.tag,
+            visual = LevelVisual.TwistStage(props = props, bh = spec.bh, updraft = spec.updraft)
+        )
+    }
+
+    private fun computePar(idx: Int, spec: HandcraftedSpec): Int {
+        if (spec.parOverride != null) return spec.parOverride
+        if (spec.name == "The Impossible Needle") return 5
+        var p = if (idx < 100) 2 else 3
+        if (spec.motion != "static" || spec.windBase != null || spec.bh != null) p = maxOf(p, 3)
+        if (idx >= 180 && (spec.mat == "ice" || spec.bh != null)) p = 4
+        return p.coerceIn(2, 5)
+    }
+
     private fun buildHandcraftedLevel(spec: HandcraftedSpec, idx: Int): LevelDef {
+        val par = computePar(idx, spec)
+        val bossTag = if (spec.name == "The Impossible Needle") "Boss Needle" else null
+
         if (spec.sigIdx != null) {
-            return buildSignatureLevel(spec.sigIdx, spec.bg)
+            val base = buildSignatureLevel(spec.sigIdx, spec.bg)
+            return base.copy(
+                par = par,
+                twistTag = bossTag
+            )
         }
 
         val cx = spec.cx
@@ -657,6 +950,9 @@ object LevelsCatalog {
             gravityMul = spec.grav,
             blackHole = spec.bh,
             colliders = colliders,
+            portals = emptyList(),
+            par = par,
+            twistTag = bossTag,
             visual = LevelVisual.Handcrafted(
                 model = spec.m,
                 idx = idx,
@@ -674,7 +970,33 @@ object LevelsCatalog {
         )
     }
 
-    val LEVELS: List<LevelDef> = ALL_300_SPECS.mapIndexed { i, spec -> buildHandcraftedLevel(spec, i) }
+    /**
+     * 340 TOTAL CAMPAIGN LEVELS (17 pages of 20):
+     * - All 300 original pre-made levels reverted 100% pure (zero substituted mechanics!)
+     * - 28 brand-new standalone Twist Levels inserted cleanly at every 12th slot (#12, #24, ..., #336)
+     * - 12 brand-new Endgame Showcase Twist Levels before #340 "The Infinity Crown"
+     */
+    val LEVELS: List<LevelDef> = buildList {
+        var origCursor = 0
+        var twistCursor = 0
+        var finaleCursor = 0
+        val total = ORIGINAL_299_SPECS.size + TWIST_28_SPECS.size + FINALE_12_SPECS.size + 1
+        for (pos in 0 until total) {
+            val lvlNum = pos + 1
+            when {
+                pos == total - 1 -> add(buildHandcraftedLevel(INFINITY_CROWN_SPEC, pos))
+                lvlNum % 12 == 0 && twistCursor < TWIST_28_SPECS.size -> {
+                    add(buildBespokeTwistLevel(TWIST_28_SPECS[twistCursor++], pos))
+                }
+                origCursor < ORIGINAL_299_SPECS.size -> {
+                    add(buildHandcraftedLevel(ORIGINAL_299_SPECS[origCursor++], pos))
+                }
+                finaleCursor < FINALE_12_SPECS.size -> {
+                    add(buildBespokeTwistLevel(FINALE_12_SPECS[finaleCursor++], pos))
+                }
+            }
+        }
+    }
 
     fun indexOfName(name: String): Int = LEVELS.indexOfFirst { it.name.equals(name, ignoreCase = true) }
 
@@ -696,29 +1018,137 @@ object LevelsCatalog {
         return pick.copy(name = "Daily: ${pick.name}")
     }
 
-    fun buildCustomLevel(shapes: List<CreatorShape>, env: String, mat: String): LevelDef {
+    fun buildCustomLevel(
+        shapes: List<CreatorShape>,
+        portals: List<com.example.data.CreatorPortal> = emptyList(),
+        env: String = "none",
+        mat: String = "normal",
+        title: String = "Custom Level",
+        par: Int = 3
+    ): LevelDef {
         val cols = shapes.map { s ->
-            val fMul = if (s.mat == "ice") 0.45f else 0.94f
-            val bMul = if (s.mat == "bouncy") 2.2f else 1.0f
-            staticCol(s.poly, fMul, bMul, s.mat)
+            when {
+                s.type == "conveyor" || s.mat.startsWith("conveyor") -> {
+                    val spd = if (s.aux != 0f) s.aux else if (s.mat == "conveyor_l") -0.9f else 0.9f
+                    conveyorCol(s.poly, speed = spd)
+                }
+                s.type == "glass" || s.mat == "glass" -> breakableGlassCol(s.poly)
+                s.type == "bumper" || s.mat == "bumper" -> bumperCol(s.poly, impulse = if (s.aux > 0f) s.aux else 1.95f)
+                s.type == "trampoline" || s.mat == "trampoline" -> trampolineCol(s.poly, mul = 2.65f)
+                else -> {
+                    val fMul = if (s.mat == "ice") 0.45f else 0.94f
+                    val bMul = if (s.mat == "bouncy") 2.2f else 1.0f
+                    staticCol(s.poly, fMul, bMul, s.mat)
+                }
+            }
         }.ifEmpty {
             listOf(staticCol(boxPoly(270f, 560f, 84f, 96f), 0.94f, 1.0f, mat))
         }
+        val portalDefs = portals.map { PortalDef(it.x1, it.y1, it.x2, it.y2, 24f) }
+        val bg = when (env) {
+            "lowg" -> "space"
+            "heavyg" -> "volcano"
+            "wind" -> "mountain"
+            "updraft" -> "japan"
+            else -> "desktop"
+        }
+        val grav = when (env) {
+            "lowg" -> 0.48f
+            "heavyg" -> 1.42f
+            else -> 1.0f
+        }
+        val updraft = if (env == "updraft") UpdraftDef(248f, 88f, -0.068f) else null
         return LevelDef(
-            name = "Custom Level",
+            name = title,
             cat = "Custom",
-            bgTheme = if (env == "lowg") "space" else if (env == "wind") "mountain" else "desktop",
+            bgTheme = bg,
             material = mat,
-            gravityMul = if (env == "lowg") 0.48f else 1.0f,
-            wind = if (env == "wind") { _ -> -0.042f } else null,
+            gravityMul = grav,
+            wind = if (env == "wind") { t -> -0.036f + sin(t * 1.5f) * 0.008f } else null,
+            updraft = updraft,
             colliders = cols,
+            portals = portalDefs,
+            par = par.coerceIn(1, 12),
             visual = LevelVisual.Custom(shapes)
         )
+    }
+
+    /**
+     * Endless Mode stage generator: alternates cleanly between crisp standalone Twist Stages
+     * (every 3rd stage starting at Stage 3) and progressively escalating handcrafted model stages,
+     * guaranteeing zero overlapping geometry.
+     */
+    fun generateEndlessStage(stage: Int, seedOffset: Int = 0): LevelDef {
+        val safeStage = stage.coerceAtLeast(1)
+        val hash = abs((safeStage * 73 + seedOffset * 19 + 13) * 2654435761L.toInt())
+
+        if (safeStage >= 3 && safeStage % 2 == 1) {
+            val allTwists = TWIST_28_SPECS + FINALE_12_SPECS
+            val pick = allTwists[(hash + safeStage) % allTwists.size]
+            val difficulty = ((safeStage - 1) / 20f).coerceIn(0f, 1f)
+            val wind = if (safeStage >= 7 && safeStage % 4 == 1) -(0.020f + difficulty * 0.014f) else pick.windBase
+            return buildBespokeTwistLevel(
+                pick.copy(
+                    name = "Endless #$safeStage · ${pick.name}",
+                    windBase = wind,
+                    par = 2
+                ),
+                safeStage
+            )
+        }
+
+        // Pick from handcrafted non-signature levels so every stage has crisp artwork
+        val poolIndices = ORIGINAL_299_SPECS.indices.filter {
+            ORIGINAL_299_SPECS[it].sigIdx == null && ORIGINAL_299_SPECS[it].name != "The Impossible Needle"
+        }
+        val baseIdx = poolIndices[hash % poolIndices.size]
+        val baseSpec = ORIGINAL_299_SPECS[baseIdx]
+
+        // Scale challenge smoothly with stage
+        val difficulty = ((safeStage - 1) / 20f).coerceIn(0f, 1f)
+        val w = (baseSpec.w * (1.06f - difficulty * 0.28f)).coerceIn(46f, 102f)
+        val h = baseSpec.h.coerceIn(68f, 134f)
+        val cx = (288f + ((hash % 50) - 10)).coerceIn(276f, 336f)
+        val motion = when {
+            safeStage <= 2 -> "static"
+            safeStage <= 5 -> if (safeStage % 2 == 0) "slide" else "static"
+            else -> when (hash % 5) {
+                0 -> "slide"
+                1 -> "elev"
+                2 -> "seesaw"
+                3 -> "tilt"
+                else -> "static"
+            }
+        }
+        val spd = (1.1f + difficulty * 1.05f).coerceAtMost(2.25f)
+        val amp = if (motion == "seesaw") (0.16f + difficulty * 0.14f) else (26f + difficulty * 24f)
+        val windBase = if (safeStage >= 6 && safeStage % 3 == 0) -(0.022f + difficulty * 0.014f) else null
+        val grav = when {
+            safeStage >= 9 && safeStage % 7 == 0 -> 0.54f
+            safeStage >= 12 && safeStage % 9 == 0 -> 1.34f
+            else -> 1.0f
+        }
+        val endlessSpec = baseSpec.copy(
+            name = "Endless #$safeStage · ${baseSpec.name}",
+            w = w,
+            h = h,
+            cx = cx,
+            motion = motion,
+            spd = spd,
+            amp = amp,
+            tilt = if (motion == "tilt") (if (hash % 2 == 0) 0.14f else -0.14f) else 0f,
+            windBase = windBase,
+            grav = grav,
+            bh = null,
+            parOverride = 2
+        )
+        return buildHandcraftedLevel(endlessSpec, baseIdx)
     }
 
     fun resolveModelKey(lvl: LevelDef): String = when (val vis = lvl.visual) {
         is LevelVisual.Signature -> "sig_${vis.index}"
         is LevelVisual.Handcrafted -> vis.model
+        is LevelVisual.TwistStage -> "twist_stage"
         is LevelVisual.Custom -> "custom"
     }
 
@@ -802,6 +1232,7 @@ object LevelsCatalog {
                     else -> lvl.material
                 }
             }
+            is LevelVisual.TwistStage -> return if (lvl.material == "ice") "ice" else "metal_hollow"
             is LevelVisual.Custom -> return lvl.material
         }
     }

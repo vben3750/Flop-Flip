@@ -31,8 +31,11 @@ class LevelMusicPlayer {
     @Volatile var activeTheme: String = "diner"
     @Volatile var activeSeed: Int = 0
     @Volatile var playing: Boolean = false
+    @Volatile var appBackgrounded: Boolean = false
 
     private var musicJob: Job? = null
+    @Volatile private var currentTrack: AudioTrack? = null
+    private val trackLock = Any()
 
     private data class MusicProfile(
         val bpm: Double,
@@ -156,107 +159,154 @@ class LevelMusicPlayer {
         activeTheme = theme
         activeSeed = levelSeed
         playing = shouldPlay
-        if (shouldPlay) startIfNeeded()
+        if (shouldPlay && !appBackgrounded) {
+            startIfNeeded()
+        } else if (!shouldPlay) {
+            killTrackImmediately()
+        }
+    }
+
+    fun pauseForBackground() {
+        appBackgrounded = true
+        killTrackImmediately()
+    }
+
+    fun resumeFromBackground() {
+        appBackgrounded = false
+        if (playing && !muted) {
+            startIfNeeded()
+        }
     }
 
     fun stop() {
         playing = false
-        musicJob?.cancel()
-        musicJob = null
+        killTrackImmediately()
+    }
+
+    private fun killTrackImmediately() {
+        synchronized(trackLock) {
+            musicJob?.cancel()
+            musicJob = null
+            val t = currentTrack
+            currentTrack = null
+            try {
+                t?.pause()
+                t?.flush()
+                t?.stop()
+                t?.release()
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun startIfNeeded() {
-        if (musicJob?.isActive == true) return
-        musicJob = scope.launch {
-            var track: AudioTrack? = null
-            try {
-                val minBuf = AudioTrack.getMinBufferSize(
-                    sampleRate,
-                    AudioFormat.CHANNEL_OUT_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT
-                ).coerceAtLeast(4096)
-                track = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_GAME)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .build()
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(sampleRate)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build()
-                    )
-                    .setBufferSizeInBytes(minBuf * 2)
-                    .setTransferMode(AudioTrack.MODE_STREAM)
-                    .build()
-                track.play()
-
-                var stepIdx = 0
-                var leadPhase = 0.0
-                var bassPhase = 0.0
-                var padPhase = 0.0
-                val chunkSamples = 2048
-                val pcm = ShortArray(chunkSamples)
-                var sampleInStep = 0
-
-                while (isActive) {
-                    val gain = if (muted || !playing) 0.0 else (volMaster * volMusic).toDouble().coerceIn(0.0, 1.0)
-                    if (gain <= 0.005) {
-                        pcm.fill(0)
-                        track.write(pcm, 0, pcm.size)
-                        delay(45L)
-                        continue
-                    }
-
-                    val prof = profileFor(activeTheme, activeSeed)
-                    val stepDurSec = 60.0 / prof.bpm / 2.0 // eighth-note pulse
-                    val stepLenSamples = (stepDurSec * sampleRate).toInt().coerceAtLeast(800)
-
-                    for (i in 0 until chunkSamples) {
-                        val patPos = stepIdx % prof.pattern.size
-                        val noteSlot = (prof.pattern[patPos] + (abs(activeSeed) % 3)) % prof.scale.size
-                        val leadFreq = prof.scale[noteSlot]
-                        val bassFreq = prof.bassScale[(stepIdx / 2) % prof.bassScale.size]
-                        val padFreq = bassFreq * 1.5
-
-                        val p = sampleInStep.toDouble() / stepLenSamples
-                        val leadEnv = (1.0 - exp(-p * 32.0)) * exp(-p * 4.4)
-                        val bassEnv = (1.0 - exp(-p * 24.0)) * exp(-p * 2.6)
-
-                        leadPhase += 2.0 * PI * leadFreq / sampleRate
-                        bassPhase += 2.0 * PI * bassFreq / sampleRate
-                        padPhase += 2.0 * PI * padFreq / sampleRate
-
-                        val leadRaw = when (prof.leadWave) {
-                            "triangle" -> (2.0 / PI) * asin(sin(leadPhase))
-                            "square" -> if (sin(leadPhase) >= 0.0) 0.45 else -0.45
-                            "softsaw" -> sin(leadPhase) * 0.65 + sin(leadPhase * 2.0) * 0.25 + sin(leadPhase * 3.0) * 0.10
-                            else -> sin(leadPhase)
-                        }
-                        val bassRaw = sin(bassPhase) * 0.72 + (2.0 / PI) * asin(sin(bassPhase)) * 0.28
-                        val padRaw = sin(padPhase) * 0.16
-
-                        val mixed = (leadRaw * leadEnv * 0.11 + bassRaw * bassEnv * 0.12 + padRaw * 0.05) * gain
-                        pcm[i] = (tanh(mixed * 1.1).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
-
-                        sampleInStep++
-                        if (sampleInStep >= stepLenSamples) {
-                            sampleInStep = 0
-                            stepIdx++
-                        }
-                    }
-                    track.write(pcm, 0, pcm.size)
-                }
-            } catch (_: Throwable) {
-                // Gracefully ignore audio errors on headless environments
-            } finally {
+        if (appBackgrounded) return
+        synchronized(trackLock) {
+            if (musicJob?.isActive == true) return
+            musicJob = scope.launch {
+                var track: AudioTrack? = null
                 try {
-                    track?.stop()
-                    track?.release()
+                    val minBuf = AudioTrack.getMinBufferSize(
+                        sampleRate,
+                        AudioFormat.CHANNEL_OUT_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT
+                    ).coerceAtLeast(2048)
+                    track = AudioTrack.Builder()
+                        .setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_GAME)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build()
+                        )
+                        .setAudioFormat(
+                            AudioFormat.Builder()
+                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                .setSampleRate(sampleRate)
+                                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                .build()
+                        )
+                        .setBufferSizeInBytes(minBuf)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .build()
+                    synchronized(trackLock) {
+                        if (appBackgrounded || !playing) {
+                            track?.release()
+                            return@launch
+                        }
+                        currentTrack = track
+                    }
+                    track.play()
+
+                    var stepIdx = 0
+                    var leadPhase = 0.0
+                    var bassPhase = 0.0
+                    var padPhase = 0.0
+                    val chunkSamples = 1024
+                    val pcm = ShortArray(chunkSamples)
+                    var sampleInStep = 0
+
+                    while (isActive && !appBackgrounded && playing) {
+                        val gain = if (muted || !playing || appBackgrounded) 0.0 else (volMaster * volMusic).toDouble().coerceIn(0.0, 1.0)
+                        if (gain <= 0.005) {
+                            pcm.fill(0)
+                            track.write(pcm, 0, pcm.size)
+                            delay(35L)
+                            continue
+                        }
+
+                        val prof = profileFor(activeTheme, activeSeed)
+                        val stepDurSec = 60.0 / prof.bpm / 2.0
+                        val stepLenSamples = (stepDurSec * sampleRate).toInt().coerceAtLeast(800)
+
+                        for (i in 0 until chunkSamples) {
+                            val patPos = stepIdx % prof.pattern.size
+                            val noteSlot = (prof.pattern[patPos] + (abs(activeSeed) % 3)) % prof.scale.size
+                            val leadFreq = prof.scale[noteSlot]
+                            val bassFreq = prof.bassScale[(stepIdx / 2) % prof.bassScale.size]
+                            val padFreq = bassFreq * 1.5
+
+                            val p = sampleInStep.toDouble() / stepLenSamples
+                            val leadEnv = (1.0 - exp(-p * 32.0)) * exp(-p * 4.4)
+                            val bassEnv = (1.0 - exp(-p * 24.0)) * exp(-p * 2.6)
+
+                            leadPhase += 2.0 * PI * leadFreq / sampleRate
+                            bassPhase += 2.0 * PI * bassFreq / sampleRate
+                            padPhase += 2.0 * PI * padFreq / sampleRate
+
+                            val leadRaw = when (prof.leadWave) {
+                                "triangle" -> (2.0 / PI) * asin(sin(leadPhase))
+                                "square" -> if (sin(leadPhase) >= 0.0) 0.45 else -0.45
+                                "softsaw" -> sin(leadPhase) * 0.65 + sin(leadPhase * 2.0) * 0.25 + sin(leadPhase * 3.0) * 0.10
+                                else -> sin(leadPhase)
+                            }
+                            val bassRaw = sin(bassPhase) * 0.72 + (2.0 / PI) * asin(sin(bassPhase)) * 0.28
+                            val padRaw = sin(padPhase) * 0.16
+
+                            val mixed = (leadRaw * leadEnv * 0.11 + bassRaw * bassEnv * 0.12 + padRaw * 0.05) * gain
+                            pcm[i] = (tanh(mixed * 1.1).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+
+                            sampleInStep++
+                            if (sampleInStep >= stepLenSamples) {
+                                sampleInStep = 0
+                                stepIdx++
+                            }
+                        }
+                        if (!appBackgrounded && playing) {
+                            track.write(pcm, 0, pcm.size)
+                        }
+                    }
                 } catch (_: Throwable) {
+                } finally {
+                    synchronized(trackLock) {
+                        if (currentTrack === track) currentTrack = null
+                    }
+                    try {
+                        track?.pause()
+                        track?.flush()
+                        track?.stop()
+                        track?.release()
+                    } catch (_: Throwable) {
+                    }
                 }
             }
         }

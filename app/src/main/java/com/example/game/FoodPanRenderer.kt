@@ -64,7 +64,8 @@ fun DrawScope.drawPanGraphic(
     angleRad: Float,
     scale: Float = 1f,
     isCharging: Boolean = false,
-    chargePower: Float = 0f
+    chargePower: Float = 0f,
+    inCancelZone: Boolean = false
 ) {
     withTransform({
         translate(left = x, top = y)
@@ -73,16 +74,17 @@ fun DrawScope.drawPanGraphic(
         if (isCharging && chargePower > 0.01f) {
             val bx = -58f
             val by = 24f
-            val bw = 72f
-            val bh = 6.5f
+            val bw = 76f
+            val bh = 7.5f
             drawRoundRect(
                 color = Color(0xFFE4E4E7),
                 topLeft = Offset(bx, by),
                 size = Size(bw, bh),
-                cornerRadius = CornerRadius(3.25f, 3.25f)
+                cornerRadius = CornerRadius(3.75f, 3.75f)
             )
             val fw = max(5f, bw * chargePower)
             val barColor = when {
+                inCancelZone -> Color(0xFF94A3B8)
                 chargePower > 0.85f -> Color(0xFFEF4444)
                 chargePower > 0.55f -> Color(0xFFF59E0B)
                 else -> Color(0xFF18181B)
@@ -91,8 +93,13 @@ fun DrawScope.drawPanGraphic(
                 color = barColor,
                 topLeft = Offset(bx, by),
                 size = Size(fw, bh),
-                cornerRadius = CornerRadius(3.25f, 3.25f)
+                cornerRadius = CornerRadius(3.75f, 3.75f)
             )
+            // Subtle tactile notch ticks along the charge meter
+            for (n in 1..7) {
+                val nx = bx + (bw / 8f) * n
+                drawLine(Color.White.copy(alpha = 0.55f), Offset(nx, by + 1f), Offset(nx, by + bh - 1f), 1f)
+            }
         }
 
         rotate(degrees = angleRad * 180f / PI.toFloat(), pivot = Offset.Zero) {
@@ -200,13 +207,14 @@ fun DrawScope.drawPanGraphic(
     }
 }
 
-fun DrawScope.drawFoodNodes(fdef: FoodSkin, nodes: List<VerletNode>) {
+fun DrawScope.drawFoodNodes(fdef: FoodSkin, nodes: List<VerletNode>, squash: Float = 0f) {
     if (nodes.size < 2) return
     drawFoodFromCoords(
         fdef = fdef,
         count = nodes.size,
         getX = { nodes[it].x },
-        getY = { nodes[it].y }
+        getY = { nodes[it].y },
+        squash = squash
     )
 }
 
@@ -216,7 +224,8 @@ fun DrawScope.drawFoodGraphic(fdef: FoodSkin, pts: List<Vec2>) {
         fdef = fdef,
         count = pts.size,
         getX = { pts[it].x },
-        getY = { pts[it].y }
+        getY = { pts[it].y },
+        squash = 0f
     )
 }
 
@@ -224,7 +233,8 @@ private inline fun DrawScope.drawFoodFromCoords(
     fdef: FoodSkin,
     count: Int,
     getX: (Int) -> Float,
-    getY: (Int) -> Float
+    getY: (Int) -> Float,
+    squash: Float = 0f
 ) {
     if (fdef.rig == "strip") {
         val path = sharedStripPath.apply {
@@ -241,10 +251,11 @@ private inline fun DrawScope.drawFoodFromCoords(
         }
         val cap = StrokeCap.Round
         val join = StrokeJoin.Round
-        drawPath(path, fdef.c3, style = Stroke(width = 13.5f, cap = cap, join = join))
-        drawPath(path, fdef.c1, style = Stroke(width = 10.5f, cap = cap, join = join))
-        drawPath(path, fdef.c2, style = Stroke(width = 4.2f, cap = cap, join = join))
-        drawPath(path, fdef.c1, style = Stroke(width = 1.6f, cap = cap, join = join))
+        val thicknessScale = (1f - squash * 0.35f).coerceIn(0.75f, 1.32f)
+        drawPath(path, fdef.c3, style = Stroke(width = 13.5f * thicknessScale, cap = cap, join = join))
+        drawPath(path, fdef.c1, style = Stroke(width = 10.5f * thicknessScale, cap = cap, join = join))
+        drawPath(path, fdef.c2, style = Stroke(width = 4.2f * thicknessScale, cap = cap, join = join))
+        drawPath(path, fdef.c1, style = Stroke(width = 1.6f * thicknessScale, cap = cap, join = join))
         return
     }
 
@@ -260,10 +271,13 @@ private inline fun DrawScope.drawFoodFromCoords(
     val cy = (p0y + pLastY + midY) / 3f
     val angDeg = atan2(pLastY - p0y, pLastX - p0x) * 180f / PI.toFloat()
 
+    val sx = (1f + squash * 0.42f).coerceIn(0.72f, 1.35f)
+    val sy = (1f - squash * 0.34f + abs(chainFlex) * 0.008f).coerceIn(0.72f, 1.38f)
+
     withTransform({
         translate(cx, cy)
         rotate(angDeg, Offset.Zero)
-        scale(1f, 1f + abs(chainFlex) * 0.008f, Offset.Zero)
+        scale(sx, sy, Offset.Zero)
         translate(0f, chainFlex * 0.22f)
     }) {
         when (fdef.id) {

@@ -9,10 +9,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.audio.HapticManager
 import com.example.audio.LevelMusicPlayer
 import com.example.audio.SoundEffects
 import com.example.data.AchievementDef
 import com.example.data.AchievementsCatalog
+import com.example.data.CommunityLevelUi
+import com.example.data.CreatorPortal
 import com.example.data.CreatorShape
 import com.example.data.CreatorTool
 import com.example.data.FoodSkin
@@ -22,15 +25,17 @@ import com.example.data.GameOptions
 import com.example.data.GameSaveState
 import com.example.data.PlaySource
 import com.example.data.SaveRepository
+import com.example.data.ShareCodeCodec
 import com.example.data.SkinsCatalog
 import com.example.data.ToastItem
-import com.example.game.FRAME_DT
+import com.example.data.TrickSummary
+import com.example.game.FlipTrickMetrics
 import com.example.game.LevelDef
 import com.example.game.LevelsCatalog
 import com.example.game.PhysicsCallbacks
 import com.example.game.PhysicsEngine
-import com.example.game.Vec2
 import com.example.game.boxPoly
+import com.example.game.octPoly
 import com.example.game.rotatedBoxPoly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -50,7 +55,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.random.Random
 
-enum class ActiveModal { NONE, WIN, WHEEL, LEVELS, SKINS, ACHIEVEMENTS, OPTIONS, CREDITS }
+enum class ActiveModal { NONE, WIN, ENDLESS_OVER, WHEEL, LEVELS, SKINS, ACHIEVEMENTS, OPTIONS, CREDITS, COMMUNITY }
 
 data class CreatorDragState(val x1: Float, val y1: Float, val x2: Float, val y2: Float)
 
@@ -72,11 +77,19 @@ data class GameUiState(
     val save: GameSaveState = GameSaveState(),
     val activeModal: ActiveModal = ActiveModal.NONE,
     val earnedBoxOnWin: Boolean = false,
+    val lastWinStars: Int = 0,
+    val lastWinPar: Int = 2,
+    val lastTrickSummary: TrickSummary = TrickSummary(),
+    val endlessStage: Int = 1,
+    val endlessLives: Int = 3,
+    val endlessScore: Int = 0,
+    val endlessSeed: Int = 0,
     val wheel: WheelUiState = WheelUiState(),
     val creatorTool: CreatorTool = CreatorTool.BLOCK,
     val creatorMat: String = "normal",
     val creatorEnv: String = "none",
     val creatorShapes: List<CreatorShape> = emptyList(),
+    val creatorPortals: List<CreatorPortal> = emptyList(),
     val creatorDrag: CreatorDragState? = null,
     val creatorPhoto: ImageBitmap? = null,
     val toasts: List<ToastItem> = emptyList()
@@ -87,6 +100,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = SaveRepository(application.applicationContext)
     private val sound = SoundEffects()
     private val musicPlayer = LevelMusicPlayer()
+    private val haptics = HapticManager(application.applicationContext)
 
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
@@ -103,11 +117,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     val physics = PhysicsEngine(object : PhysicsCallbacks {
         override fun onFlip(power: Float) {
-            val fdef = SkinsCatalog.foodById(_uiState.value.save.equippedFood)
+            val st = _uiState.value
+            val fdef = SkinsCatalog.foodById(st.save.equippedFood)
             sound.playFlip(power, fdef.id, fdef.st)
-            _uiState.update { st ->
-                val updatedSave = st.save.copy(totalFlips = st.save.totalFlips + 1)
-                st.copy(levelFlips = st.levelFlips + 1, save = updatedSave)
+            haptics.playFlipRelease(power)
+            _uiState.update { cur ->
+                val updatedSave = cur.save.copy(totalFlips = cur.save.totalFlips + 1)
+                cur.copy(levelFlips = cur.levelFlips + 1, save = updatedSave)
             }
             checkAchievements()
             persistAsync()
@@ -115,10 +131,74 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
         override fun onChargeTick(stepIndex: Int) {
             sound.playChargeTick(stepIndex)
+            haptics.playChargeTick(stepIndex)
+        }
+
+        override fun onChargeCancelled() {
+            sound.playCancelCharge()
+            haptics.playCancel()
         }
 
         override fun onImpact(intensity: Float, material: String, food: FoodSkin, surface: String, modelKey: String) {
             sound.playImpact(intensity, material, food.id, food.st, surface, modelKey)
+            haptics.playImpact(intensity)
+        }
+
+        override fun onGlassBroken() {
+            sound.playGlassShatter()
+            haptics.playGlassShatter()
+            _uiState.update { st ->
+                st.copy(save = st.save.copy(glassBroken = st.save.glassBroken + 1))
+            }
+            checkAchievements()
+            persistAsync()
+        }
+
+        override fun onBumperHit() {
+            sound.playBumperBoing()
+            haptics.playBumper()
+            _uiState.update { st ->
+                st.copy(save = st.save.copy(bumpersHit = st.save.bumpersHit + 1))
+            }
+            checkAchievements()
+            persistAsync()
+        }
+
+        override fun onTrampolineHit() {
+            sound.playTrampolineBoing()
+            haptics.playBumper()
+        }
+
+        override fun onPortalUsed() {
+            sound.playPortalWarp()
+            haptics.playPortalWarp()
+            _uiState.update { st ->
+                st.copy(save = st.save.copy(portalsUsed = st.save.portalsUsed + 1))
+            }
+            checkAchievements()
+            persistAsync()
+        }
+
+        override fun onFloorMiss() {
+            val st = _uiState.value
+            if (st.playSource == PlaySource.ENDLESS && st.mode == GameMode.PLAYING) {
+                val nextLives = max(0, st.endlessLives - 1)
+                sound.playHeartLost()
+                haptics.playCancel()
+                if (nextLives <= 0) {
+                    handleEndlessGameOver(st)
+                } else {
+                    _uiState.update { cur ->
+                        cur.copy(
+                            endlessLives = nextLives,
+                            save = cur.save.copy(curTrickStreak = 0)
+                        )
+                    }
+                    persistAsync()
+                }
+            } else if (st.save.curTrickStreak > 0) {
+                _uiState.update { cur -> cur.copy(save = cur.save.copy(curTrickStreak = 0)) }
+            }
         }
 
         override fun onSkyHigh() {
@@ -129,8 +209,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        override fun onLevelWin() {
-            handleLevelWin()
+        override fun onLevelWin(tricks: FlipTrickMetrics) {
+            handleLevelWin(tricks)
         }
 
         override fun onAddAirTime(dt: Float) {
@@ -149,6 +229,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     })
 
+    // ---- Strict Background Audio & Lifecycle Silence ----
+
+    fun onAppBackgrounded() {
+        physics.cancelCharge(notifyUser = false)
+        musicPlayer.pauseForBackground()
+        sound.pauseForBackground()
+    }
+
+    fun onAppForegrounded() {
+        sound.resumeFromBackground()
+        val cur = _uiState.value
+        val shouldPlay = cur.mode == GameMode.PLAYING || cur.mode == GameMode.WON
+        musicPlayer.resumeFromBackground()
+        musicPlayer.setTrack(cur.activeLevel.bgTheme, cur.activeLevel.name.hashCode(), shouldPlay)
+    }
+
     private fun syncAudioSettings(save: GameSaveState) {
         sound.muted = save.muted
         sound.volMaster = save.opts.volMaster
@@ -160,6 +256,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         musicPlayer.muted = save.muted
         musicPlayer.volMaster = save.opts.volMaster
         musicPlayer.volMusic = save.opts.volMusic
+
+        haptics.enabled = save.opts.haptics
     }
 
     private fun syncLevelMusic(mode: GameMode, lvl: LevelDef) {
@@ -170,6 +268,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         musicPlayer.stop()
+        sound.pauseForBackground()
     }
 
     init {
@@ -181,6 +280,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 st.copy(
                     save = loaded,
                     creatorShapes = loaded.customShapes,
+                    creatorPortals = loaded.customPortals,
                     creatorEnv = loaded.customEnv
                 )
             }
@@ -193,7 +293,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val cur = _uiState.value
         if (cur.mode == GameMode.MENU) return
         val fdef = SkinsCatalog.foodById(cur.save.equippedFood)
-        physics.stepRealTime(frameDtSec, cur.mode, cur.activeLevel, fdef, cur.save.opts)
+        val panSkin = SkinsCatalog.panById(cur.save.equippedPan)
+        physics.stepRealTime(frameDtSec, cur.mode, cur.activeLevel, fdef, panSkin, cur.save.opts)
         drawTick.longValue++
     }
 
@@ -219,7 +320,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 activeLevel = lvl,
                 levelFlips = 0,
                 activeModal = ActiveModal.NONE,
-                earnedBoxOnWin = false
+                earnedBoxOnWin = false,
+                lastTrickSummary = TrickSummary()
             )
         }
     }
@@ -237,19 +339,85 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 activeLevel = lvl,
                 levelFlips = 0,
                 activeModal = ActiveModal.NONE,
-                earnedBoxOnWin = false
+                earnedBoxOnWin = false,
+                lastTrickSummary = TrickSummary()
             )
         }
     }
 
+    fun startEndlessMode() {
+        val seed = Random.nextInt(1, 9999)
+        val lvl = LevelsCatalog.generateEndlessStage(1, seed)
+        physics.clearEffects()
+        physics.resetFoodToPan(SkinsCatalog.foodById(_uiState.value.save.equippedFood))
+        syncLevelMusic(GameMode.PLAYING, lvl)
+        drawTick.longValue++
+        _uiState.update {
+            it.copy(
+                mode = GameMode.PLAYING,
+                playSource = PlaySource.ENDLESS,
+                activeLevel = lvl,
+                levelFlips = 0,
+                endlessStage = 1,
+                endlessLives = 3,
+                endlessScore = 0,
+                endlessSeed = seed,
+                activeModal = ActiveModal.NONE,
+                earnedBoxOnWin = false,
+                lastTrickSummary = TrickSummary()
+            )
+        }
+    }
+
+    private fun advanceEndlessStage(nextStage: Int, nextScore: Int, seed: Int) {
+        val lvl = LevelsCatalog.generateEndlessStage(nextStage, seed)
+        physics.clearEffects()
+        physics.resetFoodToPan(SkinsCatalog.foodById(_uiState.value.save.equippedFood))
+        syncLevelMusic(GameMode.PLAYING, lvl)
+        drawTick.longValue++
+        _uiState.update {
+            it.copy(
+                mode = GameMode.PLAYING,
+                playSource = PlaySource.ENDLESS,
+                activeLevel = lvl,
+                levelFlips = 0,
+                endlessStage = nextStage,
+                endlessScore = nextScore,
+                activeModal = ActiveModal.NONE
+            )
+        }
+    }
+
+    private fun handleEndlessGameOver(st: GameUiState) {
+        physics.cancelCharge(notifyUser = false)
+        val bestStage = max(st.save.endlessBestStage, st.endlessStage)
+        val bestScore = max(st.save.endlessBestScore, st.endlessScore)
+        val updatedSave = st.save.copy(
+            endlessBestStage = bestStage,
+            endlessBestScore = bestScore,
+            curTrickStreak = 0
+        )
+        _uiState.update {
+            it.copy(
+                mode = GameMode.WON,
+                endlessLives = 0,
+                save = updatedSave,
+                activeModal = ActiveModal.ENDLESS_OVER
+            )
+        }
+        checkAchievements()
+        persistAsync()
+    }
+
     fun enterCreatorMode() {
-        physics.cancelCharge()
+        physics.cancelCharge(notifyUser = false)
         musicPlayer.setTrack("diner", 0, false)
         _uiState.update { st ->
             st.copy(
                 mode = GameMode.CREATOR,
                 activeModal = ActiveModal.NONE,
                 creatorShapes = st.creatorShapes.ifEmpty { st.save.customShapes },
+                creatorPortals = st.creatorPortals.ifEmpty { st.save.customPortals },
                 creatorEnv = st.save.customEnv
             )
         }
@@ -257,7 +425,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playCustomLevel() {
         val st = _uiState.value
-        val customLvl = LevelsCatalog.buildCustomLevel(st.creatorShapes, st.creatorEnv, st.creatorMat)
+        val customLvl = LevelsCatalog.buildCustomLevel(
+            shapes = st.creatorShapes,
+            portals = st.creatorPortals,
+            env = st.creatorEnv,
+            mat = st.creatorMat
+        )
         physics.clearEffects()
         physics.resetFoodToPan(SkinsCatalog.foodById(st.save.equippedFood))
         syncLevelMusic(GameMode.PLAYING, customLvl)
@@ -268,13 +441,80 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 activeLevel = customLvl,
                 levelFlips = 0,
                 activeModal = ActiveModal.NONE,
-                earnedBoxOnWin = false
+                earnedBoxOnWin = false,
+                lastTrickSummary = TrickSummary()
             )
         }
     }
 
+    fun playCommunityLevel(level: CommunityLevelUi) {
+        val lvl = level.toPlayableLevelDef()
+        physics.clearEffects()
+        physics.resetFoodToPan(SkinsCatalog.foodById(_uiState.value.save.equippedFood))
+        syncLevelMusic(GameMode.PLAYING, lvl)
+        drawTick.longValue++
+        _uiState.update {
+            it.copy(
+                mode = GameMode.PLAYING,
+                playSource = PlaySource.COMMUNITY,
+                activeLevel = lvl,
+                levelFlips = 0,
+                activeModal = ActiveModal.NONE,
+                earnedBoxOnWin = false,
+                lastTrickSummary = TrickSummary()
+            )
+        }
+    }
+
+    fun exportCreatorShareCode(title: String = "Custom Level"): String {
+        val st = _uiState.value
+        return ShareCodeCodec.encode(
+            title = title,
+            env = st.creatorEnv,
+            par = 3,
+            shapes = st.creatorShapes,
+            portals = st.creatorPortals
+        )
+    }
+
+    fun importShareCodeAndPlay(code: String): Boolean {
+        val decoded = ShareCodeCodec.decode(code) ?: return false
+        val lvl = LevelsCatalog.buildCustomLevel(
+            shapes = decoded.shapes,
+            portals = decoded.portals,
+            env = decoded.env,
+            mat = "normal",
+            title = decoded.title,
+            par = decoded.par
+        )
+        physics.clearEffects()
+        physics.resetFoodToPan(SkinsCatalog.foodById(_uiState.value.save.equippedFood))
+        syncLevelMusic(GameMode.PLAYING, lvl)
+        drawTick.longValue++
+        _uiState.update {
+            it.copy(
+                mode = GameMode.PLAYING,
+                playSource = PlaySource.COMMUNITY,
+                activeLevel = lvl,
+                levelFlips = 0,
+                activeModal = ActiveModal.NONE,
+                earnedBoxOnWin = false,
+                lastTrickSummary = TrickSummary()
+            )
+        }
+        return true
+    }
+
+    fun recordCommunityUploadSuccess() {
+        _uiState.update { st ->
+            st.copy(save = st.save.copy(communityUploads = st.save.communityUploads + 1))
+        }
+        checkAchievements()
+        persistAsync()
+    }
+
     fun returnToMainMenu() {
-        physics.cancelCharge()
+        physics.cancelCharge(notifyUser = false)
         musicPlayer.setTrack("diner", 0, false)
         _uiState.update {
             it.copy(
@@ -295,7 +535,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val st = _uiState.value
         if (st.mode != GameMode.PLAYING || st.activeModal != ActiveModal.NONE) return
 
-        // 1. Check interactive tap on the level's model (only while food rests on pan so aiming isn't disrupted mid-air)
+        // 1. Check interactive tap on the level's model (only while food rests on pan)
         if (physics.foodState == FoodState.ON_PAN && physics.hitTestModel(st.activeLevel, wx, wy)) {
             val surf = LevelsCatalog.resolveSurfaceSound(st.activeLevel)
             val mKey = LevelsCatalog.resolveModelKey(st.activeLevel)
@@ -306,29 +546,46 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        // 2. Default: start charging the frying pan throw
-        physics.startCharge()
+        // 2. Default: start charging the frying pan throw (supports both Tap-Hold and Drag-to-Aim)
+        physics.startCharge(wx, wy, st.save.opts)
+    }
+
+    fun onPlayPointerMove(wx: Float, wy: Float) {
+        val st = _uiState.value
+        if (st.mode != GameMode.PLAYING || st.activeModal != ActiveModal.NONE) return
+        physics.updateChargePointer(wx, wy, st.save.opts)
     }
 
     fun onPlayPointerUp() {
-        if (_uiState.value.mode == GameMode.PLAYING && _uiState.value.activeModal == ActiveModal.NONE) {
-            physics.releaseCharge(_uiState.value.save.opts)
+        val st = _uiState.value
+        if (st.mode == GameMode.PLAYING && st.activeModal == ActiveModal.NONE) {
+            val panSkin = SkinsCatalog.panById(st.save.equippedPan)
+            physics.releaseCharge(st.save.opts, panSkin)
         } else {
-            physics.cancelCharge()
+            physics.cancelCharge(notifyUser = false)
         }
     }
 
     fun onPlayPointerCancel() {
-        physics.cancelCharge()
+        physics.cancelCharge(notifyUser = true)
     }
 
     fun nextLevelFromWin() {
         val st = _uiState.value
-        if (st.playSource == PlaySource.CAMPAIGN) {
-            val next = if (st.currentLevelIdx + 1 < LevelsCatalog.LEVELS.size) st.currentLevelIdx + 1 else 0
-            enterCampaignLevel(next)
-        } else {
-            enterCampaignLevel(min(st.save.highestUnlocked, LevelsCatalog.LEVELS.lastIndex))
+        when (st.playSource) {
+            PlaySource.CAMPAIGN -> {
+                val next = if (st.currentLevelIdx + 1 < LevelsCatalog.LEVELS.size) st.currentLevelIdx + 1 else 0
+                enterCampaignLevel(next)
+            }
+            PlaySource.ENDLESS -> {
+                advanceEndlessStage(st.endlessStage + 1, st.endlessScore, st.endlessSeed)
+            }
+            PlaySource.COMMUNITY -> {
+                openModal(ActiveModal.COMMUNITY)
+            }
+            else -> {
+                enterCampaignLevel(min(st.save.highestUnlocked, LevelsCatalog.LEVELS.lastIndex))
+            }
         }
     }
 
@@ -338,16 +595,102 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             PlaySource.CAMPAIGN -> enterCampaignLevel(st.currentLevelIdx)
             PlaySource.DAILY -> enterDailyLevel()
             PlaySource.CUSTOM -> playCustomLevel()
+            PlaySource.ENDLESS -> startEndlessMode()
+            PlaySource.COMMUNITY -> {
+                physics.clearEffects()
+                physics.resetFoodToPan(SkinsCatalog.foodById(st.save.equippedFood))
+                syncLevelMusic(GameMode.PLAYING, st.activeLevel)
+                _uiState.update {
+                    it.copy(
+                        mode = GameMode.PLAYING,
+                        levelFlips = 0,
+                        activeModal = ActiveModal.NONE
+                    )
+                }
+            }
         }
     }
 
-    private fun handleLevelWin() {
+    private fun computeTrickSummary(
+        flips: Int,
+        lvl: LevelDef,
+        metrics: FlipTrickMetrics,
+        prevStreak: Int
+    ): TrickSummary {
+        val tags = mutableListOf<String>()
+        var base = 100
+        if (flips == 1) {
+            tags.add("1st-Try Swish +150")
+            base += 150
+        }
+        val spins = (metrics.totalRotationRad / (2f * PI.toFloat())).toInt()
+        when {
+            spins >= 2 -> {
+                tags.add("720° Mega Spin +140")
+                base += 140
+            }
+            spins >= 1 -> {
+                tags.add("360° Flip Spin +80")
+                base += 80
+            }
+        }
+        if (metrics.minAirY < 130f) {
+            tags.add("Sky High Arc +90")
+            base += 90
+        }
+        if (metrics.usedPortal) {
+            tags.add("Portal Warp +120")
+            base += 120
+        }
+        if (metrics.hitBumper) {
+            tags.add("Bumper Bank +110")
+            base += 110
+        }
+        if (metrics.hitTrampoline) {
+            tags.add("Spring Launch +100")
+            base += 100
+        }
+        if (metrics.brokeGlass) {
+            tags.add("Glass Shatter +100")
+            base += 100
+        }
+        if (metrics.rodeConveyor) {
+            tags.add("Conveyor Stick +90")
+            base += 90
+        }
+        if (lvl.wind != null) {
+            tags.add("Wind Tamer +60")
+            base += 60
+        }
+        val hasStyleTrick = tags.isNotEmpty()
+        val nextStreak = if (hasStyleTrick) prevStreak + 1 else 1
+        val mult = nextStreak.coerceIn(1, 10)
+        return TrickSummary(
+            tricks = tags,
+            basePoints = base,
+            streakMultiplier = mult,
+            totalPoints = base * mult
+        )
+    }
+
+    private fun handleLevelWin(tricks: FlipTrickMetrics) {
         val st = _uiState.value
         if (st.mode == GameMode.WON) return
-        sound.playWin()
-        physics.spawnConfetti()
 
         val lvl = st.activeLevel
+        val par = lvl.par.coerceAtLeast(2)
+        val starsEarned = when {
+            st.levelFlips <= 1 -> 3
+            st.levelFlips <= par -> 2
+            else -> 1
+        }
+        val trickSummary = computeTrickSummary(st.levelFlips, lvl, tricks, st.save.curTrickStreak)
+
+        sound.playWin()
+        if (trickSummary.tricks.size >= 2) sound.playTrickShot(trickSummary.streakMultiplier)
+        haptics.playWin(starsEarned)
+        physics.spawnConfetti()
+
         var s = st.save
         var earnedBoxNow = false
 
@@ -360,11 +703,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 if (prevBest == null || st.levelFlips < prevBest) {
                     best[st.currentLevelIdx] = st.levelFlips
                 }
+                val starsMap = s.levelStars.toMutableMap()
+                val prevStars = starsMap[st.currentLevelIdx] ?: 0
+                if (starsEarned > prevStars) {
+                    starsMap[st.currentLevelIdx] = starsEarned
+                }
                 val newHigh = if (st.currentLevelIdx + 1 > s.highestUnlocked && st.currentLevelIdx + 1 < LevelsCatalog.LEVELS.size) {
                     st.currentLevelIdx + 1
                 } else s.highestUnlocked
 
-                s = s.copy(cleared = cleared, levelBestFlips = best, highestUnlocked = newHigh)
+                s = s.copy(
+                    cleared = cleared,
+                    levelBestFlips = best,
+                    levelStars = starsMap,
+                    highestUnlocked = newHigh
+                )
                 val totalCleared = s.completedCount
                 val foodMilestones = totalCleared / 5
                 if (foodMilestones > s.claimedFoodMilestones) {
@@ -391,6 +744,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             PlaySource.CUSTOM -> {
                 s = s.copy(customWins = s.customWins + 1)
             }
+            PlaySource.COMMUNITY -> {
+                s = s.copy(customWins = s.customWins + 1)
+            }
+            PlaySource.ENDLESS -> {
+                val nextScore = st.endlessScore + trickSummary.totalPoints
+                val nextBestStage = max(s.endlessBestStage, st.endlessStage)
+                val nextBestScore = max(s.endlessBestScore, nextScore)
+                s = s.copy(
+                    endlessBestStage = nextBestStage,
+                    endlessBestScore = nextBestScore
+                )
+            }
         }
 
         if (st.levelFlips == 1) {
@@ -404,16 +769,56 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             s = s.copy(curFirstStreak = 0)
         }
 
+        val nextTrickStreak = if (trickSummary.tricks.isNotEmpty()) s.curTrickStreak + 1 else 0
+        s = s.copy(
+            curTrickStreak = nextTrickStreak,
+            bestTrickStreak = max(s.bestTrickStreak, nextTrickStreak),
+            bestTrickScore = max(s.bestTrickScore, trickSummary.totalPoints),
+            totalTrickPoints = s.totalTrickPoints + trickSummary.totalPoints
+        )
+
         if (st.levelFlips >= 10) s = s.copy(stubbornWins = s.stubbornWins + 1)
         if (lvl.moving) s = s.copy(movingWins = s.movingWins + 1)
         if (lvl.material == "glass" || lvl.material == "ice") s = s.copy(slickWins = s.slickWins + 1)
         if (lvl.wind != null) s = s.copy(windWins = s.windWins + 1)
         if (lvl.gravityMul < 0.8f) s = s.copy(lowGWins = s.lowGWins + 1)
         if (lvl.blackHole != null) s = s.copy(blackHoleWins = s.blackHoleWins + 1)
+        if (lvl.hasConveyor) s = s.copy(conveyorWins = s.conveyorWins + 1)
 
-        _uiState.update { it.copy(mode = GameMode.WON, save = s, earnedBoxOnWin = earnedBoxNow) }
+        val nextEndlessScore = if (st.playSource == PlaySource.ENDLESS) {
+            st.endlessScore + trickSummary.totalPoints
+        } else st.endlessScore
+        // Bonus heart every 5 Endless stages (capped at 3)
+        val nextEndlessLives = if (st.playSource == PlaySource.ENDLESS && st.endlessStage % 5 == 0) {
+            min(3, st.endlessLives + 1)
+        } else st.endlessLives
+
+        _uiState.update {
+            it.copy(
+                mode = GameMode.WON,
+                save = s,
+                earnedBoxOnWin = earnedBoxNow,
+                lastWinStars = starsEarned,
+                lastWinPar = par,
+                lastTrickSummary = trickSummary,
+                endlessScore = nextEndlessScore,
+                endlessLives = nextEndlessLives
+            )
+        }
         checkAchievements()
         persistAsync()
+
+        if (st.playSource == PlaySource.ENDLESS) {
+            val nextStage = st.endlessStage + 1
+            val seed = st.endlessSeed
+            viewModelScope.launch {
+                delay(920)
+                if (_uiState.value.mode == GameMode.WON && _uiState.value.playSource == PlaySource.ENDLESS) {
+                    advanceEndlessStage(nextStage, nextEndlessScore, seed)
+                }
+            }
+            return
+        }
 
         val beatFinalLevel = st.playSource == PlaySource.CAMPAIGN && st.currentLevelIdx == LevelsCatalog.LEVELS.lastIndex
         viewModelScope.launch {
@@ -464,7 +869,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // ---- Modals & Wardrobe ----
 
     fun openModal(modal: ActiveModal) {
-        physics.cancelCharge()
+        physics.cancelCharge(notifyUser = false)
         _uiState.update { it.copy(activeModal = modal) }
     }
 
@@ -473,7 +878,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val nextModal = if (
                 st.mode == GameMode.WON &&
                 st.activeModal != ActiveModal.WIN &&
-                st.activeModal != ActiveModal.CREDITS
+                st.activeModal != ActiveModal.CREDITS &&
+                st.activeModal != ActiveModal.ENDLESS_OVER
             ) {
                 ActiveModal.WIN
             } else {
@@ -527,7 +933,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val picks = pool.shuffled().take(min(8, pool.size)).toMutableList()
         while (picks.size < 6) picks.add(fallback[picks.size % fallback.size])
 
-        physics.cancelCharge()
+        physics.cancelCharge(notifyUser = false)
         wheelAngleState.floatValue = 0f
         _uiState.update {
             it.copy(
@@ -589,11 +995,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 if (curWedge != lastWedge) {
                     lastWedge = curWedge
                     sound.playTick()
+                    haptics.playChargeTick(curWedge % 6)
                 }
                 if (p >= 1f) break
                 delay(16L)
             }
             sound.playWin()
+            haptics.playWin(3)
             _uiState.update { st ->
                 val ns = if (w.type == "food") {
                     st.save.copy(unlockedFood = st.save.unlockedFood + wonId)
@@ -652,6 +1060,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun previewChargeTick() {
         sound.playChargeTick(4)
+        haptics.playChargeTick(4)
     }
 
     fun previewUiSound() {
@@ -688,7 +1097,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ---- Custom Level Creator ----
+    // ---- Custom Level Creator v3.0 ----
 
     fun setCreatorTool(tool: CreatorTool) {
         _uiState.update { it.copy(creatorTool = tool) }
@@ -701,7 +1110,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun cycleCreatorEnv() {
-        val envs = listOf("none", "wind", "lowg")
+        val envs = listOf("none", "wind", "lowg", "heavyg", "updraft")
         val next = envs[(envs.indexOf(_uiState.value.creatorEnv) + 1) % envs.size]
         _uiState.update { it.copy(creatorEnv = next, save = it.save.copy(customEnv = next)) }
         persistAsync()
@@ -711,8 +1120,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update {
             it.copy(
                 creatorShapes = emptyList(),
+                creatorPortals = emptyList(),
                 creatorPhoto = null,
-                save = it.save.copy(customShapes = emptyList())
+                save = it.save.copy(customShapes = emptyList(), customPortals = emptyList())
             )
         }
         persistAsync()
@@ -722,14 +1132,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val st = _uiState.value
         if (st.mode != GameMode.CREATOR) return
         if (st.creatorTool == CreatorTool.ERASE) {
-            val kept = st.creatorShapes.filterNot { s ->
-                val minX = s.poly.minOf { it.x } - 10f
-                val maxX = s.poly.maxOf { it.x } + 10f
-                val minY = s.poly.minOf { it.y } - 10f
-                val maxY = s.poly.maxOf { it.y } + 10f
+            val keptShapes = st.creatorShapes.filterNot { s ->
+                val minX = s.poly.minOf { it.x } - 12f
+                val maxX = s.poly.maxOf { it.x } + 12f
+                val minY = s.poly.minOf { it.y } - 12f
+                val maxY = s.poly.maxOf { it.y } + 12f
                 wx in minX..maxX && wy in minY..maxY
             }
-            _uiState.update { it.copy(creatorShapes = kept, save = it.save.copy(customShapes = kept)) }
+            val keptPortals = st.creatorPortals.filterNot { p ->
+                hypot(wx - p.x1, wy - p.y1) < 30f || hypot(wx - p.x2, wy - p.y2) < 30f
+            }
+            _uiState.update {
+                it.copy(
+                    creatorShapes = keptShapes,
+                    creatorPortals = keptPortals,
+                    save = it.save.copy(customShapes = keptShapes, customPortals = keptPortals)
+                )
+            }
             persistAsync()
             return
         }
@@ -745,7 +1164,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val st = _uiState.value
         val drag = st.creatorDrag ?: return
         _uiState.update { it.copy(creatorDrag = null) }
-        if (hypot(drag.x2 - drag.x1, drag.y2 - drag.y1) <= 12f) return
+        val dist = hypot(drag.x2 - drag.x1, drag.y2 - drag.y1)
+
+        if (st.creatorTool == CreatorTool.PORTAL) {
+            if (dist < 28f || st.creatorPortals.size >= 4) return
+            val updatedPortals = st.creatorPortals + CreatorPortal(drag.x1, drag.y1, drag.x2, drag.y2)
+            _uiState.update {
+                it.copy(
+                    creatorPortals = updatedPortals,
+                    save = it.save.copy(customPortals = updatedPortals)
+                )
+            }
+            persistAsync()
+            return
+        }
+
+        if (st.creatorTool == CreatorTool.BUMPER) {
+            val rad = dist.coerceIn(16f, 34f)
+            val shape = CreatorShape("bumper", octPoly(drag.x1, drag.y1, rad), "bumper", 1.95f)
+            val updated = (st.creatorShapes + shape).takeLast(45)
+            _uiState.update { it.copy(creatorShapes = updated, save = it.save.copy(customShapes = updated)) }
+            persistAsync()
+            return
+        }
+
+        if (dist <= 12f) return
 
         val shape = when (st.creatorTool) {
             CreatorTool.BLOCK -> {
@@ -757,14 +1200,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             CreatorTool.LINE -> {
                 val ang = atan2(drag.y2 - drag.y1, drag.x2 - drag.x1)
-                val len = hypot(drag.x2 - drag.x1, drag.y2 - drag.y1)
                 val mx = (drag.x1 + drag.x2) / 2f
                 val my = (drag.y1 + drag.y2) / 2f
-                CreatorShape("line", rotatedBoxPoly(mx - len / 2f, my - 6f, len, 12f, mx, my, ang), st.creatorMat)
+                CreatorShape("line", rotatedBoxPoly(mx - dist / 2f, my - 6f, dist, 12f, mx, my, ang), st.creatorMat)
             }
-            CreatorTool.ERASE -> return
+            CreatorTool.CONVEYOR -> {
+                val bx = min(drag.x1, drag.x2)
+                val by = min(drag.y1, drag.y2)
+                val bw = max(44f, abs(drag.x2 - drag.x1))
+                val dir = if (drag.x2 >= drag.x1) 0.9f else -0.9f
+                val mat = if (dir >= 0f) "conveyor_r" else "conveyor_l"
+                CreatorShape("conveyor", boxPoly(bx, by, bw, 16f), mat, dir)
+            }
+            CreatorTool.GLASS -> {
+                val bx = min(drag.x1, drag.x2)
+                val by = min(drag.y1, drag.y2)
+                val bw = max(14f, abs(drag.x2 - drag.x1))
+                val bh = max(24f, abs(drag.y2 - drag.y1))
+                CreatorShape("glass", boxPoly(bx, by, bw, bh), "glass")
+            }
+            CreatorTool.TRAMPOLINE -> {
+                val bx = min(drag.x1, drag.x2)
+                val by = min(drag.y1, drag.y2)
+                val bw = max(42f, abs(drag.x2 - drag.x1))
+                CreatorShape("trampoline", boxPoly(bx, by, bw, 16f), "trampoline", 2.65f)
+            }
+            CreatorTool.BUMPER, CreatorTool.PORTAL, CreatorTool.ERASE -> return
         }
-        val updated = st.creatorShapes + shape
+        val updated = (st.creatorShapes + shape).takeLast(45)
         _uiState.update { it.copy(creatorShapes = updated, save = it.save.copy(customShapes = updated)) }
         persistAsync()
     }

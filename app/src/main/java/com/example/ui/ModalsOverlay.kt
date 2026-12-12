@@ -103,7 +103,10 @@ import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.SurfaceSubtle
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import com.example.viewmodel.ActiveModal
+import com.example.viewmodel.CommunityViewModel
 import com.example.viewmodel.GameUiState
 import com.example.viewmodel.GameViewModel
 import kotlin.math.PI
@@ -113,7 +116,8 @@ import kotlin.math.sin
 @Composable
 fun ModalsOverlay(
     uiState: GameUiState,
-    viewModel: GameViewModel
+    viewModel: GameViewModel,
+    communityViewModel: CommunityViewModel
 ) {
     if (uiState.activeModal == ActiveModal.NONE) return
 
@@ -123,7 +127,12 @@ fun ModalsOverlay(
             .background(Color(0x5218181B))
             .statusBarsPadding()
             .navigationBarsPadding()
-            .clickable(enabled = uiState.activeModal != ActiveModal.WIN && uiState.activeModal != ActiveModal.CREDITS && !uiState.wheel.spinning) {
+            .clickable(
+                enabled = uiState.activeModal != ActiveModal.WIN &&
+                    uiState.activeModal != ActiveModal.CREDITS &&
+                    uiState.activeModal != ActiveModal.ENDLESS_OVER &&
+                    !uiState.wheel.spinning
+            ) {
                 viewModel.closeModals()
             }
             .padding(horizontal = 14.dp, vertical = 18.dp),
@@ -131,12 +140,14 @@ fun ModalsOverlay(
     ) {
         when (uiState.activeModal) {
             ActiveModal.WIN -> WinModalCard(uiState, viewModel)
+            ActiveModal.ENDLESS_OVER -> EndlessGameOverCard(uiState, viewModel)
             ActiveModal.CREDITS -> CreditsCelebrationCard(uiState, viewModel)
             ActiveModal.WHEEL -> WheelModalCard(uiState, viewModel)
             ActiveModal.LEVELS -> LevelsModalCard(uiState, viewModel)
             ActiveModal.SKINS -> SkinsModalCard(uiState, viewModel)
-            ActiveModal.ACHIEVEMENTS -> AchievementsModalCard(uiState, viewModel)
+            ActiveModal.ACHIEVEMENTS -> AchievementsShowcaseModalCard(uiState, viewModel)
             ActiveModal.OPTIONS -> OptionsModalCard(uiState, viewModel)
+            ActiveModal.COMMUNITY -> CommunityHubModalCard(uiState, viewModel, communityViewModel)
             ActiveModal.NONE -> Unit
         }
     }
@@ -177,6 +188,7 @@ private fun ModalHeader(
     HorizontalDivider(color = SurfaceSubtle)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
     val totalBoxes = uiState.save.totalBoxes
@@ -186,6 +198,7 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
         } else {
             "Next: ${LevelsCatalog.LEVELS[uiState.currentLevelIdx + 1].name}"
         }
+        PlaySource.COMMUNITY -> "Back to Community Hub"
         else -> "Back to Campaign"
     }
 
@@ -196,24 +209,26 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
         shadowElevation = 12.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .widthIn(max = 360.dp)
+            .widthIn(max = 380.dp)
             .clickable(enabled = false) {}
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val isMilestone200 = uiState.playSource == PlaySource.CAMPAIGN && uiState.currentLevelIdx == 199
-            val isMilestone300 = uiState.playSource == PlaySource.CAMPAIGN && uiState.currentLevelIdx == LevelsCatalog.LEVELS.lastIndex
+            val isMilestone200 = uiState.playSource == PlaySource.CAMPAIGN && uiState.activeLevel.name == "The Impossible Needle"
+            val isMilestoneFinal = uiState.playSource == PlaySource.CAMPAIGN && uiState.currentLevelIdx == LevelsCatalog.LEVELS.lastIndex
 
             Text(
                 text = when {
-                    isMilestone300 -> "ALL 300 LEVELS CONQUERED!"
+                    isMilestoneFinal -> "ALL ${LevelsCatalog.LEVELS.size} LEVELS CONQUERED!"
                     isMilestone200 -> "THE IMPOSSIBLE NEEDLE CLEARED!"
                     else -> stringResource(R.string.level_clear)
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isMilestone200 || isMilestone300) AccentAmber else AccentEmerald,
+                color = if (isMilestone200 || isMilestoneFinal) AccentAmber else AccentEmerald,
                 letterSpacing = 1.6.sp,
                 textAlign = TextAlign.Center
             )
@@ -224,15 +239,86 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                 color = InkPrimary,
                 textAlign = TextAlign.Center
             )
+
+            // 3-Star Mastery Display + Par
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                for (starIdx in 1..3) {
+                    val earned = starIdx <= uiState.lastWinStars
+                    Icon(
+                        imageVector = if (earned) Icons.Default.Star else Icons.Default.StarBorder,
+                        contentDescription = null,
+                        tint = if (earned) AccentAmber else Color(0xFFD4D4D8),
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Landed in ${uiState.levelFlips} ${if (uiState.levelFlips == 1) "flip" else "flips"}",
+                text = "Landed in ${uiState.levelFlips} ${if (uiState.levelFlips == 1) "flip" else "flips"} • Par ${uiState.lastWinPar}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkMuted
             )
-            Spacer(Modifier.height(16.dp))
 
-            if (isMilestone200 || isMilestone300) {
+            // Trick Shot Bonus Breakdown & Streak Multiplier
+            val ts = uiState.lastTrickSummary
+            if (ts.totalPoints > 0) {
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFFFFBEB),
+                    border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (ts.streakMultiplier > 1) "TRICK STREAK ×${ts.streakMultiplier}" else "FLIP SCORE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AccentOrange
+                            )
+                            Text(
+                                text = "+${ts.totalPoints} pts",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                                color = InkPrimary
+                            )
+                        }
+                        if (ts.tricks.isNotEmpty()) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                ts.tricks.forEach { tag ->
+                                    Surface(shape = CircleShape, color = Color.White, border = BorderStroke(1.dp, Color(0xFFFDE68A))) {
+                                        Text(
+                                            tag,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                            color = InkPrimary,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            if (isMilestone200 || isMilestoneFinal) {
                 SecondaryActionButton(
                     text = "View Credits & AI Disclosure",
                     onClick = { viewModel.openModal(ActiveModal.CREDITS) },
@@ -298,6 +384,69 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
 }
 
 @Composable
+private fun EndlessGameOverCard(uiState: GameUiState, viewModel: GameViewModel) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Color.White,
+        border = BorderStroke(1.5.dp, AccentOrange),
+        shadowElevation = 14.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = 360.dp)
+            .clickable(enabled = false) {}
+    ) {
+        Column(
+            modifier = Modifier.padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("ENDLESS RUN COMPLETE", style = MaterialTheme.typography.labelSmall, color = AccentOrange, letterSpacing = 1.4.sp)
+            Spacer(Modifier.height(4.dp))
+            Text("Stage ${uiState.endlessStage} Reached!", style = MaterialTheme.typography.headlineMedium, color = InkPrimary)
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFFFFF7ED),
+                border = BorderStroke(1.dp, Color(0xFFFED7AA)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("SCORE", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                        Text("${uiState.endlessScore}", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = InkPrimary)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("BEST STAGE", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                        Text("#${uiState.save.endlessBestStage}", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = AccentOrange)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("BEST SCORE", style = MaterialTheme.typography.labelSmall, color = InkMuted)
+                        Text("${uiState.save.endlessBestScore}", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = AccentEmerald)
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { viewModel.startEndlessMode() },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AccentOrange, contentColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("endless_play_again_button")
+            ) {
+                Text("Play Endless Again", style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(8.dp))
+            SecondaryActionButton(
+                text = stringResource(R.string.btn_main_menu),
+                onClick = { viewModel.returnToMainMenu() },
+                modifier = Modifier.fillMaxWidth().testTag("endless_menu_button")
+            )
+        }
+    }
+}
+
+@Composable
 private fun CreditsCelebrationCard(uiState: GameUiState, viewModel: GameViewModel) {
     Surface(
         shape = RoundedCornerShape(26.dp),
@@ -326,7 +475,7 @@ private fun CreditsCelebrationCard(uiState: GameUiState, viewModel: GameViewMode
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "CAMPAIGN VICTORY • 300 LEVELS",
+                text = "CAMPAIGN VICTORY • ${LevelsCatalog.LEVELS.size} LEVELS",
                 style = MaterialTheme.typography.labelSmall,
                 color = AccentOrange,
                 letterSpacing = 1.4.sp,
@@ -362,7 +511,7 @@ private fun CreditsCelebrationCard(uiState: GameUiState, viewModel: GameViewMode
                     .height(48.dp)
                     .testTag("credits_levels_button")
             ) {
-                Text("Explore All 300 Levels", style = MaterialTheme.typography.labelLarge)
+                Text("Explore All ${LevelsCatalog.LEVELS.size} Levels", style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.height(8.dp))
             Row(
@@ -419,7 +568,7 @@ private fun CreditsAndAiDisclosureContent() {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "300 Unique Levels • 20 Animated Animals • 50 Foods & 50 Pans • Custom Interactive Physics & Correlated Music",
+                    text = "${LevelsCatalog.LEVELS.size} Unique Levels • 74 Foods & 74 Pans • Endless Mode • Community Hub • Custom Physics & Correlated Music",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
                     color = InkSecondary,
                     textAlign = TextAlign.Center
@@ -667,16 +816,18 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                 6 -> "Tier 7 • Expert Landmarks"
                 7 -> "Tier 8 • Master Trials"
                 8 -> "Tier 9 • Cosmic Gauntlet"
-                9 -> "Tier 10 • Impossible Needle (200)"
-                10 -> "Tier 11 • Wild Safari & Toys"
+                9 -> "Tier 10 • Sky & Cosmic Trials"
+                10 -> "Tier 11 • Impossible Needle & Wilds"
                 11 -> "Tier 12 • Symphony & Craft"
                 12 -> "Tier 13 • World Wonders"
                 13 -> "Tier 14 • Grandmaster Trials"
-                else -> "Tier 15 • Infinity Finale (300)"
+                14 -> "Tier 15 • Mythic Relics"
+                15 -> "Tier 16 • Cosmic Summit"
+                else -> "Tier 17 • Showcase & Infinity Finale (340)"
             }
             ModalHeader(
                 title = "${LevelsCatalog.LEVELS.size} Unique Levels",
-                subtitle = "${uiState.save.completedCount} / ${LevelsCatalog.LEVELS.size} Cleared • $tierLabel",
+                subtitle = "${uiState.save.completedCount}/${LevelsCatalog.LEVELS.size} Cleared • ★ ${uiState.save.totalStars} • $tierLabel",
                 onClose = { viewModel.closeModals() },
                 extraAction = {
                     Surface(
@@ -768,6 +919,7 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                     val isCleared = uiState.save.cleared[idx] == true
                     val isCurrent = idx == uiState.currentLevelIdx
                     val best = uiState.save.levelBestFlips[idx]
+                    val stars = uiState.save.levelStars[idx] ?: if (isCleared) 1 else 0
 
                     val bg = when {
                         !unlocked -> SurfaceSubtle.copy(alpha = 0.7f)
@@ -788,7 +940,7 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                         border = BorderStroke(1.dp, borderCol),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 68.dp)
+                            .heightIn(min = 74.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .clickable(enabled = unlocked) { viewModel.enterCampaignLevel(idx) }
                             .testTag("level_tile_${idx + 1}")
@@ -802,19 +954,28 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text("#${idx + 1}", style = MaterialTheme.typography.labelSmall, color = InkMuted)
                                     if (isCleared) {
-                                        Icon(Icons.Default.Check, contentDescription = null, tint = AccentEmerald, modifier = Modifier.size(13.dp))
+                                        repeat(3) { sIdx ->
+                                            Icon(
+                                                imageVector = if (sIdx < stars) Icons.Default.Star else Icons.Default.StarBorder,
+                                                contentDescription = null,
+                                                tint = if (sIdx < stars) AccentAmber else Color(0xFFD4D4D8),
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                        }
                                     } else if (!unlocked) {
                                         Icon(Icons.Default.Lock, contentDescription = null, tint = InkMuted, modifier = Modifier.size(12.dp))
                                     }
                                 }
-                                Surface(shape = CircleShape, color = SurfaceSubtle) {
+                                Surface(shape = CircleShape, color = if (lvl.twistTag != null) Color(0xFFF3E8FF) else SurfaceSubtle) {
                                     Text(
-                                        lvl.cat,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                                        color = InkSecondary,
+                                        lvl.twistTag ?: lvl.cat,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                        color = if (lvl.twistTag != null) Color(0xFF7E22CE) else InkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
@@ -829,8 +990,8 @@ private fun LevelsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                             )
                             Text(
                                 text = when {
-                                    best != null -> "Best: $best ${if (best == 1) "flip" else "flips"}"
-                                    unlocked -> "Ready"
+                                    best != null -> "Best: $best • Par ${lvl.par}"
+                                    unlocked -> "Par ${lvl.par} • Ready"
                                     else -> "Locked"
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
@@ -862,7 +1023,7 @@ private fun SkinsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
         Column(modifier = Modifier.fillMaxSize()) {
             ModalHeader(
                 title = "Wardrobe",
-                subtitle = "${uiState.save.unlockedFood.size}/50 Foods • ${uiState.save.unlockedPan.size}/50 Pans",
+                subtitle = "${uiState.save.unlockedFood.size}/${SkinsCatalog.FOOD_SKINS.size} Foods • ${uiState.save.unlockedPan.size}/${SkinsCatalog.PAN_SKINS.size} Pans",
                 onClose = { viewModel.closeModals() }
             )
             Row(
@@ -871,8 +1032,8 @@ private fun SkinsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TabChip("Foods (50)", showFoods, { showFoods = true }, Modifier.weight(1f).testTag("tab_foods"))
-                TabChip("Pans (50)", !showFoods, { showFoods = false }, Modifier.weight(1f).testTag("tab_pans"))
+                TabChip("Foods (${SkinsCatalog.FOOD_SKINS.size})", showFoods, { showFoods = true }, Modifier.weight(1f).testTag("tab_foods"))
+                TabChip("Pans (${SkinsCatalog.PAN_SKINS.size})", !showFoods, { showFoods = false }, Modifier.weight(1f).testTag("tab_pans"))
             }
 
             if (showFoods) {
@@ -886,7 +1047,7 @@ private fun SkinsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                         val equipped = uiState.save.equippedFood == food.id
                         SkinRowCard(
                             name = food.name,
-                            subtitle = if (unlocked) "${food.tag} • Grip ${(food.grip * 100).toInt()}%" else food.req,
+                            subtitle = if (unlocked) "${food.tag} • Grip ${(food.grip * 100).toInt()}% • Grav ${(food.gravMul * 100).toInt()}%" else food.req,
                             unlocked = unlocked,
                             equipped = equipped,
                             onEquip = { viewModel.equipFood(food.id) },
@@ -919,9 +1080,12 @@ private fun SkinsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                     items(SkinsCatalog.PAN_SKINS, key = { it.id }) { pan ->
                         val unlocked = pan.id in uiState.save.unlockedPan
                         val equipped = uiState.save.equippedPan == pan.id
+                        val pwr = (pan.powerMul * 100).toInt()
+                        val spn = (pan.spinMul * 100).toInt()
+                        val ctl = (pan.controlMul * 100).toInt()
                         SkinRowCard(
                             name = pan.name,
-                            subtitle = if (unlocked) "Unlocked" else pan.req,
+                            subtitle = if (unlocked) "${pan.trait} • Pwr $pwr% • Spin $spn% • Ctrl $ctl%" else "${pan.req} (${pan.trait})",
                             unlocked = unlocked,
                             equipped = equipped,
                             onEquip = { viewModel.equipPan(pan.id) },
@@ -998,122 +1162,7 @@ private fun SkinRowCard(
     }
 }
 
-@Composable
-private fun AchievementsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, BorderLight),
-        shadowElevation = 12.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 480.dp)
-            .fillMaxHeight(0.88f)
-            .clickable(enabled = false) {}
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            ModalHeader(
-                title = "Achievements",
-                subtitle = "${uiState.save.unlockedAchievements.size} / ${AchievementsCatalog.ACHIEVEMENTS.size} Unlocked (12 Secret)",
-                onClose = { viewModel.closeModals() }
-            )
-            LazyColumn(
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                items(AchievementsCatalog.ACHIEVEMENTS, key = { it.id }) { ach ->
-                    val unlocked = ach.id in uiState.save.unlockedAchievements
-                    val prog = ach.getProgress(uiState.save)
-                    val pct = (prog.cur.toFloat() / prog.max.coerceAtLeast(1)).coerceIn(0f, 1f)
-                    val hiddenSecret = ach.secret && !unlocked
 
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = when {
-                            unlocked -> AccentEmeraldContainer
-                            hiddenSecret -> Color(0xFFFAFAFA)
-                            else -> Color.White
-                        },
-                        border = BorderStroke(1.dp, if (unlocked) AccentEmeraldBorder else BorderLight),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Icon(
-                                            imageVector = when {
-                                                unlocked -> Icons.Default.Check
-                                                hiddenSecret -> Icons.Default.Lock
-                                                else -> Icons.Default.EmojiEvents
-                                            },
-                                            contentDescription = null,
-                                            tint = if (unlocked) AccentEmerald else if (hiddenSecret) InkMuted else AccentAmber,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Text(
-                                            text = if (hiddenSecret) "??? — Secret Achievement" else ach.title,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = InkPrimary
-                                        )
-                                    }
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = if (hiddenSecret) ach.hint else ach.desc,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = InkMuted
-                                    )
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (unlocked) Color(0xFFD1FAE5) else SurfaceSubtle
-                                ) {
-                                    Text(
-                                        text = if (hiddenSecret) "???" else ach.rewardName,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                                        color = if (unlocked) Color(0xFF047857) else InkSecondary,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                            if (!hiddenSecret) {
-                                Spacer(Modifier.height(8.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(CircleShape)
-                                        .background(SurfaceSubtle)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(pct)
-                                            .fillMaxHeight()
-                                            .clip(CircleShape)
-                                            .background(if (unlocked) AccentEmerald else InkPrimary)
-                                    )
-                                }
-                                Spacer(Modifier.height(3.dp))
-                                Text(
-                                    text = "${prog.cur} / ${prog.max}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                                    color = InkMuted,
-                                    modifier = Modifier.align(Alignment.End)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1333,6 +1382,28 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                         }
                     }
                     2 -> {
+                        OptionSection("Aim & Feel Controls") {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OptionChip(
+                                    text = "Drag-to-Aim + Power: ${if (opts.dragAim) "ON" else "OFF"}",
+                                    active = opts.dragAim
+                                ) {
+                                    viewModel.updateOptions { it.copy(dragAim = !it.dragAim) }
+                                }
+                                OptionChip(
+                                    text = "Tactile Haptics: ${if (opts.haptics) "ON" else "OFF"}",
+                                    active = opts.haptics
+                                ) {
+                                    viewModel.updateOptions { it.copy(haptics = !it.haptics) }
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Tap a 2nd finger while charging to cancel a flip safely without launching.",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                                color = InkMuted
+                            )
+                        }
                         OptionSection("Throw Power Scale") {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(0.88f to "Soft (88%)", 1.0f to "Normal (100%)", 1.14f to "Strong (114%)").forEach { (v, label) ->

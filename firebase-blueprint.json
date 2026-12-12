@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "CommunityLevel": {
+      "title": "CommunityLevel",
+      "description": "A custom Flop & Flip level published by a signed-in player for the community to play and rate.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the level creator."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name shown on the level card."
+        },
+        "title": {
+          "type": "string",
+          "description": "Name of the custom level."
+        },
+        "env": {
+          "type": "string",
+          "enum": ["none", "wind", "lowg", "heavyg", "updraft"],
+          "description": "Environmental physics modifier active in the level."
+        },
+        "par": {
+          "type": "integer",
+          "description": "Target flip count for 3-star mastery."
+        },
+        "shapes": {
+          "type": "array",
+          "description": "List of platform, block, conveyor, glass, bumper, trampoline, and goal shape maps.",
+          "items": { "type": "object" }
+        },
+        "portals": {
+          "type": "array",
+          "description": "Optional list of paired portal teleporter maps.",
+          "items": { "type": "object" }
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total community likes received."
+        },
+        "playsCount": {
+          "type": "integer",
+          "description": "Total times played by the community."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Must be true for community visibility."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "title",
+        "env",
+        "par",
+        "shapes",
+        "portals",
+        "likesCount",
+        "playsCount",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LikedLevel": {
+      "title": "LikedLevel",
+      "description": "Tracks whether a user has liked a specific community level.",
+      "type": "object",
+      "properties": {
+        "levelId": {
+          "type": "string",
+          "description": "Document ID of the liked community level."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when liked."
+        }
+      },
+      "required": ["levelId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/community_levels/{levelId}": {
+      "schema": { "$ref": "#/entities/CommunityLevel" },
+      "description": "Published custom community levels shared across players."
+    },
+    "/users/{userId}/liked_levels/{levelId}": {
+      "schema": { "$ref": "#/entities/LikedLevel" },
+      "description": "Per-user liked community level markers."
+    }
+  }
+}
