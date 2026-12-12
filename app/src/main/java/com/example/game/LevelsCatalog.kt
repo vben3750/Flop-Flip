@@ -557,18 +557,18 @@ object LevelsCatalog {
         HandcraftedSpec("Alchemist Potion", "Meta", "lab", "potion_tower", 48f, 122f, cx = 318f, mat = "glass", motion = "elev", spd = 2.25f, amp = 38f, bh = BlackHoleDef(256f, 490f, 0.14f)),
         HandcraftedSpec("Orbital Station", "Space", "space", "space_station", 62f, 54f, cx = 312f, elevY = 468f, grav = 0.46f, motion = "orbit", spd = 1.55f, amp = 56f),
         HandcraftedSpec("Lunar Lander", "Space", "space", "lunar_lander", 58f, 104f, cx = 324f, grav = 0.44f, motion = "elev", spd = 2.25f, amp = 40f, windBase = -0.034f),
-        HandcraftedSpec("Solar Sail", "Space", "nebula", "solar_sail", 46f, 126f, cx = 320f, grav = 0.46f, mat = "ice", windBase = -0.040f),
-        HandcraftedSpec("Asteroid Arch", "Space", "space", "asteroid_arch", 62f, 106f, cx = 316f, grav = 0.45f, motion = "pendulum", spd = 2.2f, amp = 0.38f),
-        HandcraftedSpec("Nebula Portal", "Space", "nebula", "nebula_gate", 60f, 114f, cx = 318f, grav = 0.44f, bh = BlackHoleDef(252f, 476f, 0.15f)),
-        HandcraftedSpec("Pulsar Beacon", "Space", "nebula", "pulsar_beacon", 36f, 146f, cx = 328f, mat = "ice", grav = 0.48f, windBase = -0.036f),
-        HandcraftedSpec("Ring World", "Space", "space", "ring_world", 58f, 58f, cx = 314f, elevY = 466f, grav = 0.46f, motion = "spin", spd = 1.65f, windBase = -0.034f)
+        HandcraftedSpec("Solar Sail", "Space", "nebula", "solar_sail", 56f, 122f, cx = 318f, grav = 0.50f, mat = "glass", windBase = -0.020f),
+        HandcraftedSpec("Asteroid Arch", "Space", "space", "asteroid_arch", 62f, 106f, cx = 316f, grav = 0.48f, motion = "pendulum", spd = 1.9f, amp = 0.34f),
+        HandcraftedSpec("Nebula Portal", "Space", "nebula", "nebula_gate", 62f, 114f, cx = 318f, grav = 0.48f, bh = BlackHoleDef(252f, 476f, 0.12f)),
+        HandcraftedSpec("Pulsar Beacon", "Space", "nebula", "pulsar_beacon", 42f, 142f, cx = 324f, mat = "glass", grav = 0.50f, windBase = -0.022f),
+        HandcraftedSpec("Ring World", "Space", "space", "ring_world", 62f, 46f, cx = 312f, elevY = 472f, grav = 0.52f, motion = "spin", spd = 0.72f, windBase = -0.016f)
     )
 
     private val INFINITY_CROWN_SPEC = HandcraftedSpec(
-        "The Infinity Crown", "Meta", "olympus", "infinity_crown", 32f, 118f,
-        cx = 336f, elevY = 446f, mat = "ice", grav = 0.50f,
-        motion = "pendulum", spd = 2.15f, amp = 0.36f, tilt = 0.10f,
-        windBase = -0.030f, bh = BlackHoleDef(244f, 464f, 0.12f), parOverride = 5
+        "The Infinity Crown", "Meta", "olympus", "infinity_crown", 50f, 112f,
+        cx = 322f, elevY = 468f, mat = "glass", grav = 0.56f,
+        motion = "pendulum", spd = 1.25f, amp = 0.22f, tilt = 0.05f,
+        windBase = -0.016f, bh = BlackHoleDef(236f, 464f, 0.07f), parOverride = 5
     )
 
     private data class BespokeTwistSpec(
@@ -607,14 +607,14 @@ object LevelsCatalog {
 
         // #132, #144, #156, #168, #180 — Environmental twists + first mechanic combos
         BespokeTwistSpec("Windy Belt Bridge", "Space", "harbor", "conveyor_counter", "Wind + Conveyor", windBase = -0.024f, speedMul = 1.05f, par = 3),
-        BespokeTwistSpec("Thermal Spring Cliff", "Space", "mountain", "spring_deck", "Updraft + Spring", updraft = UpdraftDef(246f, 64f, -0.064f), par = 3),
+        BespokeTwistSpec("Thermal Spring Cliff", "Space", "mountain", "spring_deck", "Updraft + Spring", updraft = UpdraftDef(256f, 64f, -0.052f), par = 3),
         BespokeTwistSpec("Shatter & Belt", "Foods", "diner", "combo_glass_belt", "Glass + Conveyor", par = 3),
         BespokeTwistSpec("Bumper Glass Arena", "Art", "concert", "combo_bumper_glass", "Bumper + Glass", par = 3),
         BespokeTwistSpec("Portal Bounce Drop", "Space", "nebula", "combo_portal_bumper", "Portal + Bumper", par = 3),
 
         // #192, #204, #216, #228, #240 — High-skill standalone mechanic stages
         BespokeTwistSpec("Turbo Belt Express", "Meta", "cyber", "conveyor_reverse", "← Turbo Belt", speedMul = 1.25f, par = 3),
-        BespokeTwistSpec("Skyline Trampoline", "Space", "paris", "spring_twin", "Windy Springs", windBase = -0.026f, par = 3),
+        BespokeTwistSpec("Skyline Trampoline", "Space", "paris", "spring_twin", "Windy Springs", windBase = -0.022f, par = 3),
         BespokeTwistSpec("Ice & Glass Spire", "Space", "arctic", "glass_vault", "Glass + Ice Deck", mat = "ice", par = 3),
         BespokeTwistSpec("Hyper Bumper Arc", "Space", "cyber", "bumper_triad", "Low-G Bumpers", grav = 0.62f, par = 3),
         BespokeTwistSpec("Gravity Portal Relay", "Space", "nebula", "portal_chamber", "Gravity Portal", grav = 0.58f, bh = BlackHoleDef(236f, 360f, 0.09f), par = 4),
@@ -624,7 +624,7 @@ object LevelsCatalog {
         BespokeTwistSpec("Spring Glass Skylight", "Art", "stadium", "combo_spring_glass", "Spring + Glass", par = 3),
         BespokeTwistSpec("Bumper Belt Pinball", "Art", "arcade", "combo_bumper_belt", "Bumper + Belt", par = 4),
         BespokeTwistSpec("Portal Conveyor Loop", "Space", "cyber", "combo_portal_belt", "Portal + Belt", par = 4),
-        BespokeTwistSpec("Storm Shatter Bridge", "Space", "ocean", "glass_twin", "Storm + Glass", windBase = -0.032f, par = 4),
+        BespokeTwistSpec("Storm Shatter Bridge", "Space", "ocean", "glass_twin", "Storm + Glass", windBase = -0.024f, par = 4),
 
         // #312, #324, #336 — Grandmaster Twist Trials
         BespokeTwistSpec("Volcanic Spring Forge", "Space", "volcano", "spring_deck", "Heavy-G Spring", grav = 1.38f, par = 4),
@@ -658,9 +658,9 @@ object LevelsCatalog {
         val deckKind = if (spec.mat == "ice") "ice_deck" else "counter"
         val pedKind = if (spec.mat == "ice") "ice_deck" else "pedestal"
 
-        fun addSolid(kind: String, x: Float, y: Float, w: Float, h: Float, fMul: Float = fDeck) {
+        fun addSolid(kind: String, x: Float, y: Float, w: Float, h: Float, fMul: Float = fDeck, noSettle: Boolean = false) {
             props.add(TwistProp(kind, x, y, w, h))
-            cols.add(staticCol(boxPoly(x, y, w, h), fMul, 1.0f))
+            cols.add(staticCol(boxPoly(x, y, w, h), fMul, 1.0f, noSettle = noSettle))
         }
         fun addDecor(kind: String, x: Float, y: Float, w: Float, h: Float) {
             props.add(TwistProp(kind, x, y, w, h))
@@ -668,141 +668,141 @@ object LevelsCatalog {
 
         when (spec.archetype) {
             "conveyor_counter" -> {
-                // Sleek conveyor bridge on steel legs feeding directly onto a cozy serving counter!
-                addDecor("leg", 204f, 566f, 8f, FLOOR_Y - 566f)
-                addDecor("leg", 268f, 566f, 8f, FLOOR_Y - 566f)
-                cols.add(conveyorCol(boxPoly(192f, 548f, 92f, 18f), speed = 0.88f * spec.speedMul))
-                addSolid(deckKind, 284f, 556f, 84f, FLOOR_Y - 556f)
-                addSolid("rim", 360f, 532f, 10f, 26f, 0.95f)
+                // Right-moving conveyor bridge feeding smoothly down 6px onto a warm serving counter with stop rim
+                addDecor("leg", 198f, 568f, 8f, FLOOR_Y - 568f)
+                addDecor("leg", 266f, 568f, 8f, FLOOR_Y - 568f)
+                cols.add(conveyorCol(boxPoly(186f, 550f, 96f, 18f), speed = 1.08f * spec.speedMul))
+                addSolid(deckKind, 282f, 556f, 92f, FLOOR_Y - 556f)
+                addSolid("rim", 368f, 530f, 10f, 28f, 0.95f, noSettle = true)
             }
             "conveyor_reverse" -> {
-                // Serving counter in mid-right with left safety rim + left-pushing conveyor belt on the right!
-                addSolid("rim", 204f, 534f, 9f, 26f, 0.95f)
-                addSolid(deckKind, 213f, 558f, 75f, FLOOR_Y - 558f)
-                addDecor("leg", 300f, 568f, 8f, FLOOR_Y - 568f)
-                addDecor("leg", 358f, 568f, 8f, FLOOR_Y - 568f)
-                cols.add(conveyorCol(boxPoly(288f, 550f, 88f, 18f), speed = -0.92f * spec.speedMul))
+                // Left stop rim + serving counter fed seamlessly from the right by a reverse (←) conveyor belt
+                addSolid("rim", 194f, 532f, 10f, 28f, 0.95f, noSettle = true)
+                addSolid(deckKind, 204f, 558f, 82f, FLOOR_Y - 558f)
+                addDecor("leg", 298f, 568f, 8f, FLOOR_Y - 568f)
+                addDecor("leg", 362f, 568f, 8f, FLOOR_Y - 568f)
+                cols.add(conveyorCol(boxPoly(286f, 550f, 94f, 18f), speed = -1.12f * spec.speedMul))
             }
             "conveyor_twin" -> {
-                // Opposing twin conveyor belts funneling smoothly onto a central catch pedestal!
-                addDecor("leg", 190f, 600f, 7f, FLOOR_Y - 600f)
-                addDecor("leg", 236f, 600f, 7f, FLOOR_Y - 600f)
-                cols.add(conveyorCol(boxPoly(180f, 584f, 72f, 16f), speed = 0.92f * spec.speedMul))
-                addSolid(pedKind, 252f, 592f, 66f, FLOOR_Y - 592f)
-                addDecor("leg", 330f, 600f, 7f, FLOOR_Y - 600f)
-                addDecor("leg", 364f, 600f, 7f, FLOOR_Y - 600f)
-                cols.add(conveyorCol(boxPoly(318f, 584f, 62f, 16f), speed = -0.92f * spec.speedMul))
+                // Opposing twin conveyors elevated cleanly above floor funneling onto a central catch pedestal
+                addDecor("leg", 186f, 584f, 7f, FLOOR_Y - 584f)
+                addDecor("leg", 234f, 584f, 7f, FLOOR_Y - 584f)
+                cols.add(conveyorCol(boxPoly(176f, 568f, 72f, 16f), speed = 1.08f * spec.speedMul))
+                addSolid(pedKind, 248f, 576f, 74f, FLOOR_Y - 576f)
+                addDecor("leg", 334f, 584f, 7f, FLOOR_Y - 584f)
+                addDecor("leg", 376f, 584f, 7f, FLOOR_Y - 584f)
+                cols.add(conveyorCol(boxPoly(322f, 568f, 70f, 16f), speed = -1.08f * spec.speedMul))
             }
             "spring_deck" -> {
-                // Clean pedestal trampoline launching up onto a high sky deck!
-                addDecor("plinth", 196f, 612f, 50f, FLOOR_Y - 612f)
-                cols.add(trampolineCol(boxPoly(188f, 596f, 66f, 16f), mul = 2.65f))
-                addDecor("pillar", 319f, 474f, 14f, FLOOR_Y - 474f)
-                addSolid(if (spec.mat == "ice") "ice_deck" else "deck", 284f, 456f, 84f, 18f)
+                // Pedestal trampoline positioned in the natural landing zone launching cleanly onto an elevated sky deck
+                addDecor("plinth", 200f, 610f, 54f, FLOOR_Y - 610f)
+                cols.add(trampolineCol(boxPoly(192f, 594f, 70f, 16f), mul = 2.65f))
+                addDecor("pillar", 330f, 484f, 14f, FLOOR_Y - 484f)
+                addSolid(if (spec.mat == "ice") "ice_deck" else "deck", 290f, 466f, 92f, 18f)
             }
             "spring_twin" -> {
-                // Stepped double springboards climbing up to a high alpine deck!
-                addDecor("plinth", 184f, 618f, 40f, FLOOR_Y - 618f)
-                cols.add(trampolineCol(boxPoly(176f, 602f, 56f, 16f), mul = 2.55f))
-                addDecor("plinth", 252f, 570f, 38f, FLOOR_Y - 570f)
-                cols.add(trampolineCol(boxPoly(244f, 554f, 54f, 16f), mul = 2.60f))
-                addDecor("pillar", 338f, 464f, 14f, FLOOR_Y - 464f)
-                addSolid("deck", 308f, 446f, 72f, 18f)
+                // Stepped twin springboards climbing up to a high alpine deck
+                addDecor("plinth", 192f, 616f, 46f, FLOOR_Y - 616f)
+                cols.add(trampolineCol(boxPoly(184f, 600f, 62f, 16f), mul = 2.50f))
+                addDecor("plinth", 258f, 566f, 44f, FLOOR_Y - 566f)
+                cols.add(trampolineCol(boxPoly(250f, 550f, 60f, 16f), mul = 2.65f))
+                addDecor("pillar", 344f, 466f, 14f, FLOOR_Y - 466f)
+                addSolid("deck", 306f, 448f, 84f, 18f)
             }
             "glass_vault" -> {
-                // Crisp vertical breakable glass pane mounted on a plinth directly in front of a vault pedestal!
-                addSolid("plinth", 228f, 558f, 30f, FLOOR_Y - 558f, 0.9f)
-                cols.add(breakableGlassCol(boxPoly(236f, 412f, 14f, 146f)))
-                addSolid(pedKind, 278f, 548f, 88f, FLOOR_Y - 548f)
+                // Breakable vertical glass pane mounted on a sleek narrow base directly in front of the vault pedestal
+                addSolid("plinth", 229f, 558f, 16f, FLOOR_Y - 558f, 0.9f, noSettle = true)
+                cols.add(breakableGlassCol(boxPoly(230f, 404f, 14f, 154f)))
+                addSolid(pedKind, 266f, 548f, 104f, FLOOR_Y - 548f)
             }
             "glass_twin" -> {
-                // Twin breakable glass panes protecting a sleek gallery pedestal!
-                addSolid("plinth", 209f, 560f, 26f, FLOOR_Y - 560f, 0.9f)
-                cols.add(breakableGlassCol(boxPoly(216f, 434f, 13f, 126f)))
-                addSolid("plinth", 249f, 560f, 26f, FLOOR_Y - 560f, 0.9f)
-                cols.add(breakableGlassCol(boxPoly(256f, 412f, 13f, 148f)))
-                addSolid(pedKind, 290f, 544f, 82f, FLOOR_Y - 544f)
+                // Twin breakable glass panes protecting a sleek gallery pedestal
+                addSolid("plinth", 206f, 560f, 15f, FLOOR_Y - 560f, 0.9f, noSettle = true)
+                cols.add(breakableGlassCol(boxPoly(207f, 424f, 13f, 136f)))
+                addSolid("plinth", 242f, 560f, 15f, FLOOR_Y - 560f, 0.9f, noSettle = true)
+                cols.add(breakableGlassCol(boxPoly(243f, 404f, 13f, 156f)))
+                addSolid(pedKind, 274f, 544f, 102f, FLOOR_Y - 544f)
             }
             "bumper_bank" -> {
-                // Two well-placed mid-air bumpers positioned to bank shots cleanly onto a wide arcade deck!
-                cols.add(bumperCol(octPoly(218f, 404f, 21f), impulse = 1.85f))
-                cols.add(bumperCol(octPoly(286f, 340f, 19f), impulse = 1.75f))
-                addSolid(pedKind, 274f, 554f, 92f, FLOOR_Y - 554f)
+                // Pinball overhead & backboard deflection pins right on the throw arc banking shots down onto the arcade deck
+                cols.add(bumperCol(octPoly(336f, 368f, 21f), impulse = 1.45f))
+                cols.add(bumperCol(octPoly(362f, 442f, 21f), impulse = 1.50f))
+                addSolid(pedKind, 234f, 554f, 120f, FLOOR_Y - 554f)
             }
             "bumper_triad" -> {
-                // Three-bumper pinball formation over a sleek catch deck!
-                cols.add(bumperCol(octPoly(212f, 412f, 20f), impulse = 1.85f))
-                cols.add(bumperCol(octPoly(276f, 336f, 19f), impulse = 1.80f))
-                cols.add(bumperCol(octPoly(344f, 410f, 17f), impulse = 1.70f))
-                addSolid(pedKind, 276f, 556f, 86f, FLOOR_Y - 556f)
+                // Classic 3-pin arcade triangle framing a generous catch pedestal on natural throw arcs
+                cols.add(bumperCol(octPoly(258f, 394f, 19f), impulse = 1.40f))
+                cols.add(bumperCol(octPoly(326f, 374f, 19f), impulse = 1.45f))
+                cols.add(bumperCol(octPoly(352f, 462f, 20f), impulse = 1.50f))
+                addSolid(pedKind, 244f, 556f, 116f, FLOOR_Y - 556f)
             }
             "portal_chamber" -> {
-                // Clean divider wall + Cyan entry portal in the natural arc -> Violet exit portal above landing table!
-                addSolid("wall", 250f, 424f, 14f, FLOOR_Y - 424f, 0.85f)
-                portals.add(PortalDef(x1 = 196f, y1 = 434f, x2 = 324f, y2 = 386f, radius = 25f))
-                addSolid(pedKind, 280f, 548f, 88f, FLOOR_Y - 548f)
+                // Tall divider wall + Cyan entry portal on the medium-strong arc -> Violet exit portal well clear of wall above pedestal
+                addSolid("wall", 244f, 264f, 14f, FLOOR_Y - 264f, 0.85f, noSettle = true)
+                portals.add(PortalDef(x1 = 206f, y1 = 378f, x2 = 318f, y2 = 374f, radius = 25f))
+                addSolid(pedKind, 276f, 548f, 102f, FLOOR_Y - 548f)
             }
             "combo_glass_belt" -> {
-                // Smash through the glass pane straight onto a conveyor belt that carries you onto the serving counter!
-                addSolid("plinth", 206f, 560f, 24f, FLOOR_Y - 560f, 0.9f)
-                cols.add(breakableGlassCol(boxPoly(212f, 424f, 14f, 136f)))
-                addDecor("leg", 244f, 572f, 7f, FLOOR_Y - 572f)
-                addDecor("leg", 290f, 572f, 7f, FLOOR_Y - 572f)
-                cols.add(conveyorCol(boxPoly(234f, 556f, 70f, 16f), speed = 0.92f))
-                addSolid(deckKind, 304f, 562f, 68f, FLOOR_Y - 562f)
-                addSolid("rim", 366f, 538f, 9f, 26f, 0.95f)
+                // Shatter vertical glass pane right onto a conveyor belt that carries food onto the serving counter
+                addSolid("plinth", 206f, 558f, 16f, FLOOR_Y - 558f, 0.9f, noSettle = true)
+                cols.add(breakableGlassCol(boxPoly(207f, 420f, 14f, 138f)))
+                addDecor("leg", 242f, 568f, 7f, FLOOR_Y - 568f)
+                addDecor("leg", 292f, 568f, 7f, FLOOR_Y - 568f)
+                cols.add(conveyorCol(boxPoly(232f, 552f, 74f, 16f), speed = 1.08f))
+                addSolid(deckKind, 306f, 558f, 74f, FLOOR_Y - 558f)
+                addSolid("rim", 374f, 532f, 9f, 28f, 0.95f, noSettle = true)
             }
             "combo_bumper_glass" -> {
-                // Upper pinball bumper + vertical breakable glass pane guarding the landing pedestal!
-                cols.add(bumperCol(octPoly(222f, 366f, 20f), impulse = 1.85f))
-                addSolid("plinth", 250f, 560f, 24f, FLOOR_Y - 560f, 0.9f)
-                cols.add(breakableGlassCol(boxPoly(256f, 430f, 14f, 130f)))
-                addSolid(pedKind, 290f, 548f, 82f, FLOOR_Y - 548f)
+                // Smash through the glass pane and bank off the pinball backboard pin right onto the vault pedestal
+                addSolid("plinth", 232f, 558f, 16f, FLOOR_Y - 558f, 0.9f, noSettle = true)
+                cols.add(breakableGlassCol(boxPoly(233f, 412f, 14f, 146f)))
+                cols.add(bumperCol(octPoly(356f, 442f, 22f), impulse = 1.45f))
+                addSolid(pedKind, 254f, 550f, 116f, FLOOR_Y - 550f)
             }
             "combo_portal_bumper" -> {
-                // Warp across the divider wall and bounce neatly off a guiding bumper onto the landing table!
-                addSolid("wall", 246f, 430f, 14f, FLOOR_Y - 430f, 0.85f)
-                portals.add(PortalDef(x1 = 194f, y1 = 438f, x2 = 326f, y2 = 348f, radius = 24f))
-                cols.add(bumperCol(octPoly(288f, 438f, 17f), impulse = 1.55f))
-                addSolid(pedKind, 284f, 554f, 86f, FLOOR_Y - 554f)
+                // Warp past the divider wall -> drop onto a pinball pin -> bounce cleanly onto the landing deck
+                addSolid("wall", 236f, 264f, 14f, FLOOR_Y - 264f, 0.85f, noSettle = true)
+                portals.add(PortalDef(x1 = 200f, y1 = 382f, x2 = 294f, y2 = 332f, radius = 25f))
+                cols.add(bumperCol(octPoly(282f, 444f, 20f), impulse = 1.45f))
+                addSolid(pedKind, 296f, 554f, 102f, FLOOR_Y - 554f)
             }
             "combo_spring_glass" -> {
-                // Bounce off the springboard right through a glass pane onto the elevated sky deck!
-                addDecor("plinth", 194f, 614f, 48f, FLOOR_Y - 614f)
-                cols.add(trampolineCol(boxPoly(186f, 598f, 64f, 16f), mul = 2.65f))
-                addDecor("pillar", 268f, 486f, 10f, FLOOR_Y - 486f)
-                cols.add(breakableGlassCol(boxPoly(266f, 372f, 14f, 114f)))
-                addDecor("pillar", 326f, 492f, 14f, FLOOR_Y - 492f)
-                addSolid("deck", 292f, 474f, 80f, 18f)
+                // Launch off the springboard right through an elevated glass pane onto the sky deck
+                addDecor("plinth", 188f, 612f, 54f, FLOOR_Y - 612f)
+                cols.add(trampolineCol(boxPoly(180f, 596f, 72f, 16f), mul = 2.70f))
+                addDecor("pillar", 274f, 490f, 10f, FLOOR_Y - 490f)
+                cols.add(breakableGlassCol(boxPoly(272f, 370f, 14f, 120f)))
+                addDecor("pillar", 332f, 492f, 14f, FLOOR_Y - 492f)
+                addSolid("deck", 288f, 474f, 98f, 18f)
             }
             "combo_bumper_belt" -> {
-                // Bank off upper bumpers onto a conveyor belt feeding a serving counter!
-                cols.add(bumperCol(octPoly(220f, 376f, 20f), impulse = 1.80f))
-                cols.add(bumperCol(octPoly(292f, 336f, 18f), impulse = 1.75f))
-                addDecor("leg", 238f, 572f, 7f, FLOOR_Y - 572f)
-                addDecor("leg", 288f, 572f, 7f, FLOOR_Y - 572f)
-                cols.add(conveyorCol(boxPoly(226f, 556f, 76f, 16f), speed = 0.90f))
-                addSolid(deckKind, 302f, 562f, 70f, FLOOR_Y - 562f)
-                addSolid("rim", 365f, 538f, 9f, 26f, 0.95f)
+                // Bank off the pinball pins down onto a conveyor belt that delivers food onto the serving counter
+                cols.add(bumperCol(octPoly(294f, 368f, 20f), impulse = 1.45f))
+                cols.add(bumperCol(octPoly(342f, 436f, 21f), impulse = 1.50f))
+                addDecor("leg", 234f, 570f, 7f, FLOOR_Y - 570f)
+                addDecor("leg", 286f, 570f, 7f, FLOOR_Y - 570f)
+                cols.add(conveyorCol(boxPoly(222f, 554f, 78f, 16f), speed = 1.08f))
+                addSolid(deckKind, 300f, 560f, 78f, FLOOR_Y - 560f)
+                addSolid("rim", 372f, 534f, 9f, 28f, 0.95f, noSettle = true)
             }
             "combo_portal_belt" -> {
-                // Portal warp directly onto a conveyor belt that delivers your food onto the final catch deck!
-                addSolid("wall", 240f, 436f, 14f, FLOOR_Y - 436f, 0.85f)
-                portals.add(PortalDef(x1 = 192f, y1 = 434f, x2 = 286f, y2 = 408f, radius = 24f))
-                addDecor("leg", 266f, 570f, 7f, FLOOR_Y - 570f)
+                // Warp past the wall -> drop clear of wall straight onto the conveyor belt -> glide onto the catch counter
+                addSolid("wall", 228f, 264f, 12f, FLOOR_Y - 264f, 0.85f, noSettle = true)
+                portals.add(PortalDef(x1 = 192f, y1 = 388f, x2 = 278f, y2 = 396f, radius = 25f))
+                addDecor("leg", 254f, 570f, 7f, FLOOR_Y - 570f)
                 addDecor("leg", 304f, 570f, 7f, FLOOR_Y - 570f)
-                cols.add(conveyorCol(boxPoly(258f, 554f, 58f, 16f), speed = 0.95f))
-                addSolid(deckKind, 316f, 560f, 60f, FLOOR_Y - 560f)
-                addSolid("rim", 369f, 536f, 9f, 26f, 0.95f)
+                cols.add(conveyorCol(boxPoly(244f, 554f, 76f, 16f), speed = 1.08f))
+                addSolid(deckKind, 320f, 560f, 72f, FLOOR_Y - 560f)
+                addSolid("rim", 386f, 534f, 9f, 28f, 0.95f, noSettle = true)
             }
             else -> {
-                // combo_master: Springboard -> Portal Warp -> Glass Skylight -> Victory Pedestal!
-                addDecor("plinth", 184f, 616f, 44f, FLOOR_Y - 616f)
-                cols.add(trampolineCol(boxPoly(176f, 600f, 60f, 16f), mul = 2.65f))
-                addSolid("wall", 252f, 450f, 12f, FLOOR_Y - 450f, 0.85f)
-                portals.add(PortalDef(x1 = 216f, y1 = 392f, x2 = 326f, y2 = 352f, radius = 24f))
-                cols.add(breakableGlassCol(boxPoly(292f, 456f, 68f, 12f)))
-                addSolid(pedKind, 286f, 552f, 84f, FLOOR_Y - 552f)
+                // combo_master: Springboard -> Portal Warp -> Breakable Glass Skylight -> Victory Pedestal!
+                addDecor("plinth", 192f, 612f, 52f, FLOOR_Y - 612f)
+                cols.add(trampolineCol(boxPoly(184f, 596f, 68f, 16f), mul = 2.70f))
+                addSolid("wall", 258f, 264f, 14f, FLOOR_Y - 264f, 0.85f, noSettle = true)
+                portals.add(PortalDef(x1 = 224f, y1 = 366f, x2 = 322f, y2 = 326f, radius = 25f))
+                cols.add(breakableGlassCol(boxPoly(282f, 466f, 92f, 12f)))
+                addSolid(pedKind, 280f, 558f, 98f, FLOOR_Y - 558f)
             }
         }
 

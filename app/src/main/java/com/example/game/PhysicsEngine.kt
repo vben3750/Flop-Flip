@@ -139,6 +139,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
     private var lastChargeStep: Int = -1
     private var portalCooldown: Float = 0f
     private var bumperCooldown: Float = 0f
+    private var trampolineCooldown: Float = 0f
 
     // Per-flip trick shot tracking
     private var prevFoodAngle: Float = 0f
@@ -224,6 +225,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         rodeConveyorThisFlip = false
         portalCooldown = 0f
         bumperCooldown = 0f
+        trampolineCooldown = 0f
     }
 
     fun resetFoodToPan(fdef: FoodSkin, resetBroken: Boolean = true) {
@@ -692,9 +694,6 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
             pen = NODE_RADIUS - dist
         }
 
-        node.x += nx * pen
-        node.y += ny * pen
-
         var dsx = 0f
         var dsy = 0f
         if (cache.hasTransform) {
@@ -718,44 +717,57 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         val rvy = (node.y - node.oy) - dsy
 
         val vn = rvx * nx + rvy * ny
+        val totalImpactSpd = hypot(rvx, rvy) * SUBSTEPS
+        val impSpeed = abs(vn * SUBSTEPS)
+
+        // Breakable glass shatters cleanly on impact and preserves 92% velocity across all nodes!
+        if (col.breakable && totalImpactSpd > 2.1f) {
+            brokenColliders.add(cIdx)
+            crackedColliders.remove(cIdx)
+            brokeGlassThisFlip = true
+            spawnGlassShards(node.x, node.y)
+            callbacks.onGlassBroken()
+            addFloatingPop(node.x, node.y - 16f, "SHATTER!", Color(0xFF38BDF8))
+            if (opts.shake) {
+                shakeTimer = 0.14f
+                shakeMag = 4.2f
+            }
+            for (k in 0 until nodes.size) {
+                val kvx = (nodes[k].x - nodes[k].ox) * 0.92f
+                val kvy = (nodes[k].y - nodes[k].oy) * 0.92f
+                nodes[k].ox = nodes[k].x - kvx
+                nodes[k].oy = nodes[k].y - kvy
+            }
+            return true
+        }
+
+        node.x += nx * pen
+        node.y += ny * pen
+
         val tx = -ny
         val ty = nx
         val vt = rvx * tx + rvy * ty
-        val impSpeed = abs(vn * SUBSTEPS)
 
-        // Breakable glass shatters on solid impact!
-        if (col.breakable && vn < -BOUNCE_THRESH_SUB * 0.85f) {
-            if (impSpeed > 2.2f || cIdx in crackedColliders) {
-                brokenColliders.add(cIdx)
-                crackedColliders.remove(cIdx)
-                brokeGlassThisFlip = true
-                spawnGlassShards(node.x, node.y)
-                callbacks.onGlassBroken()
-                addFloatingPop(node.x, node.y - 16f, "SHATTER!", Color(0xFF38BDF8))
-                if (opts.shake) {
-                    shakeTimer = 0.14f
-                    shakeMag = 4.2f
-                }
-                // Let food keep 72% of its momentum through the broken glass
-                node.ox = node.x - rvx * 0.72f
-                node.oy = node.y - rvy * 0.72f
-                return false
-            } else {
-                crackedColliders.add(cIdx)
-            }
-        }
-
-        // Radial Bumper Pad kick!
-        if (col.bumperImpulse > 0f && bumperCooldown <= 0f) {
-            bumperCooldown = 0.12f
-            bumperFlashTimers[cIdx] = 0.28f
+        // Radial Bumper Pad cohesive whole-body bounce (gravity-scaled for clean pinball banks!)
+        if (col.bumperImpulse > 0f) {
+            if (bumperCooldown > 0f) return true
+            bumperCooldown = 0.16f
+            settleTimer = 0f
+            bumperFlashTimers[cIdx] = 0.30f
             hitBumperThisFlip = true
             foodSquash = -0.32f
-            val kickX = nx * (col.bumperImpulse / SUBSTEPS)
-            val kickY = min(ny * (col.bumperImpulse / SUBSTEPS), -4.2f / SUBSTEPS)
+            val gScale = sqrt(lvl.gravityMul.coerceIn(0.45f, 1.6f))
+            val baseKick = (col.bumperImpulse * 1.60f).coerceIn(2.15f, 3.15f) * gScale
+            val speedOut = max(baseKick, min(3.35f * gScale, totalImpactSpd * 0.44f)) / SUBSTEPS
+            val bvx = nx * speedOut * 0.78f
+            val bvy = ny * speedOut - if (ny < 0.25f) (0.95f * gScale / SUBSTEPS) else 0f
+            val pushX = nx * (pen + 2.0f)
+            val pushY = ny * (pen + 2.0f)
             for (k in 0 until nodes.size) {
-                nodes[k].ox = nodes[k].x - kickX
-                nodes[k].oy = nodes[k].y - kickY
+                nodes[k].x += pushX
+                nodes[k].y += pushY
+                nodes[k].ox = nodes[k].x - bvx
+                nodes[k].oy = nodes[k].y - bvy
             }
             callbacks.onBumperHit()
             addFloatingPop(node.x, node.y - 18f, "BOING!", Color(0xFFEC4899))
@@ -767,21 +779,37 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
             return true
         }
 
-        // Spring Trampoline launch!
-        if (col.trampolineMul > 0f && ny < -0.35f && vn < -BOUNCE_THRESH_SUB * 0.55f && bumperCooldown <= 0f) {
-            bumperCooldown = 0.14f
+        // Spring Trampoline cohesive whole-body launch (gravity-scaled & wind-compensated!)
+        if (col.trampolineMul > 0f && ny < -0.25f) {
+            if (trampolineCooldown > 0f) return true
+            trampolineCooldown = 0.16f
+            settleTimer = 0f
             bumperFlashTimers[cIdx] = 0.36f
             hitTrampolineThisFlip = true
             foodSquash = -0.36f
-            val launchUp = max(8.4f, impSpeed * col.trampolineMul).coerceAtMost(13.5f) / SUBSTEPS
-            val keepVx = (rvx * 0.92f).coerceIn(-6.5f / SUBSTEPS, 6.5f / SUBSTEPS)
+            val gScale = sqrt(lvl.gravityMul.coerceIn(0.45f, 1.6f))
+            val mul = col.trampolineMul
+            var avgVx = 0f
+            for (k in 0 until nodes.size) avgVx += (nodes[k].x - nodes[k].ox)
+            avgVx /= max(1, nodes.size)
+            val baseLaunch = (11.6f + (mul - 2.0f).coerceIn(0f, 1.2f) * 1.4f) * gScale
+            val launchUp = max(baseLaunch, min(15.6f * gScale, impSpeed * mul)) / SUBSTEPS
+            val windComp = if (lvl.wind != null) 0.65f / SUBSTEPS else 0f
+            val launchVx = if (avgVx >= -0.4f / SUBSTEPS) {
+                max((1.75f / SUBSTEPS) + windComp, min(3.85f / SUBSTEPS, avgVx * 0.85f + 0.35f / SUBSTEPS + windComp))
+            } else {
+                max(-3.6f / SUBSTEPS, avgVx * 0.86f)
+            }
+            val lift = max(pen + 3.2f, 4.0f)
             for (k in 0 until nodes.size) {
-                nodes[k].ox = nodes[k].x - keepVx
+                nodes[k].y -= lift
+                nodes[k].ox = nodes[k].x - launchVx
                 nodes[k].oy = nodes[k].y + launchUp
             }
             callbacks.onTrampolineHit()
             addFloatingPop(node.x, node.y - 20f, "SPRING!", Color(0xFF10B981))
             spawnInteractSparkles(node.x, node.y, Color(0xFF10B981), Color(0xFFFDE047))
+            plopCooldown = 0.16f
             return true
         }
 
@@ -808,13 +836,14 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
 
         val mu = min(0.86f, fdef.grip * col.frictionMul)
         val stickThresh = (0.20f / SUBSTEPS) * mu
-        var newVt = if (abs(vt) < stickThresh && ny < -0.52f) 0f else vt * (1f - mu * 0.48f)
-
-        // Conveyor belt surface tangential drive!
-        if (col.conveyorSpeed != 0f && ny < -0.42f) {
-            rodeConveyorThisFlip = true
-            val beltTarget = (col.conveyorSpeed * (if (tx >= 0f) 1f else -1f)) / SUBSTEPS
-            newVt += (beltTarget - newVt) * 0.28f
+        val newVt = when {
+            col.conveyorSpeed != 0f && ny < -0.45f -> {
+                rodeConveyorThisFlip = true
+                val beltTarget = (col.conveyorSpeed * (if (tx >= 0f) 1f else -1f) * 1.48f) / SUBSTEPS
+                vt + (beltTarget - vt) * 0.34f
+            }
+            abs(vt) < stickThresh && ny < -0.52f -> 0f
+            else -> vt * (1f - mu * 0.48f)
         }
 
         val newRvx = newVn * nx + newVt * tx
@@ -822,7 +851,9 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         node.ox = node.x - (dsx + newRvx)
         node.oy = node.y - (dsy + newRvy)
 
-        node.onAnySolid = true
+        if (!col.noSettle && col.kind != "trampoline" && col.kind != "bumper") {
+            node.onAnySolid = true
+        }
         node.relSpeed = hypot(newRvx, newRvy) * SUBSTEPS
         return true
     }
@@ -877,6 +908,7 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         val curT = simTime
         if (portalCooldown > 0f) portalCooldown = max(0f, portalCooldown - subDt)
         if (bumperCooldown > 0f) bumperCooldown = max(0f, bumperCooldown - subDt)
+        if (trampolineCooldown > 0f) trampolineCooldown = max(0f, trampolineCooldown - subDt)
 
         if (foodState == FoodState.ON_PAN) {
             if (isCharging) {
@@ -991,33 +1023,40 @@ class PhysicsEngine(private val callbacks: PhysicsCallbacks) {
         if (lvl.portals.isNotEmpty() && portalCooldown <= 0f && nodes.isNotEmpty()) {
             var cx = 0f
             var cy = 0f
+            var avgVx = 0f
+            var avgVy = 0f
             for (n in nodes) {
                 cx += n.x
                 cy += n.y
+                avgVx += (n.x - n.ox)
+                avgVy += (n.y - n.oy)
             }
             cx /= nodes.size
             cy /= nodes.size
+            avgVx /= nodes.size
+            avgVy /= nodes.size
             for (portal in lvl.portals) {
                 val d1 = hypot(cx - portal.x1, cy - portal.y1)
                 val d2 = hypot(cx - portal.x2, cy - portal.y2)
-                val hitR = portal.radius + 7f
+                val hitR = portal.radius + 5f
                 if (d1 < hitR || d2 < hitR) {
                     val fromA = d1 < hitR
                     val sx = if (fromA) portal.x1 else portal.x2
                     val sy = if (fromA) portal.y1 else portal.y2
                     val tx = if (fromA) portal.x2 else portal.x1
                     val ty = if (fromA) portal.y2 else portal.y1
-                    val shiftX = tx - sx
-                    val shiftY = ty - sy
+                    val gScale = sqrt(lvl.gravityMul.coerceIn(0.45f, 1.6f))
+                    val shiftX = tx - cx
+                    val shiftY = ty - cy
+                    val exitVx = (avgVx * 0.28f * gScale).coerceIn(-1.25f * gScale / SUBSTEPS, 1.25f * gScale / SUBSTEPS)
+                    val exitVy = (avgVy * 0.30f + 1.15f * gScale / SUBSTEPS).coerceIn(-1.4f * gScale / SUBSTEPS, 3.0f * gScale / SUBSTEPS)
                     for (n in nodes) {
-                        val vx = (n.x - n.ox) * 1.06f
-                        val vy = (n.y - n.oy) * 1.06f
                         n.x += shiftX
                         n.y += shiftY
-                        n.ox = n.x - vx
-                        n.oy = n.y - vy
+                        n.ox = n.x - exitVx
+                        n.oy = n.y - exitVy
                     }
-                    portalCooldown = 0.42f
+                    portalCooldown = 0.50f
                     usedPortalThisFlip = true
                     foodSquash = 0.34f
                     val pCol = Color(portal.colorHex)

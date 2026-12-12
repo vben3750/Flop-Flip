@@ -272,7 +272,7 @@ object ExtraModels {
                 boxPoly(l + 8f, b - 12f, w - 16f, 12f)
             )
             "crystal" -> listOf(
-                listOf(Vec2(0f, t), Vec2(r - 4f, t + h * 0.44f), Vec2(r - 10f, b), Vec2(l + 10f, b), Vec2(l + 4f, t + h * 0.44f))
+                listOf(Vec2(-9f, t + 2f), Vec2(9f, t + 2f), Vec2(r - 4f, t + h * 0.44f), Vec2(r - 10f, b), Vec2(l + 10f, b), Vec2(l + 4f, t + h * 0.44f))
             )
             "tiered" -> listOf(
                 boxPoly(l, b - h * 0.36f, w, h * 0.36f),
@@ -284,7 +284,7 @@ object ExtraModels {
             )
             "relic" -> listOf(
                 boxPoly(l + 4f, t + h * 0.24f, w - 8f, h * 0.52f),
-                listOf(Vec2(l + 12f, t + h * 0.26f), Vec2(0f, t), Vec2(r - 12f, t + h * 0.26f)),
+                listOf(Vec2(l + 10f, t + h * 0.26f), Vec2(-11f, t), Vec2(11f, t), Vec2(r - 10f, t + h * 0.26f)),
                 boxPoly(-w * 0.26f, b - h * 0.26f, w * 0.52f, h * 0.26f)
             )
             "vehicle" -> listOf(

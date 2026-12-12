@@ -468,7 +468,8 @@ object ModelColliders {
                 ovalPoly(0f, t + 11f, 10f, 11f, 8)
             )
             "origami_crane" -> listOf(
-                listOf(Vec2(l, t + 22f), Vec2(0f, t + 30f), Vec2(r, t + 14f), Vec2(0f, b - 6f)),
+                listOf(Vec2(l, t + 22f), Vec2(0f, t + 26f), Vec2(0f, b - 6f)),
+                listOf(Vec2(0f, t + 26f), Vec2(r, t + 14f), Vec2(0f, b - 6f)),
                 listOf(Vec2(-12f, t + 32f), Vec2(-6f, t), Vec2(6f, t + 32f))
             )
             "chess_knight" -> listOf(
@@ -492,7 +493,10 @@ object ModelColliders {
                 listOf(Vec2(l, t + 12f), Vec2(r, t + 26f), Vec2(10f, t + 44f), Vec2(-14f, t + 34f))
             )
             "crescent_moon" -> listOf(
-                listOf(Vec2(-6f, t), Vec2(14f, t + 12f), Vec2(-4f, 0f), Vec2(14f, b - 12f), Vec2(-6f, b), Vec2(l + 4f, b - 18f), Vec2(l + 4f, t + 18f))
+                // Strictly convex 3-piece crescent (top horn, spine, bottom horn) for clean SAT collision
+                listOf(Vec2(l + 4f, t + 18f), Vec2(-6f, t), Vec2(14f, t + 12f), Vec2(-2f, t + 24f)),
+                listOf(Vec2(l + 4f, t + 18f), Vec2(-2f, t + 22f), Vec2(-2f, b - 22f), Vec2(l + 4f, b - 18f)),
+                listOf(Vec2(l + 4f, b - 18f), Vec2(-2f, b - 24f), Vec2(14f, b - 12f), Vec2(-6f, b))
             )
             "flask" -> listOf(
                 listOf(Vec2(-10f, t + 28f), Vec2(10f, t + 28f), Vec2(r - 2f, b), Vec2(l + 2f, b)),

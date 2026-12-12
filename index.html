@@ -1420,18 +1420,12 @@
                 </div>
               </div>
 
-              <!-- Credits & AI Disclosure Pane -->
+              <!-- Credits Pane -->
               <div id="optPaneCredits" class="hidden">
                 <div class="credits-hero">
                   <div style="font-size:10px; font-weight:800; letter-spacing:0.12em; color:#facc15; text-transform:uppercase; margin-bottom:4px;">FLOP &amp; FLIP &bull; 340 LEVELS EDITION</div>
                   <div style="font-size:16px; font-weight:900; margin-bottom:4px;">Designed by Benjamin Vega Diaz</div>
                   <div style="font-size:10.5px; color:#cbd5e1;">Game Concept, Creative Direction, Level Progression &amp; Polish</div>
-                </div>
-                <div class="credits-card">
-                  <div style="font-size:11px; font-weight:900; color:#18181b; margin-bottom:4px;">AI Development Disclosure</div>
-                  <p style="font-size:10.5px; color:#52525b; margin:0; line-height:1.45;">
-                    Flop &amp; Flip was envisioned, directed, and playtested by <strong>Benjamin Vega Diaz</strong>, with AI-assisted coding, procedural audio synthesis, and vector canvas artwork generated collaboratively during development. Every level silhouette, physics collider, animal interaction, and soundtrack was reviewed and iterated with human creative direction to make the game joyful, fair, and rewarding.
-                  </p>
                 </div>
                 <div class="credits-card">
                   <div style="font-size:11px; font-weight:900; color:#18181b; margin-bottom:3px;">Special Thanks</div>
@@ -1498,7 +1492,7 @@
               </div>
               <div id="winTrickChips" class="trick-chips"></div>
             </div>
-            <button id="btnWinCredits" class="accent-btn btn-pill hidden" style="margin-bottom:7px;">&#127942; View Credits &amp; AI Disclosure</button>
+            <button id="btnWinCredits" class="accent-btn btn-pill hidden" style="margin-bottom:7px;">&#127942; View Credits</button>
             <button id="btnWinClaimBox" class="accent-btn btn-pill hidden">&#127873; Claim Drop Box!</button>
             <button id="btnNextLevel" class="primary-btn btn-pill" style="padding: 11px; font-size: 13.5px; margin-bottom: 8px;">Next Level</button>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px;">
@@ -1521,13 +1515,13 @@
           </div>
         </div>
 
-        <!-- End-of-Game Victory Credits & AI Disclosure Modal -->
+        <!-- End-of-Game Victory Credits Modal -->
         <div id="creditsModal" class="overlay hidden">
           <div class="modal-card modal-pop" style="max-width:340px;">
             <div class="modal-header">
               <div>
                 <h2 class="modal-title">&#127942; You Beat All 340 Levels!</h2>
-                <p class="modal-sub">Credits &amp; AI Development Disclosure</p>
+                <p class="modal-sub">Credits</p>
               </div>
               <button class="closeModalBtn close-btn btn-pill">&times;</button>
             </div>
@@ -1539,9 +1533,9 @@
                 <div style="font-size:10.5px; color:#cbd5e1;">Creator, Game Designer &amp; Creative Director</div>
               </div>
               <div class="credits-card">
-                <div style="font-size:11px; font-weight:900; color:#18181b; margin-bottom:4px;">AI Development Disclosure</div>
+                <div style="font-size:11px; font-weight:900; color:#18181b; margin-bottom:3px;">Thank You for Playing</div>
                 <p style="font-size:10.5px; color:#52525b; margin:0; line-height:1.45;">
-                  Flop &amp; Flip was envisioned, directed, and playtested by <strong>Benjamin Vega Diaz</strong>, with AI-assisted coding, procedural audio synthesis, and custom vector canvas artwork crafted collaboratively during development. Thank you for playing every handcrafted stage from Cheeseburger to The Infinity Crown!
+                  Thank you for playing every stage from Cheeseburger to The Infinity Crown!
                 </p>
               </div>
               <button id="btnCreditsReplay" class="primary-btn btn-pill" style="margin-bottom:7px;">Play Again from Level 1</button>
@@ -1651,7 +1645,7 @@
             <div class="modal-header">
               <div>
                 <h2 class="modal-title">Community Levels</h2>
-                <p class="modal-sub">Play, publish &amp; exchange FLOP3 Share Codes</p>
+                <p class="modal-sub">Real player-made levels, shareable links &amp; FLOP3 codes</p>
               </div>
               <button class="closeModalBtn close-btn btn-pill">&times;</button>
             </div>
@@ -1666,9 +1660,9 @@
                 <div class="comm-card">
                   <div style="font-size:11px; font-weight:900; color:#18181b;">Publish Your Level Creator Build</div>
                   <div id="commPublishMeta" style="font-size:10px; color:#71717a;">0 shapes &bull; 0 portals</div>
-                  <input id="commInputTitle" class="comm-input" type="text" maxlength="40" placeholder="Level title (e.g. Neon Portal Drop)" />
-                  <input id="commInputAuthor" class="comm-input" type="text" maxlength="28" placeholder="Chef name" />
-                  <button id="btnCommPublishNow" class="primary-btn btn-pill" style="padding:9px; font-size:12px; margin:2px 0 0 0;">Publish &amp; Copy Share Code</button>
+                  <input id="commInputTitle" class="comm-input" type="text" maxlength="40" placeholder="Your level title" />
+                  <input id="commInputAuthor" class="comm-input" type="text" maxlength="28" placeholder="Your name" />
+                  <button id="btnCommPublishNow" class="primary-btn btn-pill" style="padding:9px; font-size:12px; margin:2px 0 0 0;">Publish &amp; Copy Shareable Link</button>
                   <div id="commPublishStatus" style="font-size:10px; font-weight:700; color:#059669;" class="hidden"></div>
                 </div>
               </div>
@@ -1679,8 +1673,8 @@
                   <button id="btnCommGenCode" class="secondary-btn btn-pill" style="flex-direction:row; justify-content:center; padding:8px;">Generate &amp; Copy FLOP3 Code</button>
                 </div>
                 <div class="comm-card">
-                  <div style="font-size:11px; font-weight:900; color:#18181b;">Import &amp; Play FLOP3 Share Code</div>
-                  <textarea id="commImportCode" class="comm-input" rows="3" placeholder="Paste FLOP3:... code from Android or Web"></textarea>
+                  <div style="font-size:11px; font-weight:900; color:#18181b;">Import &amp; Play FLOP3 Code or Link</div>
+                  <textarea id="commImportCode" class="comm-input" rows="3" placeholder="Paste a friend's FLOP3:... code or ?level= link"></textarea>
                   <button id="btnCommImportPlay" class="primary-btn btn-pill" style="padding:9px; font-size:12px; margin:0;">Import &amp; Play Level</button>
                   <div id="commImportErr" style="font-size:10px; font-weight:700; color:#dc2626;" class="hidden"></div>
                 </div>
@@ -1701,7 +1695,8 @@
       // 1. WEB AUDIO SYNTHESIZER (Zero External Assets)
       // =========================================================================
       const SoundFX = (() => {
-        let ctx = null, muted = false, noiseBuffer = null;
+        let ctx = null, masterGain = null, compressor = null, muted = false, noiseBuffer = null;
+        let isBackgrounded = false;
         let volMaster = 0.85, volMusic = 0.42, volFoodSfx = 0.85, volModelSfx = 0.90, volChargeSfx = 0.28, volUiSfx = 0.72;
         const PIANO_NOTES = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
         const CHARGE_PENTATONIC = [220.0, 246.94, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
@@ -1724,25 +1719,98 @@
           return 0.90 + (strHash(modelKey) % 11) * 0.02;
         }
 
-        function init() {
+        function updateMasterOutput() {
+          if (!ctx || !masterGain) return;
+          const target = (muted || isBackgrounded || document.hidden) ? 0 : Math.max(0, Math.min(1, volMaster));
           try {
-            if (!ctx) {
-              const AC = window.AudioContext || window.webkitAudioContext;
-              if (AC) ctx = new AC();
+            masterGain.gain.cancelScheduledValues(ctx.currentTime);
+            masterGain.gain.setValueAtTime(target, ctx.currentTime);
+          } catch {
+            try { masterGain.gain.value = target; } catch {}
+          }
+        }
+
+        function ensureGraph() {
+          if (ctx && ctx.state === 'closed') {
+            ctx = null; masterGain = null; compressor = null; noiseBuffer = null;
+          }
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            ctx = new AC();
+            masterGain = ctx.createGain();
+            if (typeof ctx.createDynamicsCompressor === 'function') {
+              compressor = ctx.createDynamicsCompressor();
+              try {
+                compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+                compressor.knee.setValueAtTime(14, ctx.currentTime);
+                compressor.ratio.setValueAtTime(6, ctx.currentTime);
+                compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+                compressor.release.setValueAtTime(0.12, ctx.currentTime);
+              } catch {}
+              masterGain.connect(compressor);
+              compressor.connect(ctx.destination);
+            } else {
+              masterGain.connect(ctx.destination);
             }
-            if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-            if (ctx && !noiseBuffer) {
-              const len = Math.floor(ctx.sampleRate * 0.45);
-              noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
-              const ch = noiseBuffer.getChannelData(0);
-              for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+            updateMasterOutput();
+          }
+          if (ctx && !noiseBuffer) {
+            const len = Math.floor(ctx.sampleRate * 0.45);
+            noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+            const ch = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+          }
+          return !!ctx;
+        }
+
+        function init(fromGesture = false) {
+          try {
+            // Allow game audio to play on iOS Safari even if hardware silent switch is toggled
+            if (fromGesture && navigator && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+              try { navigator.audioSession.type = 'playback'; } catch {}
+            }
+            if (!ensureGraph()) return;
+            if (!document.hidden) isBackgrounded = false;
+            updateMasterOutput();
+            if (ctx.state !== 'running') {
+              const p = ctx.resume();
+              if (p && typeof p.then === 'function') {
+                p.then(() => {
+                  updateMasterOutput();
+                  if (musicPlaying && !muted && !document.hidden && !isBackgrounded && musicTimer === null) {
+                    startMusicTimer();
+                  }
+                }).catch(() => {});
+              }
+            }
+            // Gold-standard iOS Safari/WebKit gesture unlock: trigger a 1-sample silent buffer
+            if (fromGesture && ctx && masterGain) {
+              try {
+                const sb = ctx.createBuffer(1, 1, 22050);
+                const src = ctx.createBufferSource();
+                src.buffer = sb;
+                src.connect(masterGain);
+                src.start(0);
+              } catch {}
+            }
+            if (musicPlaying && !muted && !document.hidden && !isBackgrounded && musicTimer === null) {
+              startMusicTimer();
             }
           } catch {}
         }
+
+        function unlockFromGesture() {
+          if (document.hidden) return;
+          isBackgrounded = false;
+          init(true);
+        }
+
         function setMuted(v) {
           muted = !!v;
+          updateMasterOutput();
           if (muted) stopMusicTimer();
-          else if (musicPlaying) startMusicTimer();
+          else if (musicPlaying && !document.hidden && !isBackgrounded) startMusicTimer();
         }
         function setVolumes(opts) {
           if (!opts) return;
@@ -1752,25 +1820,31 @@
           if (typeof opts.volModelSfx === 'number') volModelSfx = Math.max(0, Math.min(1, opts.volModelSfx));
           if (typeof opts.volChargeSfx === 'number') volChargeSfx = Math.max(0, Math.min(1, opts.volChargeSfx));
           if (typeof opts.volUiSfx === 'number') volUiSfx = Math.max(0, Math.min(1, opts.volUiSfx));
+          updateMasterOutput();
         }
 
+        function destNode() { return masterGain || (ctx && ctx.destination); }
+
         function tone(now, delaySec, durSec, startF, endF, vol, type = 'sine') {
-          if (vol <= 0.0009) return;
+          const out = destNode();
+          if (!out || vol <= 0.0009) return;
           const t0 = now + delaySec;
           const osc = ctx.createOscillator(), gain = ctx.createGain();
           osc.type = type;
           const f0 = Math.max(20, startF), f1 = Math.max(20, endF);
           osc.frequency.setValueAtTime(f0, t0);
           if (Math.abs(f1 - f0) > 1) osc.frequency.exponentialRampToValueAtTime(f1, t0 + durSec);
+          const peak = Math.min(0.85, Math.max(0.001, vol));
           gain.gain.setValueAtTime(0.0008, t0);
-          gain.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + Math.min(0.01, durSec * 0.2));
+          gain.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.01, durSec * 0.2));
           gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durSec);
-          osc.connect(gain); gain.connect(ctx.destination);
+          osc.connect(gain); gain.connect(out);
           osc.start(t0); osc.stop(t0 + durSec + 0.015);
         }
 
         function vibrato(now, delaySec, durSec, startF, endF, vibHz, vibDepth, vol) {
-          if (vol <= 0.0009) return;
+          const out = destNode();
+          if (!out || vol <= 0.0009) return;
           const t0 = now + delaySec;
           const osc = ctx.createOscillator(), lfo = ctx.createOscillator();
           const lfoGain = ctx.createGain(), gain = ctx.createGain();
@@ -1781,16 +1855,18 @@
           lfo.frequency.setValueAtTime(vibHz, t0);
           lfoGain.gain.setValueAtTime(f0 * vibDepth, t0);
           lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+          const peak = Math.min(0.85, Math.max(0.001, vol));
           gain.gain.setValueAtTime(0.0008, t0);
-          gain.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + 0.01);
+          gain.gain.linearRampToValueAtTime(peak, t0 + 0.01);
           gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durSec);
-          osc.connect(gain); gain.connect(ctx.destination);
+          osc.connect(gain); gain.connect(out);
           osc.start(t0); lfo.start(t0);
           osc.stop(t0 + durSec + 0.015); lfo.stop(t0 + durSec + 0.015);
         }
 
         function noise(now, delaySec, durSec, vol, filterType = 'highpass', freq = 2600, q = 1.0) {
-          if (!noiseBuffer || vol <= 0.0009) return;
+          const out = destNode();
+          if (!out || !noiseBuffer || vol <= 0.0009) return;
           const t0 = now + delaySec;
           const src = ctx.createBufferSource();
           src.buffer = noiseBuffer;
@@ -1799,10 +1875,11 @@
           filt.frequency.setValueAtTime(freq, t0);
           filt.Q.setValueAtTime(q, t0);
           const gain = ctx.createGain();
+          const peak = Math.min(0.85, Math.max(0.001, vol));
           gain.gain.setValueAtTime(0.0008, t0);
-          gain.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + 0.005);
+          gain.gain.linearRampToValueAtTime(peak, t0 + 0.005);
           gain.gain.exponentialRampToValueAtTime(0.0008, t0 + durSec);
-          src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+          src.connect(filt); filt.connect(gain); gain.connect(out);
           src.start(t0); src.stop(t0 + durSec + 0.015);
         }
 
@@ -1832,26 +1909,26 @@
           return 'soft';
         }
 
-        // Gentle, dimmed incremental pan-charge ticks (8 pentatonic steps)
+        // Crisp, clear incremental pan-charge ticks (8 pentatonic steps)
         function playChargeTick(stepIndex) {
-          if (muted) return;
-          const g = volMaster * volChargeSfx;
-          if (g <= 0.005) return;
+          if (muted || document.hidden || isBackgrounded) return;
+          const g = volChargeSfx;
+          if (volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
             const idx = Math.max(0, Math.min(CHARGE_PENTATONIC.length - 1, stepIndex | 0));
             const freq = CHARGE_PENTATONIC[idx];
-            const v = (0.022 + idx * 0.004) * g;
-            tone(now, 0, 0.065, freq, freq * 1.03, v, 'sine');
-            tone(now, 0, 0.04, freq * 2, freq * 2, v * 0.25, 'sine');
+            const v = (0.095 + idx * 0.015) * g;
+            tone(now, 0, 0.068, freq, freq * 1.03, v, 'sine');
+            tone(now, 0, 0.042, freq * 2, freq * 2, v * 0.28, 'sine');
           } catch {}
         }
 
         function playFlip(power, fdef) {
-          if (muted) return;
-          const g = volMaster * volFoodSfx;
-          if (g <= 0.005) return;
+          if (muted || document.hidden || isBackgrounded) return;
+          const g = volFoodSfx * 2.9;
+          if (volMaster <= 0.005 || volFoodSfx <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
@@ -2176,14 +2253,14 @@
         }
 
         function playImpact(intensity = 0.5, material = 'normal', fdef = null, surface = '', modelKey = '') {
-          if (muted) return;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
             const imp = Math.max(0.12, Math.min(1, intensity || 0.5));
-            const baseVol = Math.min(0.12, Math.max(0.028, imp * 0.095));
-            const foodVol = baseVol * volMaster * volFoodSfx;
-            const modelVol = baseVol * volMaster * volModelSfx;
+            const baseVol = Math.min(0.36, Math.max(0.10, imp * 0.30));
+            const foodVol = baseVol * volFoodSfx;
+            const modelVol = baseVol * volModelSfx;
             const foodProfile = classifyFood(fdef);
             const pm = foodPitchMul(fdef);
             const mpm = modelPitchMul(modelKey);
@@ -2258,47 +2335,47 @@
         }
 
         function playModelInteraction(surface, modelKey = '', toggledOn = false) {
-          if (muted) return;
-          const g = volMaster * volModelSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005) return;
+          const g = volModelSfx;
           if (g <= 0.005) return;
           init(); if (!ctx) return;
           try {
-            playSurfaceLayer(ctx.currentTime, surface || 'normal', 0.85, 0.11 * g, modelPitchMul(modelKey), toggledOn);
+            playSurfaceLayer(ctx.currentTime, surface || 'normal', 0.85, 0.34 * g, modelPitchMul(modelKey), toggledOn);
           } catch {}
         }
 
         function playTick() {
-          if (muted) return;
-          const g = volMaster * volUiSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005) return;
+          const g = volUiSfx;
           if (g <= 0.005) return;
           init(); if (!ctx) return;
           try {
-            tone(ctx.currentTime, 0, 0.03, 880, 320, 0.07 * g, 'triangle');
+            tone(ctx.currentTime, 0, 0.035, 880, 320, 0.22 * g, 'triangle');
           } catch {}
         }
 
         function playWin() {
-          if (muted) return;
-          const g = volMaster * volUiSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005) return;
+          const g = volUiSfx;
           if (g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
             [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-              tone(now, i * 0.075, 0.32, freq, freq, 0.095 * g, 'sine');
+              tone(now, i * 0.075, 0.34, freq, freq, 0.26 * g, 'sine');
             });
           } catch {}
         }
 
         function playAchievement() {
-          if (muted) return;
-          const g = volMaster * volUiSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005) return;
+          const g = volUiSfx;
           if (g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
             [659.25, 987.77, 1318.5].forEach((freq, i) => {
-              tone(now, i * 0.085, 0.30, freq, freq, 0.09 * g, 'triangle');
+              tone(now, i * 0.085, 0.30, freq, freq, 0.25 * g, 'triangle');
             });
           } catch {}
         }
@@ -2331,23 +2408,22 @@
 
         function startMusicTimer() {
           stopMusicTimer();
-          if (!musicPlaying || muted) return;
+          if (!musicPlaying || muted || document.hidden || isBackgrounded) return;
           const prof = musicProfileFor(musicTheme, musicSeed);
           const stepMs = Math.max(160, Math.round((60000 / prof.bpm) / 2));
           musicTimer = setInterval(() => {
-            if (!musicPlaying || muted) return;
-            const g = volMaster * volMusic;
-            if (g <= 0.005 || !ctx || ctx.state !== 'running') return;
+            if (!musicPlaying || muted || document.hidden || isBackgrounded) return;
+            if (volMaster <= 0.005 || volMusic <= 0.005 || !ctx || ctx.state !== 'running') return;
             try {
               const p = musicProfileFor(musicTheme, musicSeed);
               const now = ctx.currentTime;
               const slot = (p.pat[musicStep % p.pat.length] + (Math.abs(musicSeed) % 3)) % p.scale.length;
               const leadF = p.scale[slot];
               const bassF = p.bass[Math.floor(musicStep / 2) % p.bass.length];
-              const leadVol = (p.wave === 'square' || p.wave === 'sawtooth' ? 0.016 : 0.028) * g;
+              const leadVol = (p.wave === 'square' || p.wave === 'sawtooth' ? 0.072 : 0.12) * volMusic;
               tone(now, 0, (stepMs / 1000) * 0.92, leadF, leadF, leadVol, p.wave);
               if (musicStep % 2 === 0) {
-                tone(now, 0, (stepMs / 1000) * 1.75, bassF, bassF, 0.032 * g, 'sine');
+                tone(now, 0, (stepMs / 1000) * 1.75, bassF, bassF, 0.13 * volMusic, 'sine');
               }
               musicStep++;
             } catch {}
@@ -2359,7 +2435,7 @@
           musicTheme = theme || 'diner';
           musicSeed = seed || 0;
           musicPlaying = !!shouldPlay;
-          if (!musicPlaying || muted || document.hidden) {
+          if (!musicPlaying || muted || document.hidden || isBackgrounded) {
             stopMusicTimer();
           } else if (changed || musicTimer === null) {
             musicStep = 0;
@@ -2368,99 +2444,112 @@
         }
 
         function silenceNow() {
+          isBackgrounded = true;
           stopMusicTimer();
+          updateMasterOutput();
           if (ctx && ctx.state === 'running') {
             try { ctx.suspend().catch(() => {}); } catch {}
           }
         }
 
         function resumeFromBackground() {
-          if (document.hidden || muted) return;
-          if (ctx && ctx.state === 'suspended') {
-            try { ctx.resume().catch(() => {}); } catch {}
+          if (document.hidden) return;
+          isBackgrounded = false;
+          updateMasterOutput();
+          if (muted) return;
+          if (ctx && ctx.state !== 'running') {
+            try {
+              const p = ctx.resume();
+              if (p && typeof p.then === 'function') {
+                p.then(() => {
+                  updateMasterOutput();
+                  if (musicPlaying && !muted && !document.hidden && !isBackgrounded && musicTimer === null) startMusicTimer();
+                }).catch(() => {});
+              }
+            } catch {}
           }
-          if (musicPlaying && !muted) startMusicTimer();
+          if (musicPlaying && !muted && musicTimer === null) startMusicTimer();
         }
 
         function playCancelCharge() {
-          const g = volMaster * volUiSfx;
-          if (muted || document.hidden || g <= 0.005) return;
+          const g = volUiSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
-            tone(now, 0, 0.08, 320, 170, 0.09 * g, 'triangle');
+            tone(now, 0, 0.09, 320, 170, 0.24 * g, 'triangle');
           } catch {}
         }
 
         function playGlassShatter() {
-          const g = volMaster * volModelSfx;
-          if (muted || document.hidden || g <= 0.005) return;
+          const g = volModelSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
             [2400, 3150, 4120, 1880].forEach((f, i) => {
-              tone(now, i * 0.014, 0.11, f, f * 0.72, 0.065 * g, 'triangle');
+              tone(now, i * 0.014, 0.12, f, f * 0.72, 0.20 * g, 'triangle');
             });
           } catch {}
         }
 
         function playBumperBoing() {
-          const g = volMaster * volModelSfx;
-          if (muted || document.hidden || g <= 0.005) return;
+          const g = volModelSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
-            tone(now, 0, 0.14, 280, 740, 0.13 * g, 'sine');
-            tone(now, 0.02, 0.10, 560, 920, 0.07 * g, 'triangle');
+            tone(now, 0, 0.15, 280, 740, 0.32 * g, 'sine');
+            tone(now, 0.02, 0.11, 560, 920, 0.18 * g, 'triangle');
           } catch {}
         }
 
         function playTrampolineBoing() {
-          const g = volMaster * volModelSfx;
-          if (muted || document.hidden || g <= 0.005) return;
+          const g = volModelSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
-            vibrato(now, 0, 0.24, 170, 580, 18, 0.08, 0.14 * g);
+            vibrato(now, 0, 0.24, 170, 580, 18, 0.08, 0.34 * g);
           } catch {}
         }
 
         function playPortalWarp() {
-          const g = volMaster * volModelSfx;
-          if (muted || document.hidden || g <= 0.005) return;
+          const g = volModelSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
-            tone(now, 0, 0.16, 420, 1180, 0.10 * g, 'sine');
-            tone(now, 0.04, 0.18, 880, 320, 0.08 * g, 'triangle');
+            tone(now, 0, 0.16, 420, 1180, 0.26 * g, 'sine');
+            tone(now, 0.04, 0.18, 880, 320, 0.20 * g, 'triangle');
           } catch {}
         }
 
         function playTrickShot() {
-          const g = volMaster * volUiSfx;
-          if (muted || document.hidden || g <= 0.005) return;
+          const g = volUiSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
             [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-              tone(now, i * 0.045, 0.18, f, f * 1.02, 0.08 * g, 'triangle');
+              tone(now, i * 0.045, 0.18, f, f * 1.02, 0.22 * g, 'triangle');
             });
           } catch {}
         }
 
         function playHeartLost() {
-          const g = volMaster * volUiSfx;
-          if (muted || document.hidden || g <= 0.005) return;
+          const g = volUiSfx;
+          if (muted || document.hidden || isBackgrounded || volMaster <= 0.005 || g <= 0.005) return;
           init(); if (!ctx) return;
           try {
             const now = ctx.currentTime;
-            tone(now, 0, 0.14, 340, 220, 0.11 * g, 'sawtooth');
-            tone(now, 0.11, 0.18, 220, 140, 0.11 * g, 'triangle');
+            tone(now, 0, 0.14, 340, 220, 0.26 * g, 'sawtooth');
+            tone(now, 0.11, 0.18, 220, 140, 0.26 * g, 'triangle');
           } catch {}
         }
 
         return {
-          init, setMuted, setVolumes, playChargeTick, playFlip, playImpact,
+          init, unlockFromGesture, setMuted, setVolumes, playChargeTick, playFlip, playImpact,
           playModelInteraction, playTick, playWin, playAchievement,
           playCancelCharge, playGlassShatter, playBumperBoing, playTrampolineBoing,
           playPortalWarp, playTrickShot, playHeartLost,
@@ -2468,6 +2557,11 @@
           setMusicTrack, stopMusic: () => { musicPlaying = false; stopMusicTimer(); }
         };
       })();
+
+      // Global capture-phase gesture unlock so the very first tap/click/key unlocks Web Audio on iOS, Android & Desktop
+      ['touchstart', 'touchend', 'pointerdown', 'click', 'keydown'].forEach(evtName => {
+        document.addEventListener(evtName, () => { SoundFX.unlockFromGesture(); }, { capture: true, passive: true });
+      });
 
       const Haptics = {
         enabled() { return !save || !save.opts || save.opts.haptics !== false; },
@@ -2884,26 +2978,26 @@
       function staticCol(poly, frictionMul = 1.0, bounceMul = 1.0, surfaceSound = null, extra = null) {
         return Object.assign({
           localPoly: ensureCW(poly), frictionMul, bounceMul, getTransform: null, surfaceSound,
-          kind: 'solid', conveyorSpeed: 0, bumperImpulse: 0, breakable: false, hp: 1
+          kind: 'solid', conveyorSpeed: 0, bumperImpulse: 0, trampolineMul: 0, breakable: false, hp: 1, noSettle: false
         }, extra || {});
       }
       function dynamicCol(localPoly, getTransform, frictionMul = 1.0, bounceMul = 1.0, surfaceSound = null, extra = null) {
         return Object.assign({
           localPoly: ensureCW(localPoly), frictionMul, bounceMul, getTransform, surfaceSound,
-          kind: 'solid', conveyorSpeed: 0, bumperImpulse: 0, breakable: false, hp: 1
+          kind: 'solid', conveyorSpeed: 0, bumperImpulse: 0, trampolineMul: 0, breakable: false, hp: 1, noSettle: false
         }, extra || {});
       }
-      function conveyorCol(poly, speed = 0.85) {
-        return staticCol(poly, 0.92, 1.0, 'metal_hollow', { kind: 'conveyor', conveyorSpeed: speed });
+      function conveyorCol(poly, speed = 1.05) {
+        return staticCol(poly, 0.88, 0.85, 'metal_hollow', { kind: 'conveyor', conveyorSpeed: speed });
       }
       function breakableGlassCol(poly) {
         return staticCol(poly, 0.56, 1.0, 'glass', { kind: 'glass_break', breakable: true, hp: 1 });
       }
       function bumperCol(poly, impulse = 1.85) {
-        return staticCol(poly, 0.40, 2.1, 'bouncy', { kind: 'bumper', bumperImpulse: impulse });
+        return staticCol(poly, 0.35, 2.0, 'bouncy', { kind: 'bumper', bumperImpulse: impulse, noSettle: true });
       }
       function trampolineCol(poly, mul = 2.65) {
-        return staticCol(poly, 0.65, mul, 'bouncy', { kind: 'trampoline' });
+        return staticCol(poly, 0.55, mul, 'bouncy', { kind: 'trampoline', trampolineMul: mul, noSettle: true });
       }
       function transformPoly(localPoly, tf) {
         if (!tf) return localPoly;
@@ -4294,10 +4388,10 @@
           }
           case 'dome': return [domePoly(0, t + h * 0.46, w * 0.48, h * 0.46, 6), box(l + 4, t + h * 0.44, w - 8, h * 0.56)];
           case 'chalice': return [box(l + 2, t, w - 4, h * 0.46), box(-w * 0.16, t + h * 0.44, w * 0.32, h * 0.42), box(l + 8, b - 12, w - 16, 12)];
-          case 'crystal': return [[[0, t], [r - 4, t + h * 0.44], [r - 10, b], [l + 10, b], [l + 4, t + h * 0.44]]];
+          case 'crystal': return [[[-9, t], [9, t], [r - 4, t + h * 0.44], [r - 10, b], [l + 10, b], [l + 4, t + h * 0.44]]];
           case 'tiered': return [box(l, b - h * 0.36, w, h * 0.36), box(l + w * 0.14, t + h * 0.32, w * 0.72, h * 0.34), box(l + w * 0.28, t, w * 0.44, h * 0.34)];
           case 'shield': return [[[l + 4, t], [r - 4, t], [r, t + h * 0.52], [0, b], [l, t + h * 0.52]]];
-          case 'relic': return [box(l + 4, t + h * 0.24, w - 8, h * 0.52), [[l + 12, t + h * 0.26], [0, t], [r - 12, t + h * 0.26]], box(-w * 0.26, b - h * 0.26, w * 0.52, h * 0.26)];
+          case 'relic': return [box(l + 4, t + h * 0.24, w - 8, h * 0.52), [[l + 8, t + h * 0.26], [-w * 0.24, t], [w * 0.24, t], [r - 8, t + h * 0.26]], box(-w * 0.26, b - h * 0.26, w * 0.52, h * 0.26)];
           case 'vehicle': return [box(l + 2, t + h * 0.26, w - 4, h * 0.62), box(l + w * 0.16, t + 2, w * 0.68, h * 0.28), box(l + 8, b - 14, w - 16, 14)];
           default: return [box(l + 2, t, w - 4, h)];
         }
@@ -5187,7 +5281,9 @@
           ];
           case 'bowling_pin': return [ovalPoly(0, b - 26, 17, 26, 8), box(-7, t + 20, 14, h - 62), ovalPoly(0, t + 11, 10, 11, 8)];
           case 'origami_crane': return [
-            [[l, t + 22], [0, t + 30], [r, t + 14], [0, b - 6]], [[-12, t + 32], [-6, t], [6, t + 32]]
+            [[l, t + 22], [0, t + 30], [0, b - 6]],
+            [[0, t + 30], [r, t + 14], [0, b - 6]],
+            [[-12, t + 32], [-6, t], [6, t + 32]]
           ];
           case 'chess_knight': return [
             box(-20, b - 14, 40, 14), [[-14, b - 14], [-12, t + 18], [4, t], [18, t + 18], [12, b - 14]]
@@ -5200,7 +5296,11 @@
           case 'satellite_dish': return [
             box(-14, b - 16, 28, 16), box(-5, t + 38, 10, h - 54), [[l, t + 12], [r, t + 26], [10, t + 44], [-14, t + 34]]
           ];
-          case 'crescent_moon': return [[[-6, t], [14, t + 12], [-4, 0], [14, b - 12], [-6, b], [l + 4, b - 18], [l + 4, t + 18]]];
+          case 'crescent_moon': return [
+            [[-6, t], [14, t + 12], [-4, t + 24], [l + 4, t + 18]],
+            [[l + 4, t + 16], [-4, t + 22], [-4, b - 22], [l + 4, b - 16]],
+            [[-4, b - 24], [14, b - 12], [-6, b], [l + 4, b - 18]]
+          ];
           case 'flask': return [[[-10, t + 28], [10, t + 28], [r - 2, b], [l + 2, b]], box(-10, t, 20, 30)];
           case 'crystal_prism': return [[[0, t], [r, b], [l, b]]];
           case 'obelisk':
@@ -5900,16 +6000,16 @@
         _lv('Alchemist Potion', 'Meta', 'lab', 'potion_tower', 48, 122, { cx: 318, mat: 'glass', motion: 'elev', spd: 2.25, amp: 38, bh: { x: 256, y: 490, strength: 0.14 } }),
         _lv('Orbital Station', 'Space', 'space', 'space_station', 62, 54, { cx: 312, elevY: 468, grav: 0.46, motion: 'orbit', spd: 1.55, amp: 56 }),
         _lv('Lunar Lander', 'Space', 'space', 'lunar_lander', 58, 104, { cx: 324, grav: 0.44, motion: 'elev', spd: 2.25, amp: 40, wind: -0.034 }),
-        _lv('Solar Sail', 'Space', 'nebula', 'solar_sail', 46, 126, { cx: 320, grav: 0.46, mat: 'ice', wind: -0.040 }),
-        _lv('Asteroid Arch', 'Space', 'space', 'asteroid_arch', 62, 106, { cx: 316, grav: 0.45, motion: 'pendulum', spd: 2.2, amp: 0.38 }),
-        _lv('Nebula Portal', 'Space', 'nebula', 'nebula_gate', 60, 114, { cx: 318, grav: 0.44, bh: { x: 252, y: 476, strength: 0.15 } }),
-        _lv('Pulsar Beacon', 'Space', 'nebula', 'pulsar_beacon', 36, 146, { cx: 328, mat: 'ice', grav: 0.48, wind: -0.036 }),
-        _lv('Ring World', 'Space', 'space', 'ring_world', 58, 58, { cx: 314, elevY: 466, grav: 0.46, motion: 'spin', spd: 1.65, wind: -0.034 })
+        _lv('Solar Sail', 'Space', 'nebula', 'solar_sail', 56, 122, { cx: 318, grav: 0.50, mat: 'glass', wind: -0.020 }),
+        _lv('Asteroid Arch', 'Space', 'space', 'asteroid_arch', 62, 106, { cx: 316, grav: 0.48, motion: 'pendulum', spd: 1.9, amp: 0.34 }),
+        _lv('Nebula Portal', 'Space', 'nebula', 'nebula_gate', 62, 114, { cx: 318, grav: 0.48, bh: { x: 252, y: 476, strength: 0.12 } }),
+        _lv('Pulsar Beacon', 'Space', 'nebula', 'pulsar_beacon', 42, 142, { cx: 324, mat: 'glass', grav: 0.50, wind: -0.022 }),
+        _lv('Ring World', 'Space', 'space', 'ring_world', 62, 46, { cx: 312, elevY: 472, grav: 0.52, motion: 'spin', spd: 0.72, wind: -0.016 })
       ];
 
-      const INFINITY_CROWN_SPEC = _lv('The Infinity Crown', 'Meta', 'olympus', 'infinity_crown', 32, 118, {
-        cx: 336, elevY: 446, mat: 'ice', grav: 0.50, motion: 'pendulum', spd: 2.15, amp: 0.36, tilt: 0.10,
-        wind: -0.030, bh: { x: 244, y: 464, strength: 0.12 }, parOverride: 5
+      const INFINITY_CROWN_SPEC = _lv('The Infinity Crown', 'Meta', 'olympus', 'infinity_crown', 50, 112, {
+        cx: 322, elevY: 468, mat: 'glass', grav: 0.56, motion: 'pendulum', spd: 1.25, amp: 0.22, tilt: 0.05,
+        wind: -0.016, bh: { x: 236, y: 464, strength: 0.07 }, parOverride: 5
       });
 
       const _tw = (name, cat, bg, archetype, tag, opts = {}) => Object.assign({
@@ -5932,13 +6032,13 @@
         _tw('Orbital Warp Gate', 'Space', 'space', 'portal_chamber', 'Low-G Portal', { grav: 0.56, par: 3 }),
 
         _tw('Windy Belt Bridge', 'Space', 'harbor', 'conveyor_counter', 'Wind + Conveyor', { wind: -0.024, speedMul: 1.05, par: 3 }),
-        _tw('Thermal Spring Cliff', 'Space', 'mountain', 'spring_deck', 'Updraft + Spring', { updraft: { x: 246, w: 64, strength: -0.064 }, par: 3 }),
+        _tw('Thermal Spring Cliff', 'Space', 'mountain', 'spring_deck', 'Updraft + Spring', { updraft: { x: 256, w: 64, strength: -0.052 }, par: 3 }),
         _tw('Shatter & Belt', 'Foods', 'diner', 'combo_glass_belt', 'Glass + Conveyor', { par: 3 }),
         _tw('Bumper Glass Arena', 'Art', 'concert', 'combo_bumper_glass', 'Bumper + Glass', { par: 3 }),
         _tw('Portal Bounce Drop', 'Space', 'nebula', 'combo_portal_bumper', 'Portal + Bumper', { par: 3 }),
 
         _tw('Turbo Belt Express', 'Meta', 'cyber', 'conveyor_reverse', '\u2190 Turbo Belt', { speedMul: 1.25, par: 3 }),
-        _tw('Skyline Trampoline', 'Space', 'paris', 'spring_twin', 'Windy Springs', { wind: -0.026, par: 3 }),
+        _tw('Skyline Trampoline', 'Space', 'paris', 'spring_twin', 'Windy Springs', { wind: -0.022, par: 3 }),
         _tw('Ice & Glass Spire', 'Space', 'arctic', 'glass_vault', 'Glass + Ice Deck', { mat: 'ice', par: 3 }),
         _tw('Hyper Bumper Arc', 'Space', 'cyber', 'bumper_triad', 'Low-G Bumpers', { grav: 0.62, par: 3 }),
         _tw('Gravity Portal Relay', 'Space', 'nebula', 'portal_chamber', 'Gravity Portal', { grav: 0.58, bh: { x: 236, y: 360, strength: 0.09 }, par: 4 }),
@@ -5947,7 +6047,7 @@
         _tw('Spring Glass Skylight', 'Art', 'stadium', 'combo_spring_glass', 'Spring + Glass', { par: 3 }),
         _tw('Bumper Belt Pinball', 'Art', 'arcade', 'combo_bumper_belt', 'Bumper + Belt', { par: 4 }),
         _tw('Portal Conveyor Loop', 'Space', 'cyber', 'combo_portal_belt', 'Portal + Belt', { par: 4 }),
-        _tw('Storm Shatter Bridge', 'Space', 'ocean', 'glass_twin', 'Storm + Glass', { wind: -0.032, par: 4 }),
+        _tw('Storm Shatter Bridge', 'Space', 'ocean', 'glass_twin', 'Storm + Glass', { wind: -0.024, par: 4 }),
 
         _tw('Volcanic Spring Forge', 'Space', 'volcano', 'spring_deck', 'Heavy-G Spring', { grav: 1.38, par: 4 }),
         _tw('Cosmic Bumper Rift', 'Space', 'nebula', 'bumper_triad', 'Gravity Bumpers', { grav: 0.52, bh: { x: 244, y: 470, strength: 0.10 }, par: 4 }),
@@ -6050,115 +6150,132 @@
         const pedKind = spec.mat === 'ice' ? 'ice_deck' : 'pedestal';
         const spdMul = spec.speedMul || 1.0;
 
-        const addSolid = (kind, x, y, w, h, fMul = fDeck) => {
+        const addSolid = (kind, x, y, w, h, fMul = fDeck, noSettle = false) => {
           props.push({ kind, x, y, w, h });
-          cols.push(staticCol(box(x, y, w, h), fMul, 1.0));
+          cols.push(staticCol(box(x, y, w, h), fMul, 1.0, null, { noSettle }));
         };
         const addDecor = (kind, x, y, w, h) => props.push({ kind, x, y, w, h });
 
         if (spec.archetype === 'conveyor_counter') {
-          addDecor('leg', 204, 566, 8, FLOOR_Y - 566);
-          addDecor('leg', 268, 566, 8, FLOOR_Y - 566);
-          cols.push(conveyorCol(box(192, 548, 92, 18), 0.88 * spdMul));
-          addSolid(deckKind, 284, 556, 84, FLOOR_Y - 556);
-          addSolid('rim', 360, 532, 10, 26, 0.95);
+          // Right-moving conveyor bridge feeding smoothly down 6px onto a warm serving counter with stop rim
+          addDecor('leg', 198, 568, 8, FLOOR_Y - 568);
+          addDecor('leg', 266, 568, 8, FLOOR_Y - 568);
+          cols.push(conveyorCol(box(186, 550, 96, 18), 1.08 * spdMul));
+          addSolid(deckKind, 282, 556, 92, FLOOR_Y - 556);
+          addSolid('rim', 368, 530, 10, 28, 0.95, true);
         } else if (spec.archetype === 'conveyor_reverse') {
-          addSolid('rim', 204, 534, 9, 26, 0.95);
-          addSolid(deckKind, 213, 558, 75, FLOOR_Y - 558);
-          addDecor('leg', 300, 568, 8, FLOOR_Y - 568);
-          addDecor('leg', 358, 568, 8, FLOOR_Y - 568);
-          cols.push(conveyorCol(box(288, 550, 88, 18), -0.92 * spdMul));
+          // Left stop rim + serving counter fed seamlessly from the right by a reverse (←) conveyor belt
+          addSolid('rim', 194, 532, 10, 28, 0.95, true);
+          addSolid(deckKind, 204, 558, 82, FLOOR_Y - 558);
+          addDecor('leg', 298, 568, 8, FLOOR_Y - 568);
+          addDecor('leg', 362, 568, 8, FLOOR_Y - 568);
+          cols.push(conveyorCol(box(286, 550, 94, 18), -1.12 * spdMul));
         } else if (spec.archetype === 'conveyor_twin') {
-          addDecor('leg', 190, 600, 7, FLOOR_Y - 600);
-          addDecor('leg', 236, 600, 7, FLOOR_Y - 600);
-          cols.push(conveyorCol(box(180, 584, 72, 16), 0.92 * spdMul));
-          addSolid(pedKind, 252, 592, 66, FLOOR_Y - 592);
-          addDecor('leg', 330, 600, 7, FLOOR_Y - 600);
-          addDecor('leg', 364, 600, 7, FLOOR_Y - 600);
-          cols.push(conveyorCol(box(318, 584, 62, 16), -0.92 * spdMul));
+          // Opposing twin conveyors elevated cleanly above floor funneling onto a central catch pedestal
+          addDecor('leg', 186, 584, 7, FLOOR_Y - 584);
+          addDecor('leg', 234, 584, 7, FLOOR_Y - 584);
+          cols.push(conveyorCol(box(176, 568, 72, 16), 1.08 * spdMul));
+          addSolid(pedKind, 248, 576, 74, FLOOR_Y - 576);
+          addDecor('leg', 334, 584, 7, FLOOR_Y - 584);
+          addDecor('leg', 376, 584, 7, FLOOR_Y - 584);
+          cols.push(conveyorCol(box(322, 568, 70, 16), -1.08 * spdMul));
         } else if (spec.archetype === 'spring_deck') {
-          addDecor('plinth', 196, 612, 50, FLOOR_Y - 612);
-          cols.push(trampolineCol(box(188, 596, 66, 16), 2.65));
-          addDecor('pillar', 319, 474, 14, FLOOR_Y - 474);
-          addSolid(spec.mat === 'ice' ? 'ice_deck' : 'deck', 284, 456, 84, 18);
+          // Pedestal trampoline positioned in the natural landing zone launching cleanly onto an elevated sky deck
+          addDecor('plinth', 200, 610, 54, FLOOR_Y - 610);
+          cols.push(trampolineCol(box(192, 594, 70, 16), 2.65));
+          addDecor('pillar', 330, 484, 14, FLOOR_Y - 484);
+          addSolid(spec.mat === 'ice' ? 'ice_deck' : 'deck', 290, 466, 92, 18);
         } else if (spec.archetype === 'spring_twin') {
-          addDecor('plinth', 184, 618, 40, FLOOR_Y - 618);
-          cols.push(trampolineCol(box(176, 602, 56, 16), 2.55));
-          addDecor('plinth', 252, 570, 38, FLOOR_Y - 570);
-          cols.push(trampolineCol(box(244, 554, 54, 16), 2.60));
-          addDecor('pillar', 338, 464, 14, FLOOR_Y - 464);
-          addSolid('deck', 308, 446, 72, 18);
+          // Stepped twin springboards climbing up to a high alpine deck
+          addDecor('plinth', 192, 616, 46, FLOOR_Y - 616);
+          cols.push(trampolineCol(box(184, 600, 62, 16), 2.50));
+          addDecor('plinth', 258, 566, 44, FLOOR_Y - 566);
+          cols.push(trampolineCol(box(250, 550, 60, 16), 2.65));
+          addDecor('pillar', 344, 466, 14, FLOOR_Y - 466);
+          addSolid('deck', 306, 448, 84, 18);
         } else if (spec.archetype === 'glass_vault') {
-          addSolid('plinth', 228, 558, 30, FLOOR_Y - 558, 0.9);
-          cols.push(breakableGlassCol(box(236, 412, 14, 146)));
-          addSolid(pedKind, 278, 548, 88, FLOOR_Y - 548);
+          // Breakable vertical glass pane mounted on a sleek narrow base directly in front of the vault pedestal
+          addSolid('plinth', 229, 558, 16, FLOOR_Y - 558, 0.9, true);
+          cols.push(breakableGlassCol(box(230, 404, 14, 154)));
+          addSolid(pedKind, 266, 548, 104, FLOOR_Y - 548);
         } else if (spec.archetype === 'glass_twin') {
-          addSolid('plinth', 209, 560, 26, FLOOR_Y - 560, 0.9);
-          cols.push(breakableGlassCol(box(216, 434, 13, 126)));
-          addSolid('plinth', 249, 560, 26, FLOOR_Y - 560, 0.9);
-          cols.push(breakableGlassCol(box(256, 412, 13, 148)));
-          addSolid(pedKind, 290, 544, 82, FLOOR_Y - 544);
+          // Twin breakable glass panes protecting a sleek gallery pedestal
+          addSolid('plinth', 206, 560, 15, FLOOR_Y - 560, 0.9, true);
+          cols.push(breakableGlassCol(box(207, 424, 13, 136)));
+          addSolid('plinth', 242, 560, 15, FLOOR_Y - 560, 0.9, true);
+          cols.push(breakableGlassCol(box(243, 404, 13, 156)));
+          addSolid(pedKind, 274, 544, 102, FLOOR_Y - 544);
         } else if (spec.archetype === 'bumper_bank') {
-          cols.push(bumperCol(octPoly(218, 404, 21), 1.85));
-          cols.push(bumperCol(octPoly(286, 340, 19), 1.75));
-          addSolid(pedKind, 274, 554, 92, FLOOR_Y - 554);
+          // Pinball overhead & backboard deflection pins right on the throw arc banking shots down onto the arcade deck
+          cols.push(bumperCol(octPoly(336, 368, 21), 1.45));
+          cols.push(bumperCol(octPoly(362, 442, 21), 1.50));
+          addSolid(pedKind, 234, 554, 120, FLOOR_Y - 554);
         } else if (spec.archetype === 'bumper_triad') {
-          cols.push(bumperCol(octPoly(212, 412, 20), 1.85));
-          cols.push(bumperCol(octPoly(276, 336, 19), 1.80));
-          cols.push(bumperCol(octPoly(344, 410, 17), 1.70));
-          addSolid(pedKind, 276, 556, 86, FLOOR_Y - 556);
+          // Classic 3-pin arcade triangle framing a generous catch pedestal on natural throw arcs
+          cols.push(bumperCol(octPoly(258, 394, 19), 1.40));
+          cols.push(bumperCol(octPoly(326, 374, 19), 1.45));
+          cols.push(bumperCol(octPoly(352, 462, 20), 1.50));
+          addSolid(pedKind, 244, 556, 116, FLOOR_Y - 556);
         } else if (spec.archetype === 'portal_chamber') {
-          addSolid('wall', 250, 424, 14, FLOOR_Y - 424, 0.85);
-          portals.push({ x1: 196, y1: 434, x2: 324, y2: 386, radius: 25 });
-          addSolid(pedKind, 280, 548, 88, FLOOR_Y - 548);
+          // Tall divider wall + Cyan entry portal on the medium-strong arc -> Violet exit portal well clear of wall above pedestal
+          addSolid('wall', 244, 264, 14, FLOOR_Y - 264, 0.85, true);
+          portals.push({ x1: 206, y1: 378, x2: 318, y2: 374, radius: 25 });
+          addSolid(pedKind, 276, 548, 102, FLOOR_Y - 548);
         } else if (spec.archetype === 'combo_glass_belt') {
-          addSolid('plinth', 206, 560, 24, FLOOR_Y - 560, 0.9);
-          cols.push(breakableGlassCol(box(212, 424, 14, 136)));
-          addDecor('leg', 244, 572, 7, FLOOR_Y - 572);
-          addDecor('leg', 290, 572, 7, FLOOR_Y - 572);
-          cols.push(conveyorCol(box(234, 556, 70, 16), 0.92));
-          addSolid(deckKind, 304, 562, 68, FLOOR_Y - 562);
-          addSolid('rim', 366, 538, 9, 26, 0.95);
+          // Shatter vertical glass pane right onto a conveyor belt that carries food onto the serving counter
+          addSolid('plinth', 206, 558, 16, FLOOR_Y - 558, 0.9, true);
+          cols.push(breakableGlassCol(box(207, 420, 14, 138)));
+          addDecor('leg', 242, 568, 7, FLOOR_Y - 568);
+          addDecor('leg', 292, 568, 7, FLOOR_Y - 568);
+          cols.push(conveyorCol(box(232, 552, 74, 16), 1.08));
+          addSolid(deckKind, 306, 558, 74, FLOOR_Y - 558);
+          addSolid('rim', 374, 532, 9, 28, 0.95, true);
         } else if (spec.archetype === 'combo_bumper_glass') {
-          cols.push(bumperCol(octPoly(222, 366, 20), 1.85));
-          addSolid('plinth', 250, 560, 24, FLOOR_Y - 560, 0.9);
-          cols.push(breakableGlassCol(box(256, 430, 14, 130)));
-          addSolid(pedKind, 290, 548, 82, FLOOR_Y - 548);
+          // Smash through the glass pane and bank off the pinball backboard pin right onto the vault pedestal
+          addSolid('plinth', 232, 558, 16, FLOOR_Y - 558, 0.9, true);
+          cols.push(breakableGlassCol(box(233, 412, 14, 146)));
+          cols.push(bumperCol(octPoly(356, 442, 22), 1.45));
+          addSolid(pedKind, 254, 550, 116, FLOOR_Y - 550);
         } else if (spec.archetype === 'combo_portal_bumper') {
-          addSolid('wall', 246, 430, 14, FLOOR_Y - 430, 0.85);
-          portals.push({ x1: 194, y1: 438, x2: 326, y2: 348, radius: 24 });
-          cols.push(bumperCol(octPoly(288, 438, 17), 1.55));
-          addSolid(pedKind, 284, 554, 86, FLOOR_Y - 554);
+          // Warp past the divider wall -> drop onto a pinball pin -> bounce cleanly onto the landing deck
+          addSolid('wall', 236, 264, 14, FLOOR_Y - 264, 0.85, true);
+          portals.push({ x1: 200, y1: 382, x2: 294, y2: 332, radius: 25 });
+          cols.push(bumperCol(octPoly(282, 444, 20), 1.45));
+          addSolid(pedKind, 296, 554, 102, FLOOR_Y - 554);
         } else if (spec.archetype === 'combo_spring_glass') {
-          addDecor('plinth', 194, 614, 48, FLOOR_Y - 614);
-          cols.push(trampolineCol(box(186, 598, 64, 16), 2.65));
-          addDecor('pillar', 268, 486, 10, FLOOR_Y - 486);
-          cols.push(breakableGlassCol(box(266, 372, 14, 114)));
-          addDecor('pillar', 326, 492, 14, FLOOR_Y - 492);
-          addSolid('deck', 292, 474, 80, 18);
+          // Launch off the springboard right through an elevated glass pane onto the sky deck
+          addDecor('plinth', 188, 612, 54, FLOOR_Y - 612);
+          cols.push(trampolineCol(box(180, 596, 72, 16), 2.70));
+          addDecor('pillar', 274, 490, 10, FLOOR_Y - 490);
+          cols.push(breakableGlassCol(box(272, 370, 14, 120)));
+          addDecor('pillar', 332, 492, 14, FLOOR_Y - 492);
+          addSolid('deck', 288, 474, 98, 18);
         } else if (spec.archetype === 'combo_bumper_belt') {
-          cols.push(bumperCol(octPoly(220, 376, 20), 1.80));
-          cols.push(bumperCol(octPoly(292, 336, 18), 1.75));
-          addDecor('leg', 238, 572, 7, FLOOR_Y - 572);
-          addDecor('leg', 288, 572, 7, FLOOR_Y - 572);
-          cols.push(conveyorCol(box(226, 556, 76, 16), 0.90));
-          addSolid(deckKind, 302, 562, 70, FLOOR_Y - 562);
-          addSolid('rim', 365, 538, 9, 26, 0.95);
+          // Bank off the pinball pins down onto a conveyor belt that delivers food onto the serving counter
+          cols.push(bumperCol(octPoly(294, 368, 20), 1.45));
+          cols.push(bumperCol(octPoly(342, 436, 21), 1.50));
+          addDecor('leg', 234, 570, 7, FLOOR_Y - 570);
+          addDecor('leg', 286, 570, 7, FLOOR_Y - 570);
+          cols.push(conveyorCol(box(222, 554, 78, 16), 1.08));
+          addSolid(deckKind, 300, 560, 78, FLOOR_Y - 560);
+          addSolid('rim', 372, 534, 9, 28, 0.95, true);
         } else if (spec.archetype === 'combo_portal_belt') {
-          addSolid('wall', 240, 436, 14, FLOOR_Y - 436, 0.85);
-          portals.push({ x1: 192, y1: 434, x2: 286, y2: 408, radius: 24 });
-          addDecor('leg', 266, 570, 7, FLOOR_Y - 570);
+          // Warp past the wall -> drop clear of wall straight onto the conveyor belt -> glide onto the catch counter
+          addSolid('wall', 228, 264, 12, FLOOR_Y - 264, 0.85, true);
+          portals.push({ x1: 192, y1: 388, x2: 278, y2: 396, radius: 25 });
+          addDecor('leg', 254, 570, 7, FLOOR_Y - 570);
           addDecor('leg', 304, 570, 7, FLOOR_Y - 570);
-          cols.push(conveyorCol(box(258, 554, 58, 16), 0.95));
-          addSolid(deckKind, 316, 560, 60, FLOOR_Y - 560);
-          addSolid('rim', 369, 536, 9, 26, 0.95);
+          cols.push(conveyorCol(box(244, 554, 76, 16), 1.08));
+          addSolid(deckKind, 320, 560, 72, FLOOR_Y - 560);
+          addSolid('rim', 386, 534, 9, 28, 0.95, true);
         } else {
-          addDecor('plinth', 184, 616, 44, FLOOR_Y - 616);
-          cols.push(trampolineCol(box(176, 600, 60, 16), 2.65));
-          addSolid('wall', 252, 450, 12, FLOOR_Y - 450, 0.85);
-          portals.push({ x1: 216, y1: 392, x2: 326, y2: 352, radius: 24 });
-          cols.push(breakableGlassCol(box(292, 456, 68, 12)));
-          addSolid(pedKind, 286, 552, 84, FLOOR_Y - 552);
+          // combo_master: Springboard -> Portal Warp -> Breakable Glass Skylight -> Victory Pedestal!
+          addDecor('plinth', 192, 612, 52, FLOOR_Y - 612);
+          cols.push(trampolineCol(box(184, 596, 68, 16), 2.70));
+          addSolid('wall', 258, 264, 14, FLOOR_Y - 264, 0.85, true);
+          portals.push({ x1: 224, y1: 366, x2: 322, y2: 326, radius: 25 });
+          cols.push(breakableGlassCol(box(282, 466, 92, 12)));
+          addSolid(pedKind, 280, 558, 98, FLOOR_Y - 558);
         }
 
         const wind = spec.wind ? (t => spec.wind + Math.sin(t * 1.4 + idx * 0.35) * Math.abs(spec.wind) * 0.25) : null;
@@ -6500,6 +6617,8 @@
       let brokenColSet = new Set();
       let bumperFlashes = new Map();
       let portalCooldown = 0;
+      let bumperCooldown = 0;
+      let trampolineCooldown = 0;
       let trickMetrics = { spinAccum: 0, lastAng: 0, minY: 600, portalHits: 0, bumperHits: 0, glassHits: 0, springHits: 0, conveyorTouch: false };
       let shakeTimer = 0;
       let shakeMag = 0;
@@ -6573,6 +6692,9 @@
         }
         foodState = 'on_pan';
         settleTimer = 0;
+        portalCooldown = 0;
+        bumperCooldown = 0;
+        trampolineCooldown = 0;
         isCharging = false;
         chargePower = 0;
         lastChargeStep = -1;
@@ -6856,7 +6978,7 @@
         const impactSpd = Math.hypot(rvx, rvy) * SUBSTEPS;
 
         // Breakable Glass shatter!
-        if (col.kind === 'glass_break' && impactSpd > 2.4) {
+        if (col.kind === 'glass_break' && impactSpd > 2.1) {
           brokenColSet.add(colIdx);
           spawnGlassShards(poly);
           SoundFX.playGlassShatter();
@@ -6866,9 +6988,13 @@
           if (save.opts && save.opts.shake) { shakeTimer = 0.14; shakeMag = 4.2; }
           spawnFloatingPop(node.x, node.y - 12, 'SHATTER!', '#38BDF8');
           checkAchievements();
-          // Slight velocity damping as food bursts through
-          node.ox = node.x - rvx * 0.84;
-          node.oy = node.y - rvy * 0.84;
+          // Preserve momentum smoothly across all nodes as food bursts through
+          for (let k = 0; k < nodes.length; k++) {
+            const kvx = (nodes[k].x - nodes[k].ox) * 0.92;
+            const kvy = (nodes[k].y - nodes[k].oy) * 0.92;
+            nodes[k].ox = nodes[k].x - kvx;
+            nodes[k].oy = nodes[k].y - kvy;
+          }
           return true;
         }
 
@@ -6878,39 +7004,63 @@
         const tx = -ny, ty = nx;
         const vt = rvx * tx + rvy * ty;
 
-        // Bumper Pad radial boost!
+        // Bumper Pad cohesive whole-body radial bounce (gravity-scaled for predictable pinball banks!)
         if (col.kind === 'bumper') {
-          const impBoost = (col.bumperImpulse || 1.9) * 3.8 / SUBSTEPS;
-          const bvx = nx * Math.max(impBoost, Math.abs(vn) * 1.45);
-          const bvy = ny * Math.max(impBoost, Math.abs(vn) * 1.45) - (1.8 / SUBSTEPS);
-          node.ox = node.x - bvx;
-          node.oy = node.y - bvy;
-          if (!bumperFlashes.has(colIdx) || bumperFlashes.get(colIdx) < 0.08) {
-            bumperFlashes.set(colIdx, 0.28);
-            SoundFX.playBumperBoing();
-            Haptics.bumper();
-            save.bumpersHit++;
-            trickMetrics.bumperHits++;
-            foodSquashX = 1.3; foodSquashY = 0.74;
-            spawnFloatingPop(node.x, node.y - 14, 'BOING!', '#F472B6');
-            checkAchievements();
+          if (bumperCooldown > 0) return true;
+          bumperCooldown = 0.16;
+          settleTimer = 0;
+          const gScale = Math.sqrt(Math.max(0.45, Math.min(1.6, lvl.gravityMul || 1.0)));
+          const baseKick = Math.max(2.15, Math.min(3.15, (col.bumperImpulse || 1.50) * 1.60)) * gScale;
+          const speedOut = Math.max(baseKick, Math.min(3.35 * gScale, impactSpd * 0.44)) / SUBSTEPS;
+          const bvx = nx * speedOut * 0.78;
+          const bvy = ny * speedOut - (ny < 0.25 ? (0.95 * gScale / SUBSTEPS) : 0);
+          const pushX = nx * (pen + 2.0), pushY = ny * (pen + 2.0);
+          for (let k = 0; k < nodes.length; k++) {
+            nodes[k].x += pushX;
+            nodes[k].y += pushY;
+            nodes[k].ox = nodes[k].x - bvx;
+            nodes[k].oy = nodes[k].y - bvy;
           }
+          bumperFlashes.set(colIdx, 0.30);
+          SoundFX.playBumperBoing();
+          Haptics.bumper();
+          save.bumpersHit++;
+          trickMetrics.bumperHits++;
+          foodSquashX = 1.3; foodSquashY = 0.74;
+          spawnFloatingPop(node.x, node.y - 14, 'BOING!', '#F472B6');
+          checkAchievements();
           return true;
         }
 
-        // Trampoline spring bounce!
-        if (col.kind === 'trampoline' && ny < -0.35 && vn < -0.35 / SUBSTEPS) {
-          const launchVy = -Math.max(7.6, Math.min(13.5, Math.abs(vn * SUBSTEPS) * (col.bounceMul || 2.65))) / SUBSTEPS;
-          node.ox = node.x - (rvx * 0.92 + 0.55 / SUBSTEPS);
-          node.oy = node.y - launchVy;
-          if (plopCooldown <= 0) {
-            SoundFX.playTrampolineBoing();
-            Haptics.bumper();
-            trickMetrics.springHits++;
-            foodSquashX = 0.78; foodSquashY = 1.28;
-            spawnFloatingPop(node.x, node.y - 14, 'SPRING!', '#34D399');
-            plopCooldown = 0.16;
+        // Trampoline cohesive whole-body spring launch (gravity-scaled so every trampoline reaches its target!)
+        if (col.kind === 'trampoline' && ny < -0.25) {
+          if (trampolineCooldown > 0) return true;
+          trampolineCooldown = 0.16;
+          settleTimer = 0;
+          const gScale = Math.sqrt(Math.max(0.45, Math.min(1.6, lvl.gravityMul || 1.0)));
+          const mul = col.trampolineMul || col.bounceMul || 2.65;
+          let avgVx = 0;
+          for (let k = 0; k < nodes.length; k++) avgVx += (nodes[k].x - nodes[k].ox);
+          avgVx /= Math.max(1, nodes.length);
+          const baseLaunch = (11.6 + Math.max(0, Math.min(1.2, mul - 2.0)) * 1.4) * gScale;
+          const launchUp = Math.max(baseLaunch, Math.min(15.6 * gScale, Math.abs(vn * SUBSTEPS) * mul)) / SUBSTEPS;
+          const windComp = lvl.wind ? 0.65 / SUBSTEPS : 0;
+          const launchVx = avgVx >= -0.4 / SUBSTEPS
+            ? Math.max((1.75 / SUBSTEPS) + windComp, Math.min(3.85 / SUBSTEPS, avgVx * 0.85 + 0.35 / SUBSTEPS + windComp))
+            : Math.max(-3.6 / SUBSTEPS, avgVx * 0.86);
+          const lift = Math.max(pen + 3.2, 4.0);
+          for (let k = 0; k < nodes.length; k++) {
+            nodes[k].y -= lift;
+            nodes[k].ox = nodes[k].x - launchVx;
+            nodes[k].oy = nodes[k].y + launchUp;
           }
+          bumperFlashes.set(colIdx, 0.36);
+          SoundFX.playTrampolineBoing();
+          Haptics.bumper();
+          trickMetrics.springHits++;
+          foodSquashX = 0.76; foodSquashY = 1.32;
+          spawnFloatingPop(node.x, node.y - 16, 'SPRING!', '#34D399');
+          plopCooldown = 0.16;
           return true;
         }
 
@@ -6933,8 +7083,8 @@
         const stickThresh = (0.20 / SUBSTEPS) * mu;
         let newVt;
         if (col.kind === 'conveyor' && ny < -0.45) {
-          const beltTarget = (col.conveyorSpeed || 0.85) * 1.35 / SUBSTEPS;
-          newVt = vt * 0.72 + beltTarget * 0.28;
+          const beltTarget = ((col.conveyorSpeed || 1.05) * (tx >= 0 ? 1 : -1) * 1.48) / SUBSTEPS;
+          newVt = vt + (beltTarget - vt) * 0.34;
           trickMetrics.conveyorTouch = true;
         } else if (Math.abs(vt) < stickThresh && ny < -0.52) {
           newVt = 0;
@@ -6947,7 +7097,9 @@
         node.ox = node.x - (dsx + newRvx);
         node.oy = node.y - (dsy + newRvy);
 
-        node.onAnySolid = true;
+        if (!col.noSettle && col.kind !== 'trampoline' && col.kind !== 'bumper') {
+          node.onAnySolid = true;
+        }
         node.relSpeed = Math.hypot(newRvx, newRvy) * SUBSTEPS;
         return true;
       }
@@ -7063,26 +7215,41 @@
         }
 
         // Paired Portal Teleporters!
-        if (portalCooldown > 0) portalCooldown -= subDt;
+        if (portalCooldown > 0) portalCooldown = Math.max(0, portalCooldown - subDt);
+        if (bumperCooldown > 0) bumperCooldown = Math.max(0, bumperCooldown - subDt);
+        if (trampolineCooldown > 0) trampolineCooldown = Math.max(0, trampolineCooldown - subDt);
         if (portalCooldown <= 0 && lvl.portals && lvl.portals.length > 0) {
-          let cx = 0, cy = 0;
-          for (const n of nodes) { cx += n.x; cy += n.y; }
+          let cx = 0, cy = 0, avgVx = 0, avgVy = 0;
+          for (const n of nodes) {
+            cx += n.x; cy += n.y;
+            avgVx += (n.x - n.ox); avgVy += (n.y - n.oy);
+          }
           cx /= nodes.length; cy /= nodes.length;
+          avgVx /= nodes.length; avgVy /= nodes.length;
           for (const po of lvl.portals) {
-            const rad = (po.radius || 24) + 6;
+            const rad = (po.radius || 25) + 5;
             const d1 = Math.hypot(cx - po.x1, cy - po.y1);
             const d2 = Math.hypot(cx - po.x2, cy - po.y2);
-            let dx = 0, dy = 0, warped = false;
-            if (d1 < rad) { dx = po.x2 - po.x1; dy = po.y2 - po.y1; warped = true; }
-            else if (d2 < rad) { dx = po.x1 - po.x2; dy = po.y1 - po.y2; warped = true; }
+            let tx = 0, ty = 0, warped = false;
+            if (d1 < rad) { tx = po.x2; ty = po.y2; warped = true; }
+            else if (d2 < rad) { tx = po.x1; ty = po.y1; warped = true; }
             if (warped) {
-              for (const n of nodes) { n.x += dx; n.y += dy; n.ox += dx; n.oy += dy; }
-              portalCooldown = 0.48;
+              // Recenter food cleanly at exit portal and normalize exit velocity scaled by gravity
+              const gScale = Math.sqrt(Math.max(0.45, Math.min(1.6, lvl.gravityMul || 1.0)));
+              const shiftX = tx - cx, shiftY = ty - cy;
+              const exitVx = Math.max(-1.25 * gScale / SUBSTEPS, Math.min(1.25 * gScale / SUBSTEPS, avgVx * 0.28 * gScale));
+              const exitVy = Math.max(-1.4 * gScale / SUBSTEPS, Math.min(3.0 * gScale / SUBSTEPS, avgVy * 0.30 + 1.15 * gScale / SUBSTEPS));
+              for (const n of nodes) {
+                n.x += shiftX; n.y += shiftY;
+                n.ox = n.x - exitVx; n.oy = n.y - exitVy;
+              }
+              portalCooldown = 0.50;
               SoundFX.playPortalWarp();
               Haptics.portal();
               save.portalsUsed++;
               trickMetrics.portalHits++;
-              spawnFloatingPop(cx + dx, cy + dy - 16, 'WARP!', '#A855F7');
+              foodSquashX = 0.78; foodSquashY = 1.26;
+              spawnFloatingPop(tx, ty - 16, 'WARP!', '#A855F7');
               checkAchievements();
               break;
             }
@@ -7773,15 +7940,17 @@
               ctx.fillStyle = '#FACC15';
               ctx.beginPath(); ctx.arc(cx, cy, r * 0.32, 0, Math.PI * 2); ctx.fill();
             } else if (col.kind === 'trampoline') {
-              ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.2;
+              const flash = Math.min(1, (bumperFlashes.get(ci) || 0) / 0.36);
+              const dip = flash * 5;
+              ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2.4;
               ctx.beginPath();
-              ctx.moveTo(minX + 8, maxY); ctx.lineTo(minX + 16, minY + 5); ctx.lineTo(cx, maxY);
-              ctx.lineTo(maxX - 16, minY + 5); ctx.lineTo(maxX - 8, maxY);
+              ctx.moveTo(minX + 8, maxY); ctx.lineTo(minX + 16, minY + dip + 5); ctx.lineTo(cx, maxY);
+              ctx.lineTo(maxX - 16, minY + dip + 5); ctx.lineTo(maxX - 8, maxY);
               ctx.stroke();
-              ctx.fillStyle = '#10B981';
-              roundRect(ctx, minX, minY, w, 7, 3.5); ctx.fill();
+              ctx.fillStyle = flash > 0.1 ? '#34D399' : '#10B981';
+              roundRect(ctx, minX, minY + dip, w, 8, 4); ctx.fill();
               ctx.fillStyle = '#A7F3D0';
-              roundRect(ctx, minX + 6, minY + 1.5, w - 12, 2.5, 1.5); ctx.fill();
+              roundRect(ctx, minX + 6, minY + dip + 1.5, w - 12, 2.5, 1.5); ctx.fill();
             }
             ctx.restore();
           }
@@ -8193,7 +8362,7 @@
       }
 
       function handleCanvasDown(inputKey, clientX, clientY) {
-        try { SoundFX.init(); } catch {}
+        try { SoundFX.unlockFromGesture(); } catch {}
 
         // 2nd finger tap while charging immediately cancels flip cleanly!
         if (isCharging && activeInputKey !== null && inputKey !== activeInputKey) {
@@ -9021,47 +9190,54 @@
         }
       };
 
-      const BUILTIN_COMMUNITY_LEVELS = [
-        {
-          id: 'showcase_portal_drop',
-          title: 'Neon Portal Drop',
-          author: 'Benjamin Vega Diaz',
-          env: 'lowg',
-          par: 3,
-          shapes: [
-            { type: 'block', mat: 'normal', aux: 0, poly: box(276, 562, 82, 84) },
-            { type: 'glass', mat: 'glass', aux: 0, poly: box(216, 468, 14, 118) }
-          ],
-          portals: [{ x1: 186, y1: 422, x2: 316, y2: 344, radius: 24 }]
-        },
-        {
-          id: 'showcase_spring_pinball',
-          title: 'Pinball Trampoline Alley',
-          author: 'Chef Mateo',
-          env: 'none',
-          par: 3,
-          shapes: [
-            { type: 'spring', mat: 'bouncy', aux: 2.65, poly: box(172, 628, 64, 16) },
-            { type: 'bumper', mat: 'bouncy', aux: 1.9, poly: octPoly(242, 412, 22) },
-            { type: 'block', mat: 'normal', aux: 0, poly: box(284, 536, 78, 110) }
-          ],
-          portals: []
-        },
-        {
-          id: 'showcase_conveyor_sprint',
-          title: 'Sushi Conveyor Express',
-          author: 'Chef Hana',
-          env: 'wind',
-          par: 3,
-          shapes: [
-            { type: 'belt', mat: 'normal', aux: 0.95, poly: box(178, 594, 96, 16) },
-            { type: 'block', mat: 'ice', aux: 0, poly: box(294, 548, 72, 98) }
-          ],
-          portals: []
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      function buildShareableLevelUrl(code) {
+        try {
+          if (window.location && window.location.href && /^https?:/i.test(window.location.href)) {
+            const base = window.location.href.split('?')[0].split('#')[0];
+            return `${base}?level=${encodeURIComponent(code)}`;
+          }
+        } catch {}
+        return code;
+      }
+
+      function saveCommunityLevelEntry(item) {
+        if (!Array.isArray(save.communityPublished)) save.communityPublished = [];
+        const code = ShareCodeCodec.encode(item.title, item.env, item.par, item.shapes, item.portals);
+        const dupIdx = save.communityPublished.findIndex(existing => {
+          try {
+            return ShareCodeCodec.encode(existing.title, existing.env, existing.par, existing.shapes, existing.portals) === code;
+          } catch { return false; }
+        });
+        if (dupIdx >= 0) {
+          save.communityPublished.splice(dupIdx, 1);
         }
-      ];
+        save.communityPublished.unshift(item);
+        if (save.communityPublished.length > 60) save.communityPublished.length = 60;
+        persistSave();
+      }
+
+      function openLevelCreatorMode() {
+        SoundFX.unlockFromGesture();
+        mode = 'creator';
+        closeAllModals();
+        document.getElementById('startMenu').classList.add('hidden');
+        document.getElementById('gameHud').classList.add('hidden');
+        document.getElementById('gameHint').classList.add('hidden');
+        document.getElementById('creatorToolbar').classList.remove('hidden');
+        if (save.customLevel && save.customLevel.shapes) {
+          creatorShapes = save.customLevel.shapes;
+          creatorPortals = save.customLevel.portals || [];
+          creatorEnv = save.customLevel.env || 'none';
+        }
+        syncViewportLayout();
+      }
 
       function playCommunityLevel(item) {
+        SoundFX.unlockFromGesture();
         activeCustomSpec = item;
         playSource = 'community';
         activeLevel = buildCustomActiveLevel(item.shapes, item.portals || [], item.env || 'none', 'normal', item.title, item.par || 3);
@@ -9071,6 +9247,7 @@
         document.getElementById('creatorToolbar').classList.add('hidden');
         document.getElementById('gameHud').classList.remove('hidden');
         document.getElementById('gameHint').classList.remove('hidden');
+        syncViewportLayout();
         levelFlips = 0;
         clearSceneFX();
         resetFoodToPan();
@@ -9097,29 +9274,71 @@
         if (currentCommTab === 'browse') {
           const list = document.getElementById('commPaneBrowse');
           list.innerHTML = '';
-          const combined = (save.communityPublished || []).concat(BUILTIN_COMMUNITY_LEVELS);
-          combined.forEach(item => {
+          const humanLevels = Array.isArray(save.communityPublished)
+            ? save.communityPublished.filter(it => it && Array.isArray(it.shapes) && it.shapes.length > 0)
+            : [];
+
+          if (humanLevels.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'comm-card';
+            empty.style.cssText = 'text-align:center; padding:16px 12px; gap:8px;';
+            empty.innerHTML = `
+              <div style="font-size:13px; font-weight:900; color:#18181b;">No Player-Made Levels Yet</div>
+              <div style="font-size:10.5px; font-weight:600; color:#71717a; line-height:1.45;">
+                Only real human-made levels appear here. Build your own stage in Level Creator and share its link, or import a friend's FLOP3 Share Code!
+              </div>
+              <div style="display:flex; gap:6px; justify-content:center; margin-top:4px;">
+                <button class="btn-pill comm-empty-create" style="padding:8px 12px; border-radius:10px; background:#18181b; color:#fff; font-size:10.5px; font-weight:800;">Open Level Creator</button>
+                <button class="btn-pill comm-empty-import" style="padding:8px 12px; border-radius:10px; background:#eff6ff; color:#1d4ed8; font-size:10.5px; font-weight:800;">Import Share Code</button>
+              </div>
+            `;
+            const cBtn = empty.querySelector('.comm-empty-create');
+            const iBtn = empty.querySelector('.comm-empty-import');
+            if (cBtn) cBtn.addEventListener('click', e => { e.stopPropagation(); openLevelCreatorMode(); });
+            if (iBtn) iBtn.addEventListener('click', e => { e.stopPropagation(); currentCommTab = 'code'; renderCommunityModal(); });
+            list.appendChild(empty);
+            return;
+          }
+
+          humanLevels.forEach(item => {
             const card = document.createElement('div');
             card.className = 'comm-card';
             const code = ShareCodeCodec.encode(item.title, item.env, item.par, item.shapes, item.portals);
+            const shareUrl = buildShareableLevelUrl(code);
             card.innerHTML = `
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <div style="min-width:0;">
-                  <div style="font-size:12px; font-weight:900; color:#18181b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.title}</div>
-                  <div style="font-size:9.5px; font-weight:700; color:#71717a;">by ${item.author || 'Chef'} \u2022 Par ${item.par || 3} \u2022 ${item.shapes.length} pcs</div>
+                  <div style="font-size:12px; font-weight:900; color:#18181b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
+                  <div style="font-size:9.5px; font-weight:700; color:#71717a;">by ${escapeHtml(item.author || 'Player')} \u2022 Par ${item.par || 3} \u2022 ${item.shapes.length} pcs</div>
                 </div>
-                <div style="display:flex; gap:5px; flex-shrink:0;">
-                  <button class="btn-pill comm-copy-btn" style="padding:6px 8px; border-radius:9px; background:#eff6ff; color:#1d4ed8; font-size:9.5px; font-weight:800;">Code</button>
-                  <button class="btn-pill comm-play-btn" style="padding:6px 11px; border-radius:9px; background:#18181b; color:#fff; font-size:10px; font-weight:800;">Play</button>
+                <div style="display:flex; gap:4px; flex-shrink:0;">
+                  <button class="btn-pill comm-link-btn" style="padding:6px 7px; border-radius:9px; background:#f0fdf4; color:#15803d; font-size:9.5px; font-weight:800;">Link</button>
+                  <button class="btn-pill comm-copy-btn" style="padding:6px 7px; border-radius:9px; background:#eff6ff; color:#1d4ed8; font-size:9.5px; font-weight:800;">Code</button>
+                  <button class="btn-pill comm-play-btn" style="padding:6px 10px; border-radius:9px; background:#18181b; color:#fff; font-size:10px; font-weight:800;">Play</button>
+                  <button class="btn-pill comm-del-btn" title="Remove" style="padding:6px 7px; border-radius:9px; background:#fef2f2; color:#dc2626; font-size:9.5px; font-weight:800;">&times;</button>
                 </div>
               </div>
             `;
             card.querySelector('.comm-play-btn').addEventListener('click', e => { e.stopPropagation(); playCommunityLevel(item); });
+            card.querySelector('.comm-link-btn').addEventListener('click', e => {
+              e.stopPropagation();
+              const btn = e.currentTarget;
+              if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
+              btn.textContent = 'Copied!';
+              setTimeout(() => { if (btn) btn.textContent = 'Link'; }, 1400);
+            });
             card.querySelector('.comm-copy-btn').addEventListener('click', e => {
               e.stopPropagation();
+              const btn = e.currentTarget;
               if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
-              e.currentTarget.textContent = 'Copied!';
-              setTimeout(() => { if (e.currentTarget) e.currentTarget.textContent = 'Code'; }, 1400);
+              btn.textContent = 'Copied!';
+              setTimeout(() => { if (btn) btn.textContent = 'Code'; }, 1400);
+            });
+            card.querySelector('.comm-del-btn').addEventListener('click', e => {
+              e.stopPropagation();
+              save.communityPublished = (save.communityPublished || []).filter(x => x.id !== item.id);
+              persistSave();
+              renderCommunityModal();
             });
             list.appendChild(card);
           });
@@ -9131,12 +9350,12 @@
         if (!el) return;
         el.addEventListener('pointerdown', e => { e.stopPropagation(); });
         el.addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
-        el.addEventListener('click', e => { e.stopPropagation(); fn(e); });
+        el.addEventListener('click', e => { e.stopPropagation(); SoundFX.unlockFromGesture(); fn(e); });
       }
 
-      bindBtn('btnPlayContinue', () => { SoundFX.init(); enterGameplay(Math.min(save.highestUnlocked, LEVELS.length - 1)); });
-      bindBtn('btnPlayEndless', () => { SoundFX.init(); startEndlessRun(); });
-      bindBtn('btnEndlessRetry', () => { SoundFX.init(); startEndlessRun(); });
+      bindBtn('btnPlayContinue', () => { SoundFX.unlockFromGesture(); enterGameplay(Math.min(save.highestUnlocked, LEVELS.length - 1)); });
+      bindBtn('btnPlayEndless', () => { SoundFX.unlockFromGesture(); startEndlessRun(); });
+      bindBtn('btnEndlessRetry', () => { SoundFX.unlockFromGesture(); startEndlessRun(); });
       bindBtn('btnEndlessMenu', () => returnToMainMenu());
       bindBtn('btnOpenCommunity', () => {
         currentCommTab = 'browse';
@@ -9150,45 +9369,66 @@
         const titleEl = document.getElementById('commInputTitle');
         const authorEl = document.getElementById('commInputAuthor');
         const statusEl = document.getElementById('commPublishStatus');
-        const shapes = creatorShapes.length > 0 ? creatorShapes : [{ type: 'block', mat: creatorMat, aux: 0, poly: box(270, 560, 84, 96) }];
+        if (!creatorShapes || creatorShapes.length === 0) {
+          if (statusEl) {
+            statusEl.style.color = '#dc2626';
+            statusEl.textContent = 'Build at least 1 shape in Level Creator before publishing!';
+            statusEl.classList.remove('hidden');
+          }
+          return;
+        }
         const item = {
           id: 'pub_' + Date.now(),
           title: (titleEl && titleEl.value.trim()) || 'My Flip Stage',
-          author: (authorEl && authorEl.value.trim()) || 'Chef',
+          author: (authorEl && authorEl.value.trim()) || 'Player',
           env: creatorEnv || 'none',
           par: 3,
-          shapes: JSON.parse(JSON.stringify(shapes)),
+          shapes: JSON.parse(JSON.stringify(creatorShapes)),
           portals: JSON.parse(JSON.stringify(creatorPortals || []))
         };
-        if (!Array.isArray(save.communityPublished)) save.communityPublished = [];
-        save.communityPublished.unshift(item);
+        saveCommunityLevelEntry(item);
         save.levelsPublished = (save.levelsPublished || 0) + 1;
         checkAchievements();
         persistSave();
         const code = ShareCodeCodec.encode(item.title, item.env, item.par, item.shapes, item.portals);
-        if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+        const shareUrl = buildShareableLevelUrl(code);
+        if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
         if (statusEl) {
-          statusEl.textContent = `Published "${item.title}" & copied FLOP3 Share Code!`;
+          statusEl.style.color = '#059669';
+          statusEl.textContent = `Published "${item.title}" & copied shareable level link!`;
           statusEl.classList.remove('hidden');
         }
       });
       bindBtn('btnCommGenCode', () => {
-        const shapes = creatorShapes.length > 0 ? creatorShapes : [{ type: 'block', mat: creatorMat, aux: 0, poly: box(270, 560, 84, 96) }];
-        const code = ShareCodeCodec.encode('Custom Stage', creatorEnv, 3, shapes, creatorPortals);
         const out = document.getElementById('commExportCode');
+        if (!creatorShapes || creatorShapes.length === 0) {
+          if (out) out.value = 'Build at least 1 shape in Level Creator first.';
+          return;
+        }
+        const titleEl = document.getElementById('commInputTitle');
+        const title = (titleEl && titleEl.value.trim()) || 'Custom Stage';
+        const code = ShareCodeCodec.encode(title, creatorEnv, 3, creatorShapes, creatorPortals);
         if (out) out.value = code;
         if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
       });
       bindBtn('btnCommImportPlay', () => {
         const inp = document.getElementById('commImportCode');
         const err = document.getElementById('commImportErr');
-        const decoded = ShareCodeCodec.decode(inp ? inp.value : '');
+        let rawVal = (inp ? inp.value : '').trim();
+        // Also accept full ?level=FLOP3:... links pasted into the import box!
+        const linkMatch = rawVal.match(/[?&#]level=([^&\s]+)/i);
+        if (linkMatch) {
+          try { rawVal = decodeURIComponent(linkMatch[1]); } catch { rawVal = linkMatch[1]; }
+        }
+        const decoded = ShareCodeCodec.decode(rawVal);
         if (!decoded) {
-          if (err) { err.textContent = 'Invalid FLOP3 Share Code. Paste a full code starting with FLOP3:'; err.classList.remove('hidden'); }
+          if (err) { err.textContent = 'Invalid FLOP3 Share Code or link. Paste a code starting with FLOP3:'; err.classList.remove('hidden'); }
           return;
         }
         if (err) err.classList.add('hidden');
-        playCommunityLevel(Object.assign({ author: 'Shared Code' }, decoded));
+        const item = Object.assign({ id: 'imp_' + Date.now(), author: 'Shared Level' }, decoded);
+        saveCommunityLevelEntry(item);
+        playCommunityLevel(item);
       });
       document.querySelectorAll('#achCatRow .ach-cat-chip').forEach(btn => {
         btn.addEventListener('pointerdown', e => e.stopPropagation());
@@ -9199,19 +9439,8 @@
         });
       });
 
-      bindBtn('btnPlayDaily', () => { SoundFX.init(); mode = 'playing'; closeAllModals(); document.getElementById('startMenu').classList.add('hidden'); document.getElementById('gameHud').classList.remove('hidden'); document.getElementById('gameHint').classList.remove('hidden'); loadDailyLevel(); });
-      bindBtn('btnOpenCreator', () => {
-        SoundFX.init(); mode = 'creator'; closeAllModals();
-        document.getElementById('startMenu').classList.add('hidden');
-        document.getElementById('gameHud').classList.add('hidden');
-        document.getElementById('gameHint').classList.add('hidden');
-        document.getElementById('creatorToolbar').classList.remove('hidden');
-        if (save.customLevel && save.customLevel.shapes) {
-          creatorShapes = save.customLevel.shapes;
-          creatorPortals = save.customLevel.portals || [];
-          creatorEnv = save.customLevel.env || 'none';
-        }
-      });
+      bindBtn('btnPlayDaily', () => { SoundFX.unlockFromGesture(); mode = 'playing'; closeAllModals(); document.getElementById('startMenu').classList.add('hidden'); document.getElementById('gameHud').classList.remove('hidden'); document.getElementById('gameHint').classList.remove('hidden'); syncViewportLayout(); loadDailyLevel(); });
+      bindBtn('btnOpenCreator', () => { openLevelCreatorMode(); });
 
       bindBtn('btnOpenOptions', () => { switchOptTab(currentOptTab); renderOptionsModal(); document.getElementById('optionsModal').classList.remove('hidden'); });
       bindBtn('btnHudOptions', () => { isCharging = false; switchOptTab(currentOptTab); renderOptionsModal(); document.getElementById('optionsModal').classList.remove('hidden'); });
@@ -9726,6 +9955,24 @@
         requestAnimationFrame(gameLoop);
       }
 
+      function tryLoadSharedLevelFromUrl() {
+        try {
+          const search = (window.location && window.location.search) || '';
+          const hash = (window.location && window.location.hash) || '';
+          const m = (search + '&' + hash).match(/[?&#]level=([^&#]+)/i);
+          if (!m) return false;
+          const rawCode = decodeURIComponent(m[1]);
+          const decoded = ShareCodeCodec.decode(rawCode);
+          if (!decoded) return false;
+          const item = Object.assign({ id: 'url_' + Date.now(), author: 'Shared Link' }, decoded);
+          saveCommunityLevelEntry(item);
+          playCommunityLevel(item);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
       function initApp() {
         if (loopStarted) return;
         loopStarted = true;
@@ -9736,7 +9983,9 @@
           updateMuteIcon();
           updateMenuStats();
           updateHomeCustomUI();
-          loadCampaignLevel(0);
+          if (!tryLoadSharedLevelFromUrl()) {
+            loadCampaignLevel(0);
+          }
           setTimeout(syncViewportLayout, 80);
           setTimeout(syncViewportLayout, 320);
         } catch {}

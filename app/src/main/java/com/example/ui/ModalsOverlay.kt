@@ -320,7 +320,7 @@ private fun WinModalCard(uiState: GameUiState, viewModel: GameViewModel) {
 
             if (isMilestone200 || isMilestoneFinal) {
                 SecondaryActionButton(
-                    text = "View Credits & AI Disclosure",
+                    text = "View Credits",
                     onClick = { viewModel.openModal(ActiveModal.CREDITS) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -498,7 +498,7 @@ private fun CreditsCelebrationCard(uiState: GameUiState, viewModel: GameViewMode
 
             Spacer(Modifier.height(14.dp))
 
-            CreditsAndAiDisclosureContent()
+            CreditsContent()
 
             Spacer(Modifier.height(16.dp))
 
@@ -538,7 +538,7 @@ private fun CreditsCelebrationCard(uiState: GameUiState, viewModel: GameViewMode
 }
 
 @Composable
-private fun CreditsAndAiDisclosureContent() {
+private fun CreditsContent() {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -572,34 +572,6 @@ private fun CreditsAndAiDisclosureContent() {
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
                     color = InkSecondary,
                     textAlign = TextAlign.Center
-                )
-            }
-        }
-
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFFF8FAFC),
-            border = BorderStroke(1.dp, BorderLight),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = AccentAmber, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = "AI DISCLOSURE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = InkPrimary,
-                        letterSpacing = 1.sp
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Flop & Flip was conceived, directed, and designed by Benjamin Vega Diaz. Artificial intelligence tools were used during development to assist with code implementation, procedural vector graphics, hitbox geometry, and synthesized sound effects/music under the creator's direction and curation.",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp, lineHeight = 17.sp),
-                    color = InkSecondary
                 )
             }
         }
@@ -1433,7 +1405,7 @@ private fun OptionsModalCard(uiState: GameUiState, viewModel: GameViewModel) {
                         }
                     }
                     3 -> {
-                        CreditsAndAiDisclosureContent()
+                        CreditsContent()
                     }
                     else -> {
                         OptionSection("Accessibility") {
